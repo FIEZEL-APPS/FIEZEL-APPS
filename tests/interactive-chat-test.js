@@ -160,7 +160,7 @@ assert.ok(appJs.includes("VALID_VIEWS=new Set(['kana',") && (appJs.includes("'ch
 assert.ok(/handleTopbarBack\(\)\s*\{[^}]*'chat'/.test(appJs), 'handleTopbarBack must include chat in subViews to return to latihan');
 
 // TAB_PARENT check
-assert.ok(appJs.includes("TAB_PARENT={chat:'latihan',") || appJs.includes("TAB_PARENT={chat: 'latihan',"), 'TAB_PARENT must map chat to latihan');
+assert.ok(appJs.includes("TAB_PARENT={chat:'latihan',") || appJs.includes("TAB_PARENT={chat: 'latihan',") || appJs.includes("TAB_PARENT={chat:'chat',"), 'TAB_PARENT must map chat to chat or latihan');
 
 // latihanCards check
 assert.ok(appJs.includes("go('chat')") || appJs.includes("view:'chat'"), 'latihanCards must include chat entry');

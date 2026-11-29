@@ -71,7 +71,7 @@ test('K3 — tugas terbagi ke Kerjakan dan Terlewat; lewat 30 hari pindah sendir
     [TS.ASSIGN_KEY]: JSON.stringify([tugas('besok', iso(1)), tugas('tanpa', null), tugas('lewat3', iso(-3)), tugas('lewat40', iso(-40))])
   });
   const h = el.innerHTML;
-  assert.ok(/data-testid="class-seg-kerjakan"[^>]*>[^<]*<span class="ch-segbar-n">2</.test(h), 'Kerjakan menghitung 2 tugas');
+  assert.ok(/data-testid="class-seg-kerjakan"[^>]*>(?:(?!<\/button>)[\s\S])*<span class="ch-segbar-n">2</.test(h), 'Kerjakan menghitung 2 tugas');
   assert.ok(/data-testid="class-seg-terlewat"[^>]*>[^<]*<span class="ch-segbar-n">1</.test(h), 'Terlewat menghitung 1 tugas (yang 40 hari sudah diarsip)');
   assert.ok(h.includes('class-assign-besok') && h.includes('class-assign-tanpa'), 'yang belum lewat tampil di Kerjakan');
   assert.ok(!h.includes('class-assign-lewat3'), 'tugas terlewat TIDAK lagi mengambang di atas daftar Kerjakan');

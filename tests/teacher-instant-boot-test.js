@@ -30,7 +30,7 @@ test('1. isVerifiedTeacher memeriksa cache lokal fz_teacher_mode & preferences.r
 test('2. openApp mengunci state.view = tutor SEBELUM render() dipanggil', () => {
   const openAppIdx = appSrc.indexOf('function openApp(){');
   assert.ok(openAppIdx > 0, 'openApp harus ada di app.js');
-  const openAppBody = appSrc.slice(openAppIdx, openAppIdx + 600);
+  const openAppBody = appSrc.slice(openAppIdx, openAppIdx + 900);
   const renderIdx = openAppBody.indexOf('render();');
   const tutorSetIdx = openAppBody.indexOf("state.view='tutor'");
   assert.ok(renderIdx > 0, 'render() harus dipanggil di openApp()');

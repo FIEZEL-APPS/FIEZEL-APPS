@@ -405,7 +405,7 @@ check('S6f · style popup memakai var(--fz-spring)/var(--fz-out) dan tidak menga
   !!popCss && /transform:/.test(popCss[0]) && !/(?:height|width|margin|padding|top|left):/.test(popCss[0].replace(/[^{]*\{/, '')),
   'animasi yang menyentuh layout memaksa reflow tiap frame di ponsel murah');
 
-const onboardingHook = app.match(/onGoal:\(\{goal,level\}\)=>\{[\s\S]*?\},\r?\n/);
+const onboardingHook = app.match(/onGoal:\(\{goal,level(?:,scholarshipProfile)?\}\)=>\{[\s\S]*?\},\r?\n/);
 check('S6g · level pilihan di perkenalan memasang gerbang, dan Home yang membukanya',
   !!onboardingHook && /armLevelEntryGate\(/.test(onboardingHook[0]) && /maybeShowLevelEntryGate\(/.test(sourceBlock('home')),
   'popup tidak pernah muncul menumpuk di atas layar perkenalan');

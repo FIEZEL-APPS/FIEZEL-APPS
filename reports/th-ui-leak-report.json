@@ -1,21 +1,21 @@
 {
   "schema": "fiezel-th-ui-leak-v1",
-  "generatedAt": "2026-11-29T15:27:28.588Z",
+  "generatedAt": "2026-11-29T16:09:01.705Z",
   "files": {
     "app.js": {
       "leaks": 3,
       "budget": 3,
       "sample": [
         {
-          "line": 14243,
+          "line": 14239,
           "text": "Selesaikan ritme hari ini"
         },
         {
-          "line": 15250,
+          "line": 15246,
           "text": "— Penugasan latihan dan pemantauan capaian murid."
         },
         {
-          "line": 16539,
+          "line": 16535,
           "text": "Nama kriteria: n/4 - satu kalimat alasan yang menunjuk bukti di tulisannya"
         }
       ]
@@ -556,8 +556,8 @@
     }
   },
   "copyKeys": {
-    "id": 5365,
-    "th": 5189,
+    "id": 5373,
+    "th": 5197,
     "idTanpaTh": 0
   },
   "pass": true

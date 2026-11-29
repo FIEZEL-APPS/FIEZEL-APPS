@@ -15,7 +15,7 @@
       "level": "A1",
       "minutes": 6,
       "cover": {
-        "emoji": "",
+        "emoji": "reading",
         "accent": "#e0526f"
       },
       "source": "FIEZEL retelling of a traditional English folk tale (public domain).",
@@ -176,7 +176,7 @@
       "level": "A2",
       "minutes": 7,
       "cover": {
-        "emoji": "",
+        "emoji": "reading",
         "accent": "#3d7de0"
       },
       "source": "FIEZEL retelling of Hans Christian Andersen's 1843 tale (public domain).",
@@ -313,7 +313,7 @@
       "level": "A1",
       "minutes": 5,
       "cover": {
-        "emoji": "",
+        "emoji": "reading",
         "accent": "#c98a1b"
       },
       "source": "FIEZEL retelling of Aesop's fable (public domain).",
@@ -438,7 +438,7 @@
       "level": "A1",
       "minutes": 4,
       "cover": {
-        "emoji": "",
+        "emoji": "reading",
         "accent": "#1f9d6f"
       },
       "source": "FIEZEL retelling of Aesop's fable (public domain).",
@@ -538,7 +538,7 @@
       "level": "A2",
       "minutes": 8,
       "cover": {
-        "emoji": "",
+        "emoji": "reading",
         "accent": "#6b4df0"
       },
       "source": "FIEZEL retelling of the Brothers Grimm tale (public domain).",
@@ -719,7 +719,7 @@
       "level": "A2",
       "minutes": 30,
       "cover": {
-        "emoji": "",
+        "emoji": "reading",
         "accent": "#f4c542"
       },
       "source": "A simplified bilingual retelling by FIEZEL, based on The Little Prince by Antoine de Saint-Exupéry.",
@@ -6828,7 +6828,7 @@
       "level": "A2",
       "minutes": 7,
       "cover": {
-        "emoji": "",
+        "emoji": "reading",
         "accent": "#1f9d6f"
       },
       "author": "E. B. White (1952)",
@@ -6983,7 +6983,7 @@
       "level": "A1",
       "minutes": 5,
       "cover": {
-        "emoji": "",
+        "emoji": "reading",
         "accent": "#1f9d6f"
       },
       "author": "Shel Silverstein (1964)",
@@ -7113,7 +7113,7 @@
       "level": "B1",
       "minutes": 8,
       "cover": {
-        "emoji": "",
+        "emoji": "reading",
         "accent": "#6b4df0"
       },
       "author": "Roald Dahl (1988)",

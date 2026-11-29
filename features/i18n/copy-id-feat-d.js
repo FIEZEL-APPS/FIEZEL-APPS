@@ -90,6 +90,14 @@
     'library.ask-default-topic': 'bacaan ini',
     'library.ask-thinking': 'Fiezel sedang menjawab…',
     'library.loading': 'Memuat perpustakaan…',
+    'mochi-sos.chan-mochi': 'MOCHI',
+    'mochi-sos.chan-user': 'KAMU',
+    'mochi-sos.vis-mochi': 'Mochi sedang menjelaskan · Silakan sela kapan saja',
+    'mochi-sos.vis-user': 'Suaramu tertangkap jernih · Mochi menyimak',
+    'mochi-sos.vis-noise': 'Derau kendaraan disaring otomatis · Suaramu tetap aman',
+    'mochi-sos.vis-horn': 'Klakson/bising jalanan diredam · Silakan lanjut bicara',
+    'mochi-sos.vis-wind': 'Hembusan bising diredam · Silakan bicara jelas',
+    'mochi-sos.vis-listen': 'Silero VAD aktif · Langsung bicara tanpa ketuk tombol',
 
     /* ---------------------------------------------------------------- AKUN (§21/§22/§27)
      * Naskah lapis akun: masuk, daftar, dan aktivasi guru lewat kode undangan.
