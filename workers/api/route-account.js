@@ -241,15 +241,23 @@ export async function routeAccountLogin(ctx) {
  * diam-diam berarti "buang seluruh riwayat belajar".
  */
 export async function routeAccountLogout(ctx) {
-  const gate = await roleGate(ctx);
-  if (!gate.ok) return gate.response;
-  await gate.db.prepare('UPDATE session SET revoked_at = ?2 WHERE sub = ?1 AND revoked_at IS NULL')
-    .bind(gate.sub, ctx.now).run()
-    .catch(() => null); // tabel session milik paket identitas; ketiadaannya bukan galat logout
+  const opt = { headers: ctx.corsHeaders };
+  if (!(ctx.identity && ctx.identity.verified && ctx.identity.sub)) {
+    const gate = await roleGate(ctx);
+    return gate.response;
+  }
+  const sub = ctx.identity.sub;
+  const db = coreDb(ctx.env);
+  if (db) {
+    await db.prepare('UPDATE session SET revoked_at = ?2 WHERE sub = ?1 AND revoked_at IS NULL')
+      .bind(sub, ctx.now).run()
+      .catch(() => null); // tabel session milik paket identitas; ketiadaannya bukan galat logout
+  }
   try {
+    if (!Array.isArray(ctx.cookies)) ctx.cookies = [];
     await issueAnonIdentity(ctx);
   } catch (_) {}
-  return jsonResponse({ ok: true }, gate.opt);
+  return jsonResponse({ ok: true }, opt);
 }
 
 /* ========================================================================== */

@@ -40,7 +40,18 @@
       }
     } catch (loadError) { I18N = null; }
   }
-  function T(key, a, b) { var params = (typeof a === 'string') ? b : a; return I18N ? I18N.t(key, params) : String(key); }
+  function T(key, a, b) {
+    var fb = (typeof a === 'string') ? a : null;
+    var params = (typeof a === 'string') ? b : a;
+    var out = I18N ? I18N.t(key, params) : String(key);
+    if ((!out || out === key) && fb != null) {
+      out = fb;
+      if (params && typeof params === 'object') {
+        out = String(out).replace(/\{(\w+)\}/g, function (m, k) { return params[k] != null ? String(params[k]) : m; });
+      }
+    }
+    return out;
+  }
 
   /* m025-246: sakelar penyederhanaan pengalaman. Addon ini dimuat malas dan bisa
      dievaluasi sebelum fiezel-ux-flags.js sempat mendarat, dan di Node ia dimuat
@@ -124,6 +135,57 @@
       ?'<fiezel-mascot class="fsl-mascot"></fiezel-mascot>'
       :'<span class="fz-i" data-fz-icon="paw"></span>';
     return '<div class="fsl-mascot-strip" aria-hidden="true"><span class="fsl-mascot-slot">'+face+'</span></div>';
+  }
+  function slSideStageMarkup(){
+    const face=slPawReady()
+      ?'<fiezel-mascot class="fsl-mascot"></fiezel-mascot>'
+      :'<span class="fz-i" data-fz-icon="paw"></span>';
+    return '<aside class="fsl-side-stage" aria-hidden="true">'
+      +'<div class="fsl-side-mochi fsl-mascot-slot">'+face+'</div>'
+      +'<div class="fsl-side-wave fsl-eq">'+EQ_BARS+'</div>'
+      +'</aside>';
+  }
+  function slSessionTopbarMarkup(index,total,progress,domainLabel,gemsBal,helpDomain){
+    const cur=Math.min(Math.max(1,(Number(index)||0)+1),Math.max(1,Number(total)||1));
+    const max=Math.max(1,Number(total)||1);
+    const gNum=Number.isFinite(Number(gemsBal))&&Number(gemsBal)>=0?Math.floor(Number(gemsBal)):null;
+    const gText=gNum!==null?gNum.toLocaleString('id-ID'):'';
+    return '<header class="fsl-session-topbar">'
+      +'<button type="button" class="fsl-exit-btn fsl-topbar-exit" data-topbar-exit aria-label="'+esc(T('fsl.exit-btn','Keluar'))+'" title="'+esc(T('fsl.exit-btn','Keluar'))+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'
+      +'<div class="fsl-topbar-progress">'
+        +'<div class="fsl-progress"><span style="width:'+progress+'%"></span></div>'
+        +'<div class="fsl-topbar-progress-meta"><b>'+cur+'</b><span>/ '+max+'</span></div>'
+      +'</div>'
+      +'<div class="fsl-topbar-right">'
+        +(gNum!==null?'<span class="fsl-topbar-gems" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="#38BDF8" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10l4 6-9 10L3 10z"/><path d="M3 10h18"/></svg><b>'+esc(gText)+'</b></span>':'')
+        +(domainLabel?'<span class="fsl-topbar-pill">'+esc(domainLabel)+'</span>':'')
+        +(helpDomain?'<button type="button" class="fsl-exit-btn fsl-topbar-help" onclick="if(window.openSkillHelp)window.openSkillHelp(\''+esc(helpDomain)+'\')" aria-label="?" title="?">?</button>':'')
+      +'</div>'
+      +'</header>';
+  }
+  function upgradeExamTwoStage(root,index,total,progress,domainLabel,kind,gemsBal){
+    try{
+      if(!root||typeof document==='undefined'||typeof root.querySelector!=='function')return;
+      const shell=root.querySelector('.fsl-shell');
+      const card=shell&&shell.querySelector?shell.querySelector('.fsl-card'):null;
+      if(!shell||!card||!shell.classList||typeof document.createElement!=='function')return;
+      shell.classList.add('fsl-session-shell');
+      card.classList.add(kind==='listening'?'fsl-card-listening-exam':'fsl-card-speaking-exam');
+      const oldProg=shell.querySelector(':scope > .fsl-progress');
+      if(oldProg&&oldProg.remove)oldProg.remove();
+      const topWrap=document.createElement('div');
+      topWrap.innerHTML=slSessionTopbarMarkup(index,total,progress,domainLabel,gemsBal,kind);
+      const topEl=topWrap.firstElementChild;
+      const grid=document.createElement('div');
+      grid.className='fsl-session-grid';
+      const sideWrap=document.createElement('div');
+      sideWrap.innerHTML=slSideStageMarkup();
+      const sideEl=sideWrap.firstElementChild;
+      shell.insertBefore(grid,card);
+      grid.appendChild(card);
+      if(sideEl)grid.appendChild(sideEl);
+      if(topEl)shell.insertBefore(topEl,grid);
+    }catch(_){}
   }
 
   /* ---- Gem Terjemahan (reports/recon-listening-gems.md Bagian B) ---------------------
@@ -403,9 +465,23 @@
     return out;
   }
 
+  const _repoBrowserCache=new Map();
   class DataRepository{
     constructor(baseUrl){this.baseUrl=String(baseUrl||'./').replace(/\/?$/,'/');this.listening=[];this.speaking=[];this.speakingExam=[];this.examFormats={};this.examRubric=null;this.examHonesty='';this.listeningExam=[];this.listeningFormats={};this.listeningHonesty='';this.listeningAudioSource=null}
-    async load(){if(typeof global.fetch!=='function')throw new Error('fetch_unavailable');const [l,s]=await Promise.all([global.fetch(this.baseUrl+'listening-bank-v1.json'),global.fetch(this.baseUrl+'speaking-bank-v1.json')]);if(!l.ok||!s.ok)throw new Error('sidecar_data_load_failed');const lj=await l.json(),sj=await s.json();if(lj.schema!=='fiezel-listening-bank-v1'||sj.schema!=='fiezel-speaking-bank-v1')throw new Error('sidecar_schema_mismatch');if(lj.count!==lj.items?.length||sj.count!==sj.items?.length||new Set(lj.items?.map(x=>x.id)).size!==lj.count||new Set(sj.items?.map(x=>x.id)).size!==sj.count)throw new Error('sidecar_data_integrity_failed');await this.loadExam();await this.loadListeningExam();this.listening=lj.items||[];this.speaking=sj.items||[];return this}
+    async load(){
+      if(typeof global.fetch!=='function')throw new Error('fetch_unavailable');
+      const canCache=typeof window!=='undefined'&&typeof document!=='undefined'&&global.fetch===window.fetch;
+      if(canCache&&_repoBrowserCache.has(this.baseUrl)){
+        const cached=_repoBrowserCache.get(this.baseUrl);
+        Object.assign(this,cached);
+        return this;
+      }
+      const [l,s]=await Promise.all([global.fetch(this.baseUrl+'listening-bank-v1.json'),global.fetch(this.baseUrl+'speaking-bank-v1.json')]);if(!l.ok||!s.ok)throw new Error('sidecar_data_load_failed');const lj=await l.json(),sj=await s.json();if(lj.schema!=='fiezel-listening-bank-v1'||sj.schema!=='fiezel-speaking-bank-v1')throw new Error('sidecar_schema_mismatch');if(lj.count!==lj.items?.length||sj.count!==sj.items?.length||new Set(lj.items?.map(x=>x.id)).size!==lj.count||new Set(sj.items?.map(x=>x.id)).size!==sj.count)throw new Error('sidecar_data_integrity_failed');await this.loadExam();await this.loadListeningExam();this.listening=lj.items||[];this.speaking=sj.items||[];
+      if(canCache){
+        _repoBrowserCache.set(this.baseUrl,{listening:this.listening,speaking:this.speaking,speakingExam:this.speakingExam,examFormats:this.examFormats,examRubric:this.examRubric,examHonesty:this.examHonesty,listeningExam:this.listeningExam,listeningFormats:this.listeningFormats,listeningHonesty:this.listeningHonesty});
+      }
+      return this;
+    }
     // m025-145: bank Speaking berformat ujian dimuat TERPISAH dan kegagalannya tidak fatal.
     // Skills Lab harian tidak boleh mati hanya karena berkas latihan ujian belum ada di origin
     // - itu menukar satu fitur baru dengan seluruh fitur lama.
@@ -723,14 +799,15 @@
        (kontrak tests/gems-test.js + tur: #fslGemChip, #fslTranslateToggle); hanya POSISI panggilan
        yang pindah, dan ia tetap satu baris sumber dengan kicker karena tests/gems-test.js G8
        menjangkarkan keduanya pada baris yang sama. */
-    renderListening(item,progress){try{if(this.tts&&typeof this.tts.prefetch==='function'&&item?.script)this.tts.prefetch(item.script,{voice:item.voice,rate:this.config.ttsRate});}catch(_){}const isDict=item.mode==='dictation';const optLetters=['A','B','C','D','E','F'];this.root.innerHTML=`<section class="fsl-shell"><div class="fsl-progress"><span style="width:${progress}%"></span></div><article class="fsl-card fsl-card-listening"><button type="button" class="fsl-exit-btn" data-exit aria-label="${T('fsl.exit-btn', 'Keluar')}" title="${T('fsl.exit-btn', 'Keluar')}">✕</button><h2>${esc(item.question)}</h2>${slPlayerMarkup()}<div class="fsl-actions fsl-audio-actions"><button type="button" class="fsl-primary fsl-play-hero" data-play><span class="fsl-play-icon" aria-hidden="true">▶</span><span class="fsl-play-label">${T('fsl.play-btn', 'Dengarkan')}</span><span class="fsl-hero-eq fsl-eq" aria-hidden="true">${EQ_BARS}</span><span class="fsl-hero-replays" data-replays>${T('fsl.replays-count',{count:this.replays})}</span></button></div><fieldset class="fsl-work" data-work disabled>${isDict?`<input class="fsl-input" data-dictation autocomplete="off" spellcheck="false" placeholder="${T('fsl.dictation-placeholder', 'Ketik yang kamu dengar…')}"><div class="fsl-actions"><button class="fsl-primary" data-submit>${T('fsl.submit-btn', 'Nilai jawaban')}</button></div>`:`<div class="fsl-options">${item.options.map((o,i)=>`<button type="button" class="fsl-option" data-choice="${i}" aria-label="${optLetters[i]||(i+1)}: ${esc(o)}"><span class="fsl-option-badge">${optLetters[i]||(i+1)}</span><span class="fsl-option-text">${esc(o)}</span></button>`).join('')}</div>`}</fieldset><div data-feedback role="alert" aria-live="assertive"></div><div class="fsl-gem-footer">${this.gemBarMarkup()}</div></article></section>`;
+    renderListening(item,progress){try{if(this.tts&&typeof this.tts.prefetch==='function'&&item?.script)this.tts.prefetch(item.script,{voice:item.voice,rate:this.config.ttsRate});}catch(_){}const isDict=item.mode==='dictation';const optLetters=['A','B','C','D','E','F'];this.root.innerHTML=`<section class="fsl-shell fsl-session-shell">${slSessionTopbarMarkup(this.index,this.items.length,progress,item.level||this.activeLevel||'',this.gemsBalance(),'listening')}<div class="fsl-session-grid"><article class="fsl-card fsl-card-listening"><button type="button" class="fsl-exit-btn" data-exit aria-label="${T('fsl.exit-btn', 'Keluar')}" title="${T('fsl.exit-btn', 'Keluar')}">✕</button><div class="fsl-question-surface"><h2>${esc(item.question)}</h2></div>${slPlayerMarkup()}<div class="fsl-actions fsl-audio-actions"><button type="button" class="fsl-primary fsl-play-hero" data-play><span class="fsl-play-icon" aria-hidden="true">▶</span><span class="fsl-play-label">${T('fsl.play-btn', 'Dengarkan')}</span><span class="fsl-hero-eq fsl-eq" aria-hidden="true">${EQ_BARS}</span><span class="fsl-hero-replays" data-replays>${T('fsl.replays-count',{count:this.replays})}</span></button></div><fieldset class="fsl-work" data-work disabled>${isDict?`<input class="fsl-input" data-dictation autocomplete="off" spellcheck="false" placeholder="${T('fsl.dictation-placeholder', 'Ketik yang kamu dengar…')}"><div class="fsl-actions"><button class="fsl-primary" data-submit>${T('fsl.submit-btn', 'Nilai jawaban')}</button></div>`:`<div class="fsl-options">${item.options.map((o,i)=>`<button type="button" class="fsl-option" data-choice="${i}" aria-label="${optLetters[i]||(i+1)}: ${esc(o)}"><span class="fsl-option-badge">${optLetters[i]||(i+1)}</span><span class="fsl-option-text">${esc(o)}</span></button>`).join('')}</div>`}</fieldset><div data-feedback role="alert" aria-live="assertive"></div><div class="fsl-gem-footer">${this.gemBarMarkup()}</div></article>${slSideStageMarkup()}</div></section>`;
       this.root.querySelector('[data-play]').addEventListener('click',async event=>{
         const limit=Number(item.maxReplays||this.config.maxListeningReplays);
         if(this.replays>=limit){this.setFeedback(T('skillslab.replay-limit'));return}
         const button=event.currentTarget;
         button.disabled=true;this.replays++;
-        const stage=this.root.querySelector('.fsl-player');
+        const stage=this.root.querySelector('.fsl-player'),sideStage=this.root.querySelector('.fsl-side-stage');
         if(stage&&stage.classList&&stage.classList.add)stage.classList.add('is-playing');
+        if(sideStage&&sideStage.classList&&sideStage.classList.add)sideStage.classList.add('is-playing');
         let ttsTimer;
         try{
           const playing=this.tts.play(item.script,{voice:item.voice,rate:this.config.ttsRate,suppressSubtitles:true});
@@ -761,8 +838,9 @@
            mengambil seluruh penangan tombol Dengarkan dengan pola itu untuk membuktikan ia
            tidak menyentuh terjemahan. Merapikannya menjadi baris terpisah membuat gerbang
            itu kehilangan handler-nya dan gagal tanpa sebab yang terlihat. */
-        }finally{button.disabled=false;if(stage&&stage.classList&&stage.classList.remove)stage.classList.remove('is-playing')}});
+        }finally{button.disabled=false;if(stage&&stage.classList&&stage.classList.remove)stage.classList.remove('is-playing');if(sideStage&&sideStage.classList&&sideStage.classList.remove)sideStage.classList.remove('is-playing')}});
       this.root.querySelector('[data-exit]').addEventListener('click',()=>this.confirmExit());
+      this.root.querySelector('[data-topbar-exit]')?.addEventListener('click',()=>this.confirmExit());
       if(isDict)this.root.querySelector('[data-submit]').addEventListener('click',()=>{const input=this.root.querySelector('[data-dictation]'),value=input.value;const result=scoreListening(item,value);input.value='';this.finishItem(item,result)});else this.root.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',()=>{this.root.querySelectorAll('[data-choice]').forEach(btn=>{btn.disabled=true;btn.setAttribute('aria-disabled','true');});this.finishItem(item,scoreListening(item,Number(b.getAttribute('data-choice'))))}));
       this.bindGemBar(item);
     }
@@ -880,11 +958,13 @@
         return `<li class="fsl-exam-q" data-question="${index}"><p><b>${index+1}.</b> ${esc(question.prompt)}</p>${body}<div class="fsl-q-feedback" data-q-feedback="${index}"></div></li>`;
       }).join('');
       this.root.innerHTML=`${T('skillslab.practice-ujian-audio-diputar-saja',{progress:progress,level:esc(set.level),slMascotStripMarkup:slMascotStripMarkup(),label:esc(format.label||''),allowedReplays:allowedReplays,length:questions.length,note:esc(format.note||''),title:esc(set.title||''),listeningHonesty:esc(this.repo.listeningHonestyText()),label2:visibleDuringAudio?'':'<label class="fsl-notes-label">'+esc(T('fsl.notes-label'))+'<textarea class="fsl-notes" data-notes rows="3" placeholder="'+esc(T('fsl.notes-placeholder'))+'"></textarea></label>',hidden:visibleDuringAudio?'':' hidden',questionMarkup:questionMarkup})}`;
+      upgradeExamTwoStage(this.root,this.index,this.items.length,progress,set.level||'','listening',this.gemsBalance());
 
       const responses=new Array(questions.length).fill(undefined);
       const work=this.root.querySelector('[data-work]');
       const status=this.root.querySelector('[data-rec-status]');
       this.root.querySelector('[data-exit]').addEventListener('click',()=>this.confirmExit());
+      this.root.querySelector('[data-topbar-exit]')?.addEventListener('click',()=>this.confirmExit());
       this.root.querySelectorAll('[data-choice]').forEach(button=>button.addEventListener('click',event=>{
         const target=event.currentTarget,index=Number(target.getAttribute('data-q'));
         this.root.querySelectorAll(`[data-choice][data-q="${index}"]`).forEach(x=>x.classList.remove('is-picked'));
@@ -942,18 +1022,21 @@
       const adapted=item.sourceNote?`<p class="fsl-adapted">${esc(item.sourceNote)}</p>`:'';
       const timing=format?`<p class="fsl-timing"><b>${esc(format.label)}</b><span>${T('fsl.prep-timing', 'Menyiapkan {prep} detik · bicara {speak} detik', {prep: format.prepSeconds, speak: format.speakSeconds})}</span><small>${esc(format.note)}</small></p>`:'';
       this.root.innerHTML=`${T('skillslab.practice-ujian-penilaian-otomatis-hanya',{progress:progress,level:esc(item.level),slMascotStripMarkup:slMascotStripMarkup(),timing:timing,instruction:esc(item.instruction),questions:questions,bullets:bullets,source:source,adapted:adapted,followUps:followUps,button:c.speechRecognition?`<button class="fsl-primary" data-recognize>${T('fsl.start-speaking-btn', 'Mulai bicara')}</button>`:'',button2:c.mediaRecorder?`<button data-record>${T('fsl.record-btn', 'Rekam untuk dengar ulang')}</button>`:'',mandiri:c.speechRecognition?T('fsl.ready-to-listen', 'Siap mendengar respons.'):T('fsl.sr-unavailable-record', 'Speech recognition tidak tersedia; gunakan rekam-dengar mandiri.')})}`;
+      upgradeExamTwoStage(this.root,this.index,this.items.length,progress,item.level||'','speaking',this.gemsBalance());
       this.bindSpeakingControls(item);
     }
-    renderSpeaking(item,progress){const c=capabilities();this.root.innerHTML=`<section class="fsl-shell"><div class="fsl-progress"><span style="width:${progress}%"></span></div><article class="fsl-card fsl-card-speaking"><button type="button" class="fsl-exit-btn" data-exit aria-label="${T('fsl.exit-btn', 'Keluar')}" title="${T('fsl.exit-btn', 'Keluar')}">✕</button><span class="fsl-kicker">Speaking · ${esc(item.level)} · ${esc(item.mode)}</span>${slMascotStripMarkup()}<h2>${esc(item.instruction)}</h2>${item.targetText?`<p class="fsl-prompt">${esc(item.targetText)}</p>`:''}<p class="fsl-privacy">${T('fsl.scoring-disclaimer', 'Penilaian otomatis hanya spoken production / target coverage. Ini bukan pengukuran phoneme/pronunciation.')}</p><div class="fsl-actions">${c.speechRecognition?`<button class="fsl-primary" data-recognize>${T('fsl.start-speaking-btn', 'Mulai bicara')}</button>`:''}${c.mediaRecorder?`<button data-record>${T('fsl.record-btn', 'Rekam untuk dengar ulang')}</button>`:''}</div><div data-rec-status class="fsl-status">${c.speechRecognition?T('fsl.ready-to-listen', 'Siap mendengar respons.'):T('fsl.sr-unavailable-record-no-score', 'Speech recognition tidak tersedia; gunakan rekam-dengar mandiri tanpa skor otomatis.')}</div><div data-feedback></div><div data-playback></div></article></section>`;
+    renderSpeaking(item,progress){const c=capabilities();this.root.innerHTML=`<section class="fsl-shell fsl-session-shell">${slSessionTopbarMarkup(this.index,this.items.length,progress,item.level||this.activeLevel||'',this.gemsBalance(),'speaking')}<div class="fsl-session-grid"><article class="fsl-card fsl-card-speaking"><button type="button" class="fsl-exit-btn" data-exit aria-label="${T('fsl.exit-btn', 'Keluar')}" title="${T('fsl.exit-btn', 'Keluar')}">✕</button>${slMascotStripMarkup()}<div class="fsl-question-surface"><h2>${esc(item.instruction)}</h2>${item.targetText?`<p class="fsl-prompt">${esc(item.targetText)}</p>`:''}</div><div class="fsl-speaking-controls"><div class="fsl-actions">${c.speechRecognition?`<button class="fsl-primary" data-recognize>${T('fsl.start-speaking-btn', 'Mulai bicara')}</button>`:''}${c.mediaRecorder?`<button data-record>${T('fsl.record-btn', 'Rekam untuk dengar ulang')}</button>`:''}</div><div data-rec-status class="fsl-status">${c.speechRecognition?T('fsl.ready-to-listen', 'Siap mendengar respons.'):T('fsl.sr-unavailable-record-no-score', 'Speech recognition tidak tersedia; gunakan rekam-dengar mandiri tanpa skor otomatis.')}</div><div data-feedback></div><div data-playback></div></div></article>${slSideStageMarkup()}</div></section>`;
       this.bindSpeakingControls(item);
     }
     // m025-145: pengikatan kontrol suara dipakai bersama oleh latihan harian dan latihan
     // berformat ujian. Menyalinnya dua kali berarti perbaikan privasi atau penanganan galat
     // hanya akan sampai ke salah satunya.
     bindSpeakingControls(item){
+      const sideStage=this.root?.querySelector?.('.fsl-side-stage');
       this.root.querySelector('[data-exit]').addEventListener('click',()=>this.confirmExit());
-      this.root.querySelector('[data-recognize]')?.addEventListener('click',async e=>{e.currentTarget.disabled=true;this.root.querySelector('[data-rec-status]').textContent=T('skillslab.rec-listening');try{const r=await this.recognition.listen();this.ephemeralTranscript=r.transcript;const result=scoreSpeaking(item,r.transcript);this.store.noteCapability('speechRecognition','ok');this.root.querySelector('[data-rec-status]').textContent=T('skillslab.rec-received');this.finishItem(item,result,`<div class="fsl-transcript">${esc(r.transcript)}</div>`)}catch(err){this.store.noteCapability('speechRecognition','unavailable');this.root.querySelector('[data-rec-status]').textContent=T('fsl.auto-score-error', 'Tidak dapat menilai otomatis: {error}.', {error: esc(err.message)});e.currentTarget.disabled=false}});
-      this.root.querySelector('[data-record]')?.addEventListener('click',async e=>{const btn=e.currentTarget;if(btn.dataset.active==='1'){btn.disabled=true;try{const clip=await this.recorder.stop();btn.dataset.active='0';btn.textContent=T('fsl.record-btn', 'Rekam untuk dengar ulang');btn.disabled=false;if(clip?.url)this.root.querySelector('[data-playback]').innerHTML=`${T('skillslab.audio-hanya-berada-di-memory',{url:esc(clip.url)})}`}catch{btn.disabled=false}}else{try{await this.recorder.start();btn.dataset.active='1';btn.textContent=T('fsl.stop-recording', 'Stop rekaman');this.store.noteCapability('mediaRecorder','ok')}catch{this.store.noteCapability('mediaRecorder','unavailable');this.setFeedback(T('skillslab.mic-unavailable'))}}})
+      this.root.querySelector('[data-topbar-exit]')?.addEventListener('click',()=>this.confirmExit());
+      this.root.querySelector('[data-recognize]')?.addEventListener('click',async e=>{e.currentTarget.disabled=true;sideStage?.classList?.add?.('is-playing');this.root.querySelector('[data-rec-status]').textContent=T('skillslab.rec-listening');try{const r=await this.recognition.listen();this.ephemeralTranscript=r.transcript;const result=scoreSpeaking(item,r.transcript);this.store.noteCapability('speechRecognition','ok');this.root.querySelector('[data-rec-status]').textContent=T('skillslab.rec-received');this.finishItem(item,result,`<div class="fsl-transcript">${esc(r.transcript)}</div>`)}catch(err){this.store.noteCapability('speechRecognition','unavailable');this.root.querySelector('[data-rec-status]').textContent=T('fsl.auto-score-error', 'Tidak dapat menilai otomatis: {error}.', {error: esc(err.message)});e.currentTarget.disabled=false}finally{sideStage?.classList?.remove?.('is-playing')}});
+      this.root.querySelector('[data-record]')?.addEventListener('click',async e=>{const btn=e.currentTarget;if(btn.dataset.active==='1'){btn.disabled=true;sideStage?.classList?.remove?.('is-playing');try{const clip=await this.recorder.stop();btn.dataset.active='0';btn.textContent=T('fsl.record-btn', 'Rekam untuk dengar ulang');btn.disabled=false;if(clip?.url)this.root.querySelector('[data-playback]').innerHTML=`${T('skillslab.audio-hanya-berada-di-memory',{url:esc(clip.url)})}`}catch{btn.disabled=false}}else{try{await this.recorder.start();btn.dataset.active='1';sideStage?.classList?.add?.('is-playing');btn.textContent=T('fsl.stop-recording', 'Stop rekaman');this.store.noteCapability('mediaRecorder','ok')}catch{this.store.noteCapability('mediaRecorder','unavailable');this.setFeedback(T('skillslab.mic-unavailable'))}}})
     }
     /**
      * m026-BUG1: keadaan "tidak ada suara" adalah keadaan SAH, bukan kunci.

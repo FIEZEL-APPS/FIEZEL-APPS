@@ -5,7 +5,7 @@
  *
  * MASALAH YANG DITUTUP DI SINI (m025-349, temuan X4).
  *
- * Guru membuka Kurikulum & Kompetensi, menyusun blueprint, menekan "🚀 Terbitkan Kuis
+ * Guru membuka Kurikulum & Kompetensi, menyusun blueprint, menekan "Terbitkan Kuis
  * untuk Murid" — dan kuisnya mendarat di backend kurikulum, tempat tidak ada satu pun
  * layar murid yang melihatnya. Murid membuka KelasKu, tab Tugas kosong, dan menyimpulkan
  * gurunya belum mengirim apa-apa.

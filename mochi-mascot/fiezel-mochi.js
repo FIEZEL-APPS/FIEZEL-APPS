@@ -1931,6 +1931,25 @@ export class FiezelMochi {
       hiMicro.renderOrder = 1000;
       g.add(hiMicro);
 
+      // Delicate 4-point starlight sparkle inside iris (starry-eyed idle shimmer)
+      const starShape = new THREE.Shape();
+      const rOuter = 0.058;
+      const rInner = 0.015;
+      for (let i = 0; i < 8; i++) {
+        const ang = (i * Math.PI) / 4;
+        const r = i % 2 === 0 ? rOuter : rInner;
+        const sx = Math.cos(ang) * r;
+        const sy = Math.sin(ang) * r;
+        if (i === 0) starShape.moveTo(sx, sy);
+        else starShape.lineTo(sx, sy);
+      }
+      starShape.closePath();
+      const starSparkle = new THREE.Mesh(new THREE.ShapeGeometry(starShape), hiMat);
+      starSparkle.position.set(0.048, 0.036, 0.0026);
+      starSparkle.renderOrder = 1001;
+      g.add(starSparkle);
+      g.userData.starSparkle = starSparkle;
+
       this.faceGroup.add(g);
       return g;
     };
@@ -2440,7 +2459,7 @@ export class FiezelMochi {
         id: 'netral', eyeType: 'normal', eyeScaleX: 1.0, eyeScaleY: 1.0,
         upperLidL: 0, upperLidR: 0, lidAngleL: 0, lidAngleR: 0,
         browAlpha: 0, browY: 0, browAngleL: 0, browAngleR: 0, browArch: 0.3,
-        mouthType: 'w', fxType: 'rays_green_3',
+        mouthType: 'w', fxType: 'none',
         takut: 0, marah: 0, furious: 0, pout: 0,
         horns: 0, ears: 1, steam: 0, empatiPaws: 0, headTilt: 0, tearFlow: 0, eyeRedGlow: 0,
         handPose: 'hidden'
@@ -3015,21 +3034,61 @@ export class FiezelMochi {
         ctx.arc(gazeX * 0.3, gazeY * 0.3 + 6, rx * 0.65, Math.PI * 0.18, Math.PI * 0.82);
         ctx.stroke();
 
-        // 1. Big primary upper-left sparkling white catchlight
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        ctx.arc(-36 + gazeX * 0.45, -34 + gazeY * 0.45, 40, 0, Math.PI * 2);
-        ctx.fill();
+        const drawEyeStar4 = (sx, sy, outerR, innerR) => {
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const ang = (i * Math.PI) / 4 - Math.PI / 2;
+            const rad = i % 2 === 0 ? outerR : innerR;
+            const px = sx + Math.cos(ang) * rad;
+            const py = sy + Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+        };
 
-        // 2. Medium lower-right sparkling catchlight
-        ctx.beginPath();
-        ctx.arc(38 + gazeX * 0.45, 34 + gazeY * 0.45, 20, 0, Math.PI * 2);
-        ctx.fill();
+        if (desc.id === 'netral') {
+          // Starry-eyed ("mata berbinar-binar") idle catchlights with gentle crystal twinkle
+          const tNow = Number.isFinite(this.time) ? this.time : 0;
+          const tw1 = 1 + 0.12 * Math.sin(tNow * 4.2);
+          const tw2 = 1 + 0.14 * Math.cos(tNow * 3.6 + 1.1);
 
-        // 3. Tiny upper-right pinpoint glint
-        ctx.beginPath();
-        ctx.arc(18 + gazeX * 0.45, -48 + gazeY * 0.45, 9, 0, Math.PI * 2);
-        ctx.fill();
+          // Soft halo + crisp 4-point starlight flare in upper-left iris
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+          ctx.beginPath();
+          ctx.arc(-34 + gazeX * 0.45, -32 + gazeY * 0.45, 34 * tw1, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#FFFFFF';
+          drawEyeStar4(-34 + gazeX * 0.45, -32 + gazeY * 0.45, 50 * tw1, 16 * tw1);
+
+          // Secondary 4-point starlight sparkle in lower-right iris
+          ctx.fillStyle = '#FFFDF5';
+          drawEyeStar4(36 + gazeX * 0.45, 32 + gazeY * 0.45, 27 * tw2, 9 * tw2);
+
+          // Crisp pinpoint diamond glint in upper-right
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(20 + gazeX * 0.45, -48 + gazeY * 0.45, 10, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // 1. Big primary upper-left sparkling white catchlight
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(-36 + gazeX * 0.45, -34 + gazeY * 0.45, 40, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 2. Medium lower-right sparkling catchlight
+          ctx.beginPath();
+          ctx.arc(38 + gazeX * 0.45, 34 + gazeY * 0.45, 20, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 3. Tiny upper-right pinpoint glint
+          ctx.beginPath();
+          ctx.arc(18 + gazeX * 0.45, -48 + gazeY * 0.45, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         // 4. Extra watery lower-edge teardrops for 'Empati' & 'Sedih'
         if (desc.eyeType === 'watery') {
@@ -7518,6 +7577,14 @@ export class FiezelMochi {
       if (this.eyeRightDot.scale.y < 1.0) this.eyeRightDot.scale.y = 1.0;
       if (this.eyeHappyL && this.eyeHappyL.scale.y < 1.0) this.eyeHappyL.scale.y = 1.0;
       if (this.eyeHappyR && this.eyeHappyR.scale.y < 1.0) this.eyeHappyR.scale.y = 1.0;
+    }
+
+    // 7a-2. Starry-eyed subtle twinkle inside open eyes ('dots' idle)
+    if (this.mood === 'dots') {
+      const twL = 1.0 + 0.16 * Math.sin(this.time * 4.5);
+      const twR = 1.0 + 0.16 * Math.sin(this.time * 4.5 + 0.7);
+      if (this.eyeLeftDot?.userData?.starSparkle) this.eyeLeftDot.userData.starSparkle.scale.setScalar(twL);
+      if (this.eyeRightDot?.userData?.starSparkle) this.eyeRightDot.userData.starSparkle.scale.setScalar(twR);
     }
 
     // 7b. Dynamic Autonomous Expression Cycling

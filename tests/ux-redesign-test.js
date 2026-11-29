@@ -49,11 +49,11 @@ function check(ok, name, detail) {
 
 /* ================================ A · NAVIGASI ==================================== */
 {
-  const navButtons = INDEX.match(/<button[^>]*class="nav(?: active)?"[^>]*>/g) || [];
-  check(navButtons.length === 5,
-    'A1 tab bar berisi tepat lima tujuan',
+  const navButtons = INDEX.match(/<button[^>]*class="nav(?:\s+(?:active|nav-kaiwa-crown|nav-desktop-only))*"[^>]*>/g) || [];
+  check(navButtons.length === 7,
+    'A1 tab bar berisi tujuh tujuan utama termasuk Kawan Bicara 3D & Beasiswa',
     'ditemukan ' + navButtons.length);
-  for (const label of ['nav.practice', 'nav.school', 'nav.home-primary', 'nav.progress', 'nav.profile']) {
+  for (const label of ['nav.practice', 'nav.school', 'nav.home-primary', 'nav.scholarships', 'nav.progress', 'nav.profile', 'chat.nama']) {
     check(INDEX.indexOf('data-i18n="' + label + '"') !== -1,
       'A2 tab ' + label + ' ada di tab bar');
   }

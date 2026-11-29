@@ -35,7 +35,7 @@ export const PTE_READ_ALOUD_BANK: PteReadAloudQuestion[] = [
     title: 'Food Safety: HACCP Critical Control Points',
     category: 'cookery_hospitality',
     categoryLabel: 'Cookery & Hospitality',
-    categoryIcon: '🍳',
+    categoryIcon: '',
     examFrequency: 'APEUni 98% Frekuensi Ujian Sangat Tinggi',
     sourceOrigin: 'Pearson Real Exam & AILFE Perth Commercial Cookery',
     passageText:
@@ -81,7 +81,7 @@ export const PTE_READ_ALOUD_BANK: PteReadAloudQuestion[] = [
     title: 'Culinary Chemistry: Emulsification Techniques',
     category: 'cookery_hospitality',
     categoryLabel: 'Cookery & Hospitality',
-    categoryIcon: '🍳',
+    categoryIcon: '',
     examFrequency: 'APEUni 94% Soal Favorit Penguji',
     sourceOrigin: 'Pearson Real Exam & Le Cordon Bleu Culinary Sciences',
     passageText:
@@ -128,7 +128,7 @@ export const PTE_READ_ALOUD_BANK: PteReadAloudQuestion[] = [
     title: 'Kitchen Sanitation & Bacterial Pathogens',
     category: 'cookery_hospitality',
     categoryLabel: 'Cookery & Hospitality',
-    categoryIcon: '🍳',
+    categoryIcon: '',
     examFrequency: 'APEUni 91% Frekuensi Ujian Tinggi',
     sourceOrigin: 'Australian Food Standards Code (FSANZ) & Pearson Academic',
     passageText:
@@ -176,7 +176,7 @@ export const PTE_READ_ALOUD_BANK: PteReadAloudQuestion[] = [
     title: 'Hospitality Management: Service Quality Dynamics',
     category: 'cookery_hospitality',
     categoryLabel: 'Cookery & Hospitality',
-    categoryIcon: '🏨',
+    categoryIcon: '',
     examFrequency: 'APEUni 96% Frekuensi Sangat Tinggi',
     sourceOrigin: 'Pearson Real Exam & Cornell Hospitality Quarterly',
     passageText:
@@ -223,7 +223,7 @@ export const PTE_READ_ALOUD_BANK: PteReadAloudQuestion[] = [
     title: 'Western Australian Tourism & Hotel Occupancy',
     category: 'cookery_hospitality',
     categoryLabel: 'Cookery & Hospitality',
-    categoryIcon: '🏨',
+    categoryIcon: '',
     examFrequency: 'APEUni 93% Soal Ujian Regional Perth',
     sourceOrigin: 'Tourism Western Australia Annual Report & Pearson Academic',
     passageText:
@@ -275,7 +275,7 @@ export const PTE_READ_ALOUD_BANK: PteReadAloudQuestion[] = [
     title: 'Western Australia: Solar Radiation & Grid Transition',
     category: 'australia_perth',
     categoryLabel: 'Australia & Perth',
-    categoryIcon: '☀️',
+    categoryIcon: '',
     examFrequency: 'APEUni 97% Frekuensi Sangat Tinggi',
     sourceOrigin: 'CSIRO Energy Research & Pearson Academic',
     passageText:
@@ -323,7 +323,7 @@ export const PTE_READ_ALOUD_BANK: PteReadAloudQuestion[] = [
     title: 'Swan River Estuary: Seagrass Ecosystem Conservation',
     category: 'australia_perth',
     categoryLabel: 'Australia & Perth',
-    categoryIcon: '🐬',
+    categoryIcon: '',
     examFrequency: 'APEUni 92% Soal Ujian Asli Pearson',
     sourceOrigin: 'Department of Biodiversity, Conservation and Attractions (WA)',
     passageText:
@@ -373,7 +373,7 @@ export const PTE_READ_ALOUD_BANK: PteReadAloudQuestion[] = [
     title: 'Rottnest Island: Quokka Marsupial Ecology',
     category: 'australia_perth',
     categoryLabel: 'Australia & Perth',
-    categoryIcon: '🦘',
+    categoryIcon: '',
     examFrequency: 'APEUni 95% Frekuensi Tinggi',
     sourceOrigin: 'Australian Wildlife Conservancy & Pearson Real Exam',
     passageText:
@@ -424,7 +424,7 @@ export const PTE_READ_ALOUD_BANK: PteReadAloudQuestion[] = [
     title: 'Academic Research Integrity & Open Peer Review',
     category: 'academic_science',
     categoryLabel: 'Academic & Science',
-    categoryIcon: '🔬',
+    categoryIcon: '',
     examFrequency: 'APEUni 99% Soal Abadi Pearson (Golden Item)',
     sourceOrigin: 'Nature Academic Publishing & Pearson Test Bank',
     passageText:
@@ -472,7 +472,7 @@ export const PTE_READ_ALOUD_BANK: PteReadAloudQuestion[] = [
     title: 'Cognitive Psychology: Neuroplasticity & Memory Consolidation',
     category: 'academic_science',
     categoryLabel: 'Academic & Science',
-    categoryIcon: '🧠',
+    categoryIcon: '',
     examFrequency: 'APEUni 95% Frekuensi Sangat Tinggi',
     sourceOrigin: 'Cambridge Journal of Neuroscience & Pearson Academic',
     passageText:
@@ -520,7 +520,7 @@ export const PTE_READ_ALOUD_BANK: PteReadAloudQuestion[] = [
     title: 'Biophilic Architecture & Urban Well-being',
     category: 'academic_science',
     categoryLabel: 'Academic & Science',
-    categoryIcon: '🏙️',
+    categoryIcon: '',
     examFrequency: 'APEUni 93% Soal Desain Kota',
     sourceOrigin: 'Architectural Review & Pearson Academic Test Bank',
     passageText:

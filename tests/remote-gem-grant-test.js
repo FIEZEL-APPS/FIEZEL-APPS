@@ -9,6 +9,9 @@ import {
   routeOwnerGrantGems,
   GEMS_CLAIM_PATH,
   OWNER_GRANT_GEMS_PATH,
+  LOYALTY_3000_CUTOFF_MS,
+  WELCOME_NEW_USER_GEMS,
+  LOYALTY_EXISTING_USER_GEMS,
   ROUTES
 } from '../workers/api/route-gem-grant.js';
 import { BYTE_LIMITS } from '../workers/api/schema.js';
@@ -189,6 +192,111 @@ await asyncTest('Owner grant-gems berhasil menyuntikkan grant ke D1', async () =
   assert.equal(inserted.amount, 100);
   assert.equal(inserted.sub, 'resolved-zara-sub');
   assert.equal(inserted.reason, 'Uji Coba Remote Inject GEM');
+});
+
+await asyncTest('Auto-grant idempoten +1.000 Gem untuk user baru & +3.000 Gem untuk user terinstal lama', async () => {
+  const identities = new Map([
+    ['sub-existing-loyal', { created_at: LOYALTY_3000_CUTOFF_MS - 60000 }],
+    ['sub-brand-new', { created_at: LOYALTY_3000_CUTOFF_MS + 60000 }]
+  ]);
+  const grantsMap = new Map();
+
+  const statefulDb = {
+    prepare(sql) {
+      if (sql.includes('SELECT created_at FROM identity')) {
+        return {
+          bind(sub) {
+            return { first: async () => identities.get(sub) || null };
+          }
+        };
+      }
+      if (sql.includes('INSERT OR IGNORE INTO gem_grant')) {
+        return {
+          bind(id, sub, amount, reason, grantedBy, createdAt) {
+            return {
+              run: async () => {
+                if (!grantsMap.has(id)) {
+                  grantsMap.set(id, { id, sub, amount, reason, grantedBy, created_at: createdAt, claimed_at: null });
+                  return { changes: 1 };
+                }
+                return { changes: 0 };
+              }
+            };
+          }
+        };
+      }
+      if (sql.includes('SELECT id, amount, reason')) {
+        return {
+          bind(sub) {
+            return {
+              all: async () => ({
+                results: [...grantsMap.values()].filter((r) => r.sub === sub && r.claimed_at === null)
+              })
+            };
+          }
+        };
+      }
+      if (sql.includes('UPDATE gem_grant SET claimed_at')) {
+        return {
+          bind(nowMs, sub) {
+            return {
+              run: async () => {
+                let c = 0;
+                for (const r of grantsMap.values()) {
+                  if (r.sub === sub && r.claimed_at === null) {
+                    r.claimed_at = nowMs;
+                    c++;
+                  }
+                }
+                return { changes: c };
+              }
+            };
+          }
+        };
+      }
+      throw new Error(`Unexpected SQL: ${sql}`);
+    }
+  };
+
+  // 1. User lama menerima +3.000 Gem tepat 1x
+  const rOld1 = await (await routeGemsClaim({
+    identity: { verified: true, sub: 'sub-existing-loyal' },
+    env: { CORE_DB: statefulDb },
+    corsHeaders: {},
+    now: LOYALTY_3000_CUTOFF_MS + 1000
+  })).json();
+  assert.equal(rOld1.ok, true);
+  assert.equal(rOld1.grants.length, 1);
+  assert.equal(rOld1.grants[0].amount, LOYALTY_EXISTING_USER_GEMS);
+  assert.equal(rOld1.grants[0].id, 'loyalty3000:sub-existing-loyal');
+
+  const rOld2 = await (await routeGemsClaim({
+    identity: { verified: true, sub: 'sub-existing-loyal' },
+    env: { CORE_DB: statefulDb },
+    corsHeaders: {},
+    now: LOYALTY_3000_CUTOFF_MS + 2000
+  })).json();
+  assert.equal(rOld2.grants.length, 0);
+
+  // 2. User baru menerima +1.000 Gem tepat 1x
+  const rNew1 = await (await routeGemsClaim({
+    identity: { verified: true, sub: 'sub-brand-new' },
+    env: { CORE_DB: statefulDb },
+    corsHeaders: {},
+    now: LOYALTY_3000_CUTOFF_MS + 70000
+  })).json();
+  assert.equal(rNew1.ok, true);
+  assert.equal(rNew1.grants.length, 1);
+  assert.equal(rNew1.grants[0].amount, WELCOME_NEW_USER_GEMS);
+  assert.equal(rNew1.grants[0].id, 'welcome1000:sub-brand-new');
+
+  const rNew2 = await (await routeGemsClaim({
+    identity: { verified: true, sub: 'sub-brand-new' },
+    env: { CORE_DB: statefulDb },
+    corsHeaders: {},
+    now: LOYALTY_3000_CUTOFF_MS + 80000
+  })).json();
+  assert.equal(rNew2.grants.length, 0);
 });
 
 console.log(`\n🎉 Semua ${passed} tes remote-gem-grant-test LULUS!\n`);

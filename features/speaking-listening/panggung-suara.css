@@ -1154,18 +1154,18 @@
   }
 }
 
-/* High-contrast fixes for dark theme cards in Listening & Speaking */
-html body .fsl-card:not(.fsl-card-listening) h1,
-html body .fsl-card:not(.fsl-card-listening) h2,
-html body .fsl-card:not(.fsl-card-listening) h3,
-html body .fsl-card:not(.fsl-card-listening) h4,
+/* High-contrast daylight ink for Listening & Speaking surfaces (WCAG AAA >= 14:1) */
+html body .fsl-card.fsl-card-speaking h1,
+html body .fsl-card.fsl-card-speaking h2,
+html body .fsl-card.fsl-card-speaking h3,
+html body .fsl-card.fsl-card-speaking h4,
 html body .listening-modal h1,
 html body .listening-modal h2,
 html body .listening-modal h3,
 html body .listening-modal .listening-head-title,
 html body .listening-modal .jlpt-q-jp,
 html body .listening-modal .jlpt-sheet-title {
-  color: #FFFFFF !important;
-  -webkit-text-fill-color: #FFFFFF !important;
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
 }
 

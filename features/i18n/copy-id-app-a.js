@@ -181,15 +181,15 @@
     // app.js:127 — LEVEL_GUARD_COPY.examStart
     'level.ujian-mulai': 'Mulai ujian',
     // app.js:160 — LOGIN_MESSAGES[] (top-level const)
-    'login.pesan-01-headline': 'Oii {name}, target kuliah luar negeri lu keren. Tapi hari ini udah belajar belum? 👀',
+    'login.pesan-01-headline': 'Oii {name}, target kuliah luar negeri lu keren. Tapi hari ini udah belajar belum?',
     // app.js:160 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-01-lead': 'Beasiswa sama kampus IT impian nggak kebangun dari niat doang. Gas 10–15 menit dulu, kecil tapi nyata.',
     // app.js:161 — LOGIN_MESSAGES[] (top-level const)
-    'login.pesan-02-headline': 'Bro, mau kuliah IT di luar negeri? English itu bukan side quest 😭',
+    'login.pesan-02-headline': 'Bro, mau kuliah IT di luar negeri? English itu bukan side quest',
     // app.js:161 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-02-lead': 'IELTS/TOEFL bakal jadi salah satu pintunya. Mumpung masih kelas 1, cicil skill-nya biar kelas 2 nggak panik.',
     // app.js:162 — LOGIN_MESSAGES[] (top-level const)
-    'login.pesan-03-headline': '{name}, masa 5 soal kalah sama scroll FYP? 💀',
+    'login.pesan-03-headline': '{name}, masa 5 soal kalah sama scroll FYP?',
     // app.js:162 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-03-lead': 'Nggak usah sok produktif satu jam. Lima jawaban yang bener-bener dipahami dulu, habis itu baru lanjut hidup.',
     // app.js:163 — LOGIN_MESSAGES[] (top-level const)
@@ -197,7 +197,7 @@
     // app.js:163 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-04-lead': 'Kalau fondasinya dibangun sekarang, nanti persiapan IELTS/TOEFL tinggal naik level—bukan mulai dari nol.',
     // app.js:164 — LOGIN_MESSAGES[] (top-level const)
-    'login.pesan-05-headline': 'Woy, beasiswa luar negeri nggak tiba-tiba jatuh dari langit 😭',
+    'login.pesan-05-headline': 'Woy, beasiswa luar negeri nggak tiba-tiba jatuh dari langit',
     // app.js:164 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-05-lead': 'Yang bisa lu kontrol sekarang simpel: hadir, latihan, ngerti salahnya, ulang lagi besok.',
     // app.js:165 — LOGIN_MESSAGES[] (top-level const)
@@ -209,7 +209,7 @@
     // app.js:166 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-07-lead': 'English bakal kepake buat kuliah, dokumentasi, diskusi, internship, sampai interview. Jadi ini investasi, bukan tugas random.',
     // app.js:167 — LOGIN_MESSAGES[] (top-level const)
-    'login.pesan-08-headline': 'Oii {name}, jangan cuma punya “main character dream”, punya main character routine juga 😭',
+    'login.pesan-08-headline': 'Oii {name}, jangan cuma punya “main character dream”, punya main character routine juga',
     // app.js:167 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-08-lead': 'Target gede butuh rutinitas kecil yang konsisten. Hari ini cukup selesaikan satu sesi FIEZEL.',
     // app.js:168 — LOGIN_MESSAGES[] (top-level const)
@@ -221,11 +221,11 @@
     // app.js:169 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-10-lead': 'Waktu kelas 1 ini justru enak buat bangun vocab, grammar, reading, dan kebiasaan tanpa dikejar deadline.',
     // app.js:170 — LOGIN_MESSAGES[] (top-level const)
-    'login.pesan-11-headline': '{name}, “nanti aja” kalau dikumpulin bisa jadi satu semester 😭',
+    'login.pesan-11-headline': '{name}, “nanti aja” kalau dikumpulin bisa jadi satu semester',
     // app.js:170 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-11-lead': 'Buka satu sesi sekarang. Biar nanti yang numpuk skill, bukan alasan.',
     // app.js:171 — LOGIN_MESSAGES[] (top-level const)
-    'login.pesan-12-headline': 'Hari ini lu nggak perlu jadi Einstein. Cukup jangan jadi ghost di FIEZEL 👻',
+    'login.pesan-12-headline': 'Hari ini lu nggak perlu jadi Einstein. Cukup jangan jadi ghost di FIEZEL',
     // app.js:171 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-12-lead': 'Tinggalin minimal satu bukti belajar: soal selesai, vocab direview, atau reading dituntaskan.',
     // app.js:172 — LOGIN_MESSAGES[] (top-level const)
@@ -237,7 +237,7 @@
     // app.js:173 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-14-lead': 'Progress yang tercatat hari ini jauh lebih berguna daripada janji “besok belajar serius”.',
     // app.js:174 — LOGIN_MESSAGES[] (top-level const)
-    'login.pesan-15-headline': 'Oii, otak juga butuh maintenance. Laptop aja di-update 😭',
+    'login.pesan-15-headline': 'Oii, otak juga butuh maintenance. Laptop aja di-update',
     // app.js:174 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-15-lead': 'Review materi yang udah mulai lupa. Sedikit pengulangan sekarang bikin lu nggak perlu belajar ulang dari nol.',
     // app.js:175 — LOGIN_MESSAGES[] (top-level const)
@@ -257,11 +257,11 @@
     // app.js:178 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-19-lead': 'Mulai dulu 10 menit. Biasanya otak baru ikut fokus setelah badan udah mulai.',
     // app.js:179 — LOGIN_MESSAGES[] (top-level const)
-    'login.pesan-20-headline': 'Hari ini mau jadi “gue nanti belajar” atau “gue tadi udah belajar”? 👀',
+    'login.pesan-20-headline': 'Hari ini mau jadi “gue nanti belajar” atau “gue tadi udah belajar”?',
     // app.js:179 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-20-lead': 'Pilih yang kedua. Satu sesi kecil cukup buat ngejaga ritme.',
     // app.js:180 — LOGIN_MESSAGES[] (top-level const)
-    'login.pesan-21-headline': '{name}, kelas 2 itu bakal datang tanpa nanya lu siap apa nggak 😭',
+    'login.pesan-21-headline': '{name}, kelas 2 itu bakal datang tanpa nanya lu siap apa nggak',
     // app.js:180 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-21-lead': 'Makanya kita nyicil sekarang, biar IELTS/TOEFL nanti terasa kayak level berikutnya, bukan boss fight dadakan.',
     // app.js:181 — LOGIN_MESSAGES[] (top-level const)
@@ -281,7 +281,7 @@
     // app.js:184 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-25-lead': 'Jadi hari ini kita kasih dua-duanya: progress tercatat dan materi yang makin nempel.',
     // app.js:185 — LOGIN_MESSAGES[] (top-level const)
-    'login.pesan-26-headline': 'No pressure, tapi ya… mimpi besar tetap perlu kerja kecil tiap hari 😭',
+    'login.pesan-26-headline': 'No pressure, tapi ya… mimpi besar tetap perlu kerja kecil tiap hari',
     // app.js:185 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-26-lead': 'Pilih satu fokus yang paling lemah dan beresin sedikit. Besok kita lanjut lagi.',
     // app.js:186 — LOGIN_MESSAGES[] (top-level const)
@@ -293,7 +293,7 @@
     // app.js:187 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-28-lead': 'Perhatikan clue waktu, fungsi kalimat, dan alasan opsi lain salah. Pelan-pelan bakal kebaca otomatis.',
     // app.js:188 — LOGIN_MESSAGES[] (top-level const)
-    'login.pesan-29-headline': 'Reading jangan pake feeling doang, bestie 😭 cari buktinya.',
+    'login.pesan-29-headline': 'Reading jangan pake feeling doang, bestie cari buktinya.',
     // app.js:188 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-29-lead': 'Biasain nunjuk kalimat atau clue yang mendukung jawaban. Itu skill yang bakal kepake banget di tes nanti.',
     // app.js:189 — LOGIN_MESSAGES[] (top-level const)
@@ -305,11 +305,11 @@
     // app.js:190 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-31-lead': 'Jadi nggak usah ngejar jumlah doang. Pahami beberapa soal dengan serius, terus lanjut.',
     // app.js:191 — LOGIN_MESSAGES[] (top-level const)
-    'login.pesan-32-headline': 'Masuk FIEZEL doang belum dihitung belajar ya, bro 😭',
+    'login.pesan-32-headline': 'Masuk FIEZEL doang belum dihitung belajar ya, bro',
     // app.js:191 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-32-lead': 'Tinggalin minimal lima jawaban bermakna biar kunjungan hari ini benar-benar jadi progress.',
     // app.js:192 — LOGIN_MESSAGES[] (top-level const)
-    'login.pesan-33-headline': 'Future {name} lagi nunggu kiriman skill dari lu hari ini 📦',
+    'login.pesan-33-headline': 'Future {name} lagi nunggu kiriman skill dari lu hari ini',
     // app.js:192 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-33-lead': 'Kirim sedikit aja: beberapa vocab, satu grammar lesson, atau satu reading. Yang penting paketnya jalan.',
     // app.js:193 — LOGIN_MESSAGES[] (top-level const)
@@ -317,7 +317,7 @@
     // app.js:193 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-34-lead': 'Nggak perlu jawaban dramatis. Satu sesi fokus udah cukup.',
     // app.js:194 — LOGIN_MESSAGES[] (top-level const)
-    'login.pesan-35-headline': 'Oii {name}, santai boleh. Hilang dari latihan jangan kelamaan 😭',
+    'login.pesan-35-headline': 'Oii {name}, santai boleh. Hilang dari latihan jangan kelamaan',
     // app.js:194 — LOGIN_MESSAGES[] (top-level const)
     'login.pesan-35-lead': 'Consistency > intensity. Balik lagi sebelum jedanya berubah jadi kebiasaan.',
     // app.js:195 — LOGIN_MESSAGES[] (top-level const)
@@ -503,7 +503,7 @@
     // app.js:234 — REMINDER_TITLES.daily_goal
     'push.judul-daily-goal-1': 'FIEZEL · 5 soal dulu gas',
     // app.js:234 — REMINDER_TITLES.daily_goal
-    'push.judul-daily-goal-2': 'FIEZEL · Target belum kelar 👀',
+    'push.judul-daily-goal-2': 'FIEZEL · Target belum kelar',
     // app.js:234 — REMINDER_TITLES.daily_goal
     'push.judul-daily-goal-3': 'FIEZEL · Sedikit lagi, bro',
     // app.js:235 — REMINDER_TITLES.due_review
@@ -511,43 +511,43 @@
     // app.js:235 — REMINDER_TITLES.due_review
     'push.judul-due-review-2': 'FIEZEL · Review dulu, bro',
     // app.js:235 — REMINDER_TITLES.due_review
-    'push.judul-due-review-3': 'FIEZEL · Jangan kasih lupa menang 😭',
+    'push.judul-due-review-3': 'FIEZEL · Jangan kasih lupa menang',
     // app.js:230 — REMINDER_TITLES.inactivity_1
-    'push.judul-inactivity-1-1': 'FIEZEL · Bro, kemarin kosong 👀',
+    'push.judul-inactivity-1-1': 'FIEZEL · Bro, kemarin kosong',
     // app.js:230 — REMINDER_TITLES.inactivity_1
     'push.judul-inactivity-1-2': 'FIEZEL · Balik tipis dulu',
     // app.js:230 — REMINDER_TITLES.inactivity_1
     'push.judul-inactivity-1-3': 'FIEZEL · Ritme jangan putus',
     // app.js:231 — REMINDER_TITLES.inactivity_2
-    'push.judul-inactivity-2-1': 'FIEZEL · Dua hari nih 😭',
+    'push.judul-inactivity-2-1': 'FIEZEL · Dua hari nih',
     // app.js:231 — REMINDER_TITLES.inactivity_2
     'push.judul-inactivity-2-2': 'FIEZEL · Comeback sekarang',
     // app.js:231 — REMINDER_TITLES.inactivity_2
     'push.judul-inactivity-2-3': 'FIEZEL · Jangan jadi pola',
     // app.js:232 — REMINDER_TITLES.inactivity_3
-    'push.judul-inactivity-3-1': 'FIEZEL · Woy, 3 hari 😭',
+    'push.judul-inactivity-3-1': 'FIEZEL · Woy, 3 hari',
     // app.js:232 — REMINDER_TITLES.inactivity_3
     'push.judul-inactivity-3-2': 'FIEZEL · Comeback time',
     // app.js:232 — REMINDER_TITLES.inactivity_3
     'push.judul-inactivity-3-3': 'FIEZEL · Ritme lu kangen',
     // app.js:233 — REMINDER_TITLES.inactivity_7
-    'push.judul-inactivity-7-1': 'FIEZEL · Bro… seminggu 💀',
+    'push.judul-inactivity-7-1': 'FIEZEL · Bro… seminggu',
     // app.js:233 — REMINDER_TITLES.inactivity_7
     'push.judul-inactivity-7-2': 'FIEZEL · Reset ritme dulu',
     // app.js:233 — REMINDER_TITLES.inactivity_7
     'push.judul-inactivity-7-3': 'FIEZEL · Balik pelan-pelan',
     // app.js:236 — REMINDER_TITLES.positive
-    'push.judul-positive-1': 'FIEZEL · W, bro 🔥',
+    'push.judul-positive-1': 'FIEZEL · W, bro',
     // app.js:236 — REMINDER_TITLES.positive
     'push.judul-positive-2': 'FIEZEL · Ritme lu bagus',
     // app.js:236 — REMINDER_TITLES.positive
     'push.judul-positive-3': 'FIEZEL · Keep it going',
     // app.js:228 — REMINDER_TITLES.starter
-    'push.judul-starter-1': 'FIEZEL · Oii {name} 👀',
+    'push.judul-starter-1': 'FIEZEL · Oii {name}',
     // app.js:228 — REMINDER_TITLES.starter
     'push.judul-starter-2': 'FIEZEL · Gas dikit, bro',
     // app.js:228 — REMINDER_TITLES.starter
-    'push.judul-starter-3': 'FIEZEL · Jangan ghosting 😭',
+    'push.judul-starter-3': 'FIEZEL · Jangan ghosting',
     // app.js:229 — REMINDER_TITLES.struggling
     'push.judul-struggling-1': 'FIEZEL · Nyangkut di situ ya?',
     // app.js:229 — REMINDER_TITLES.struggling
@@ -557,57 +557,57 @@
     // app.js:271 — REMINDER_MESSAGES.daily_goal
     'push.pesan-daily-goal-1': 'Oii, target minimum hari ini belum beres. Sedikit lagi, bro—5 jawaban bermakna.',
     // app.js:272 — REMINDER_MESSAGES.daily_goal
-    'push.pesan-daily-goal-2': 'Hari mau tutup 👀 jangan biarin progress lu ikut tutup. Gas beberapa soal lagi.',
+    'push.pesan-daily-goal-2': 'Hari mau tutup jangan biarin progress lu ikut tutup. Gas beberapa soal lagi.',
     // app.js:273 — REMINDER_MESSAGES.daily_goal
     'push.pesan-daily-goal-3': 'Bro, tinggal dikit buat jaga ritme. Beresin dulu sebelum lanjut rebahan.',
     // app.js:274 — REMINDER_MESSAGES.daily_goal
-    'push.pesan-daily-goal-4': 'No pressure, tapi runtun belajar lu sayang 😭 kelarin target kecil hari ini.',
+    'push.pesan-daily-goal-4': 'No pressure, tapi runtun belajar lu sayang kelarin target kecil hari ini.',
     // app.js:277 — REMINDER_MESSAGES.due_review
-    'push.pesan-due-review-1': 'Otak lu mulai nge-blur beberapa materi 😭 Review bentar sebelum lupa menang.',
+    'push.pesan-due-review-1': 'Otak lu mulai nge-blur beberapa materi Review bentar sebelum lupa menang.',
     // app.js:278 — REMINDER_MESSAGES.due_review
     'push.pesan-due-review-2': 'Bro, ada materi minta refresh. Ulang sedikit sekarang biar nggak belajar dari nol nanti.',
     // app.js:279 — REMINDER_MESSAGES.due_review
-    'push.pesan-due-review-3': 'Review due nih 👀 Anggap aja maintenance biar skill lu nggak downgrade.',
+    'push.pesan-due-review-3': 'Review due nih Anggap aja maintenance biar skill lu nggak downgrade.',
     // app.js:280 — REMINDER_MESSAGES.due_review
     'push.pesan-due-review-4': 'Ada materi dengan risiko lupa tinggi. Beresin review dulu sebelum nambah yang baru.',
     // app.js:251 — REMINDER_MESSAGES.inactivity_1
-    'push.pesan-inactivity-1-1': 'Bro, kemarin kosong. Santai, tapi jangan dua hari jadi tiga 😭 Lima soal buat nyambung ritme lagi.',
+    'push.pesan-inactivity-1-1': 'Bro, kemarin kosong. Santai, tapi jangan dua hari jadi tiga Lima soal buat nyambung ritme lagi.',
     // app.js:252 — REMINDER_MESSAGES.inactivity_1
     'push.pesan-inactivity-1-2': 'Oii {name}, satu hari skip nggak masalah. Yang penting hari ini comeback tipis dulu.',
     // app.js:253 — REMINDER_MESSAGES.inactivity_1
-    'push.pesan-inactivity-1-3': 'Kemarin lewat tanpa latihan 👀 Sekarang bayar pakai 10 menit fokus, deal?',
+    'push.pesan-inactivity-1-3': 'Kemarin lewat tanpa latihan Sekarang bayar pakai 10 menit fokus, deal?',
     // app.js:256 — REMINDER_MESSAGES.inactivity_2
-    'push.pesan-inactivity-2-1': 'Dua hari nggak belajar nih 😭 Jangan kasih jedanya naik level. Balik satu sesi sekarang.',
+    'push.pesan-inactivity-2-1': 'Dua hari nggak belajar nih Jangan kasih jedanya naik level. Balik satu sesi sekarang.',
     // app.js:257 — REMINDER_MESSAGES.inactivity_2
     'push.pesan-inactivity-2-2': 'Bro, 2 hari kosong mulai kelihatan kayak pola. Putus polanya pakai 5 soal aja.',
     // app.js:258 — REMINDER_MESSAGES.inactivity_2
     'push.pesan-inactivity-2-3': 'Target luar negeri masih sama kan? Yaudah, comeback hari ini biar jalurnya nggak makin jauh.',
     // app.js:261 — REMINDER_MESSAGES.inactivity_3
-    'push.pesan-inactivity-3-1': 'Woy {name}, 3 hari ngilang 😭 Comeback pakai 5 soal aja, nggak usah drama.',
+    'push.pesan-inactivity-3-1': 'Woy {name}, 3 hari ngilang Comeback pakai 5 soal aja, nggak usah drama.',
     // app.js:262 — REMINDER_MESSAGES.inactivity_3
     'push.pesan-inactivity-3-2': 'Bro, tiga hari cukup buat ritme turun. Balik satu sesi dulu biar break nggak berubah jadi kebiasaan.',
     // app.js:263 — REMINDER_MESSAGES.inactivity_3
-    'push.pesan-inactivity-3-3': 'Future {name} nelpon 📞 katanya jangan bikin dia mulai IELTS dari nol pas kelas 2.',
+    'push.pesan-inactivity-3-3': 'Future {name} nelpon katanya jangan bikin dia mulai IELTS dari nol pas kelas 2.',
     // app.js:266 — REMINDER_MESSAGES.inactivity_7
-    'push.pesan-inactivity-7-1': 'Bro… udah seminggu 💀 Nggak usah balas dendam belajar 2 jam. Mulai ulang dari 5 soal hari ini.',
+    'push.pesan-inactivity-7-1': 'Bro… udah seminggu Nggak usah balas dendam belajar 2 jam. Mulai ulang dari 5 soal hari ini.',
     // app.js:267 — REMINDER_MESSAGES.inactivity_7
     'push.pesan-inactivity-7-2': 'Seminggu kosong bukan akhir dunia, tapi ini waktunya reset ritme. Satu sesi kecil dulu.',
     // app.js:268 — REMINDER_MESSAGES.inactivity_7
     'push.pesan-inactivity-7-3': 'Oii {name}, kita nggak ngejar rasa bersalah. Kita ngejar comeback. 10 menit sekarang, gas.',
     // app.js:283 — REMINDER_MESSAGES.positive
-    'push.pesan-positive-1': 'W, bro 🔥 Target hari ini beres dan ritme lu jalan. Nggak perlu nambah lama—jaga konsistensinya.',
+    'push.pesan-positive-1': 'W, bro Target hari ini beres dan ritme lu jalan. Nggak perlu nambah lama—jaga konsistensinya.',
     // app.js:284 — REMINDER_MESSAGES.positive
     'push.pesan-positive-2': 'Nice. Lu udah punya bukti belajar hari ini. Besok tinggal ulang pola yang sama.',
     // app.js:285 — REMINDER_MESSAGES.positive
-    'push.pesan-positive-3': 'Ritme bagus 👀 Ini yang bakal bikin kelas 2 lebih ringan: bukan maraton, tapi konsisten.',
+    'push.pesan-positive-3': 'Ritme bagus Ini yang bakal bikin kelas 2 lebih ringan: bukan maraton, tapi konsisten.',
     // app.js:245 — REMINDER_MESSAGES.starter
-    'push.pesan-starter-1': 'Oii {name}, hari ini masih kosong 👀 Lima soal dulu, habis itu bebas.',
+    'push.pesan-starter-1': 'Oii {name}, hari ini masih kosong Lima soal dulu, habis itu bebas.',
     // app.js:246 — REMINDER_MESSAGES.starter
     'push.pesan-starter-2': 'Bro, FIEZEL belum dapet receipt belajar hari ini. Gas satu sesi pendek.',
     // app.js:247 — REMINDER_MESSAGES.starter
-    'push.pesan-starter-3': '{name}, masuk bentar aja. Future lu butuh kiriman skill hari ini 📦',
+    'push.pesan-starter-3': '{name}, masuk bentar aja. Future lu butuh kiriman skill hari ini',
     // app.js:248 — REMINDER_MESSAGES.starter
-    'push.pesan-starter-4': 'Mau kuliah IT di luar kan? English-nya dicicil dulu, bro 😭',
+    'push.pesan-starter-4': 'Mau kuliah IT di luar kan? English-nya dicicil dulu, bro',
     // app.js:240 — REMINDER_MESSAGES.struggling
     'push.pesan-struggling-1': 'Salah beberapa kali berturut-turut itu tanda materinya belum nempel. Ulang topiknya pelan-pelan, jangan dikebut.',
     // app.js:241 — REMINDER_MESSAGES.struggling

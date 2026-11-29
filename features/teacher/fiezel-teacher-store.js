@@ -627,7 +627,7 @@
     var r = risk(c, s), w = r.weak, strong = null;
     SKILL_ORDER.forEach(function (k) { var v = skillAcc(s, k); if (v != null && (!strong || v > strong.acc)) strong = { skill: k, acc: v }; });
     var who = teacher && teacher.name ? teacher.name : 'gurumu';
-    if (r.inactiveDays != null && r.inactiveDays >= 7) return 'Hai ' + s.name + ' 👋 Ini ' + who + '. Sudah ' + r.inactiveDays + ' hari FIEZEL-mu sepi, aku kangen lihat progresmu. Nggak perlu lama — 5 soal ' + (w ? SKILL_LABEL[w.skill] : 'review') + ' saja hari ini (±4 menit). Kalau ada yang bikin berat, cerita ke aku ya.';
+    if (r.inactiveDays != null && r.inactiveDays >= 7) return 'Hai ' + s.name + ', Ini ' + who + '. Sudah ' + r.inactiveDays + ' hari FIEZEL-mu sepi, aku kangen lihat progresmu. Nggak perlu lama — 5 soal ' + (w ? SKILL_LABEL[w.skill] : 'review') + ' saja hari ini (±4 menit). Kalau ada yang bikin berat, cerita ke aku ya.';
     if (r.late) return 'Hai ' + s.name + ', ini ' + who + '. Tugas “' + pendingAssignments(c, s).filter(function (p) { return p.late; })[0].a.title + '” sudah lewat tenggat. Aku kasih waktu tambahan sampai besok — kerjakan santai, yang penting selesai. Kalau bingung di soal mana, screenshot dan kirim ke aku.';
     if (w && w.acc < 0.5) return 'Hai ' + s.name + '! ' + (strong ? 'Aku lihat ' + SKILL_LABEL[strong.skill] + '-mu sudah ' + pct(strong.acc) + ' — mantap. ' : '') + 'Yang masih sering tertukar tinggal ' + SKILL_LABEL[w.skill] + ' (' + pct(w.acc) + '). Besok kita bereskan bareng, aku sudah siapkan 5 soal khusus buatmu.';
     return 'Hai ' + s.name + ', ini ' + who + '. Minggu ini kamu konsisten' + (strong ? ' dan ' + SKILL_LABEL[strong.skill] + '-mu ' + pct(strong.acc) : '') + '. Aku bangga. Lanjutkan ritmenya — 1 sesi kecil tiap hari lebih ampuh daripada 1 sesi panjang seminggu.';
@@ -645,7 +645,7 @@
     if (att != null) lines.push('• Kehadiran 10 pertemuan terakhir: ' + Math.round(att * 100) + '%');
     lines.push('• Terakhir belajar mandiri: ' + (s.lastActiveAt ? fmtDate(s.lastActiveAt) : 'belum tercatat'));
     if (pend.length) lines.push(t('guru.tugas-belum-selesai', '• Tugas belum selesai:') + ' ' + pend.map(function (p) { return p.a.title; }).join(', '));
-    lines.push('', 'Yang bisa dibantu di rumah: tanyakan 1 hal tentang ' + mapelLap + ' yang dipelajari ' + s.name + ' kemarin (melatih ' + (w ? SKILL_LABEL[w.skill] : 'ingatan') + '). Cukup 5 menit.', '', 'Terima kasih atas kerja samanya 🙏', (teacher && teacher.name) || t('guru.tanda-tangan', 'Guru ' + mapelLap), (teacher && teacher.school) || '');
+    lines.push('', 'Yang bisa dibantu di rumah: tanyakan 1 hal tentang ' + mapelLap + ' yang dipelajari ' + s.name + ' kemarin (melatih ' + (w ? SKILL_LABEL[w.skill] : 'ingatan') + '). Cukup 5 menit.', '', 'Terima kasih atas kerja samanya', (teacher && teacher.name) || t('guru.tanda-tangan', 'Guru ' + mapelLap), (teacher && teacher.school) || '');
     return lines.join('\n').trim();
   }
   function weeklyClassReport(c, teacher) {

@@ -19,6 +19,22 @@
   if (root) {
     root.FiezelInteractiveChat = api;
     root.interactiveChatView = function () {
+      // Gerbang Kuota Coba 1 Menit Kawan Bicara untuk Akun FIEZEL (belum taut Google)
+      try {
+        if (root.FiezelGoogleGate && typeof root.FiezelGoogleGate.guardVoiceStart === 'function') {
+          var voiceAllowed = root.FiezelGoogleGate.guardVoiceStart(function () {
+            if (typeof root.go === 'function') root.go('chat');
+          });
+          if (!voiceAllowed) {
+            if (root.state && root.state.view === 'chat' && typeof root.go === 'function') {
+              var prevV = (root.state._previousView && root.state._previousView !== 'chat') ? root.state._previousView : 'home';
+              root.go(prevV);
+            }
+            return;
+          }
+        }
+      } catch (_) {}
+
       // Pastikan seluruh sisa overlay panggilan lama (legacy fzcCallOverlay) dibersihkan
       try {
         var oldOverlay = document.getElementById('fzcCallOverlay');
@@ -163,9 +179,9 @@
         }
       } catch (_) {}
       var targetSrc = './call.html?embed=1&tab=call&lang=' + encodeURIComponent(lang) + '&locale=' + encodeURIComponent(locale) + (nonce ? '&nonce=' + encodeURIComponent(nonce) : '') + (autoCall ? '&autoCall=1' : '') + (pageBuild ? '&v=' + encodeURIComponent(pageBuild) : '');
-      var titleText = lang === 'ja'
-        ? (locale === 'id' ? 'Mitra Kaiwa' : 'Kaiwa Partner')
-        : (lang === 'zh' ? 'Xiao Mochi (小麻薯)' : (locale === 'id' ? 'Kawan Bicara' : 'Speaking Partner'));
+      var titleText = esc((root.FiezelI18n && typeof root.FiezelI18n.t === 'function')
+        ? root.FiezelI18n.t('chat.nama')
+        : 'Kawan Bicara');
       mountPoint.innerHTML =
         '<div id="fzcContainer" class="fzc-container fzc-mitra-kaiwa-studio-host" data-testid="mitra-kaiwa-studio-host" style="position:fixed !important;inset:0 !important;width:100vw !important;height:100dvh !important;max-width:100vw !important;max-height:100dvh !important;flex:1 1 0px !important;display:flex !important;flex-direction:column !important;margin:0 !important;padding:0 !important;padding-bottom:0 !important;overflow:hidden !important;background:#FFF9EE !important;z-index:9990 !important;">' +
         '<iframe id="fzMitraKaiwaStudioFrame" name="fzMitraKaiwaStudioFrame" data-testid="mitra-kaiwa-studio-frame" data-lang="' + lang + '" data-locale="' + locale + '" src="' + targetSrc + '" title="' + titleText + '" allow="microphone; camera; autoplay; display-capture; clipboard-write; microphone *; autoplay *; camera *" style="width:100% !important;height:100% !important;min-height:100dvh !important;flex:1 1 0px !important;border:0 !important;margin:0 !important;padding:0 !important;display:block !important;background:#FFF9EE !important;"></iframe>' +
@@ -2319,7 +2335,7 @@
       var isActive = p.id === activeId ? ' is-active' : '';
       var ariaChecked = p.id === activeId ? 'true' : 'false';
       return '<button type="button" class="fzc-chat-persona-btn' + isActive + '" data-persona="' + esc(p.id) + '" role="radio" aria-checked="' + ariaChecked + '" title="' + esc(p.label + ' (' + p.voice + ')') + '">' +
-        '<span class="fzc-persona-icon" aria-hidden="true">' + (p.gender === 'female' ? '👩‍🏫' : '👨‍🏫') + '</span> ' +
+        '<span class="fzc-persona-icon" aria-hidden="true">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('scholarship', 16) : '') + '</span> ' +
         '<span class="fzc-persona-name">' + esc(p.shortName || p.label) + '</span>' +
         '</button>';
     }).join('');
@@ -4147,7 +4163,7 @@
       '<h2 class="fzc-quota-modal-title" id="fzcQuotaTitle">' + esc(t('chat.quota.modal.title', 'Limit Harian AI Sudah Terpakai Penuh')) + '</h2>' +
       '<p class="fzc-quota-modal-desc" id="fzcQuotaDesc">' + esc(descText) + '</p>' +
       '<div class="fzc-quota-modal-help">' +
-      '<p>' + esc(t('chat.quota.modal.help', '💡 Belajarmu tetap bisa lanjut! Latihan Soal, Kosakata Flashcard, Tata Bahasa, dan Pustaka tetap bisa kamu akses tanpa batas.')) + '</p>' +
+      '<p>' + esc(t('chat.quota.modal.help', 'Belajarmu tetap bisa lanjut! Latihan Soal, Kosakata Flashcard, Tata Bahasa, dan Pustaka tetap bisa kamu akses tanpa batas.')) + '</p>' +
       '</div>' +
       '<button type="button" class="fzc-quota-modal-btn-confirm" id="fzcQuotaConfirmBtn">' +
       esc(t('chat.quota.modal.btn', 'Siap, Lanjut Belajar!')) +
@@ -5353,6 +5369,11 @@
     },
     unmount: function () {
       isChatMounted = false;
+      try {
+        if (root.FiezelGoogleGate && typeof root.FiezelGoogleGate.stopVoiceTimer === 'function') {
+          root.FiezelGoogleGate.stopVoiceTimer();
+        }
+      } catch (_) {}
       FzStudioBridge.end();
       stopVoice();
       stopShadowingAudio();

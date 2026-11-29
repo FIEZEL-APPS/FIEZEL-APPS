@@ -214,11 +214,19 @@ async function run() {
   );
 
   const homeRedesignSrc = readRel('features/voice-studio/src/components/HomeRedesignView.tsx');
+  const voiceStudioAppSrc = readRel('features/voice-studio/src/App.tsx');
+  const mainAppSrc = readRel('app.js');
+  const swSrc = readRel('sw.js');
+  const bannedIdlePngPath = path.join(ROOT, 'assets/brand/mochi-mascot-idle.png');
   ok(
-    !homeRedesignSrc.includes('paw-mochi-') &&
-      homeRedesignSrc.includes('mochi-mascot-headset.png') &&
-      homeRedesignSrc.includes('mochi-mascot-idle.png'),
-    'HomeRedesignView.tsx wajib memakai aset Mochi resmi PNG, bebas aset PAW kucing kuning lama'
+    !fs.existsSync(bannedIdlePngPath) &&
+      !homeRedesignSrc.includes('paw-mochi-') &&
+      !homeRedesignSrc.includes('mochi-mascot-idle') &&
+      !voiceStudioAppSrc.includes('mochi-mascot-idle') &&
+      !mainAppSrc.includes('mochi-mascot-idle') &&
+      !swSrc.includes('mochi-mascot-idle') &&
+      homeRedesignSrc.includes('mochi-mascot-headset.png'),
+    'Maskot statis berekor lama mochi-mascot-idle.png WAJIB terhapus permanen dan dilarang direferensikan di kode mana pun'
   );
 
   const fiezelLifeSrc = readRel('features/voice-studio/src/data/fiezelLifeCallScenarios.ts');
@@ -236,8 +244,8 @@ async function run() {
   const distBundleSrc = readRel('features/voice-studio/dist/voice-studio.js');
   ok(distBundleSrc.length > 100000, 'Bundle produksi features/voice-studio/dist/voice-studio.js wajib terbangun');
   ok(
-    distBundleSrc.includes('mochi-mascot-headset.png') && distBundleSrc.includes('mochi-mascot-idle.png'),
-    'Bundle produksi dist/voice-studio.js wajib membawa aset Mochi PNG resmi'
+    distBundleSrc.includes('mochi-mascot-headset.png') && !distBundleSrc.includes('mochi-mascot-idle.png'),
+    'Bundle produksi dist/voice-studio.js wajib bebas total dari mochi-mascot-idle.png yang sudah dimusnahkan'
   );
   ok(!distBundleSrc.includes('อิโรโดริ '), 'Bundle produksi dist/voice-studio.js tidak boleh mengandung string merek lama di skenario Thai');
 

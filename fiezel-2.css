@@ -389,19 +389,9 @@ body.fz-lang-ja .option{background:var(--panel);border-color:var(--line-strong)}
 body.fz-lang-ja .option:lang(ja),body.fz-lang-ja [lang="ja"]{font-family:"Hiragino Sans","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif;line-height:1.7}
 /* Bentuk: sudut lebih tegas seperti ubin dan papan kayu, bukan kapsul marshmallow kursus Inggris. */
 html body.fz-lang-ja,html.fiezel-ui-v6 body.fz-lang-ja{--radius-xl:18px;--radius-lg:14px;--radius-md:10px;--radius-sm:8px;--lux-r-xl:20px;--lux-r-lg:16px;--lux-r-md:12px;--lux-r-sm:10px}
-/* Nav bawah: pita nila (ai) seperti noren; tab aktif diberi cap shu. Kontras krem #EDE6D6 di atas #1E2B45 ~11:1. */
-html body.fz-lang-ja nav.bottomnav,html body.fz-lang-ja .bottomnav{background:#1E2B45!important;border:1px solid #1E2B45!important;box-shadow:0 12px 30px -10px rgba(30,43,69,.55)!important;border-radius:18px!important}
-html body.fz-lang-ja nav.bottomnav .nav,html body.fz-lang-ja .bottomnav .nav{color:#EDE6D6!important}
-html body.fz-lang-ja nav.bottomnav .nav .fz-i{--fz-i-fill:transparent!important;--fz-i-line:#EDE6D6!important}
-html body.fz-lang-ja nav.bottomnav .nav .fz-i svg{stroke:#EDE6D6!important}
-html body.fz-lang-ja nav.bottomnav .nav.active,html body.fz-lang-ja .bottomnav .nav.active{color:#FFFFFF!important;background:transparent!important}
-html body.fz-lang-ja nav.bottomnav .nav.active::after{background:transparent!important}
-html body.fz-lang-ja nav.bottomnav .nav.active .fz-i,html body.fz-lang-ja nav.bottomnav .nav[data-view="classroom"].active .fz-i{background:#B3372A!important;border:1.5px solid rgba(255,255,255,.85)!important;border-radius:50%!important;box-shadow:0 6px 14px rgba(179,55,42,.45)!important;--fz-i-fill:#B3372A!important;--fz-i-line:#FFFFFF!important}
-html body.fz-lang-ja nav.bottomnav .nav.active .fz-i svg{stroke:#FFFFFF!important}
-html body.fz-lang-ja nav.bottomnav .nav .kelasku-wordmark,html body.fz-lang-ja nav.bottomnav .nav[data-view="classroom"].active .kelasku-wordmark{color:inherit!important}
-html body.fz-lang-ja #app :is(.launch-card,.today-card,.card){border-radius:16px!important}
-/* Judul bagian: garis shu tegak di kiri, seperti penanda bab buku ajar Jepang. */
-html body.fz-lang-ja #app :is(h2,.section-title):not(#quizStem):not(.quiz-shell *){border-left:4px solid var(--accent);padding-left:10px}
+/* Nav bawah & judul Beranda disatukan ke arsitektur Arah II di fiezel-tactile-clay.css */
+html body.fz-lang-ja #app :is(.launch-card,.today-card,.card):not(.today-home-cockpit *){border-radius:16px!important}
+html body.fz-lang-ja #app :is(h2,.section-title):not(#quizStem):not(.quiz-shell *):not(.today-home-cockpit *){border-left:4px solid var(--accent);padding-left:10px}
 @media (prefers-reduced-transparency:reduce){html.fiezel-ui-v6 body.fz-lang-ja{background-image:none}}
 @media print{html.fiezel-ui-v6 body.fz-lang-ja{background:#fff}}
 
@@ -413,8 +403,8 @@ html body .ja-display .ja-toggle[aria-pressed="true"]{background:#FFFFFF !import
 html body .ja-display .ja-toggle[aria-pressed="false"]{background:transparent !important;color:#94A3B8 !important}
 html body .ja-display .ja-toggle[aria-pressed="false"] span{text-decoration:none !important}
 .ja-display .ja-toggle:focus-visible{outline:2px solid #3B82F6 !important;outline-offset:1px !important}
-ruby.ja-word{ruby-position:over;ruby-align:center}
-ruby.ja-word rt{font-size:.42em;font-weight:600;color:var(--accent-strong);letter-spacing:.04em}
+ruby.ja-word{ruby-position:over;ruby-align:center;word-break:keep-all}
+ruby.ja-word rt{font-size:max(.54em,10.5px);font-weight:700;line-height:1.05;color:#9F1239;letter-spacing:.01em;font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;user-select:none}
 body.fz-ja-no-furigana ruby.ja-word rt,body.fz-ja-no-furigana ruby.ja-word rp{display:none}
 body.fz-ja-no-romaji .ja-romaji{display:none}
 .vocab-focus .ja-display,.flash-face .ja-display{margin:10px 0 10px}
@@ -442,26 +432,36 @@ html body .ja-kana .kana-tab[aria-selected="true"]{background:var(--accent);colo
 .ja-kotoba-word{margin:14px 0 2px;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:40px;line-height:1.35;color:var(--text)}
 .ja-kotoba-reading{margin:0;font-size:15px;font-weight:700;color:var(--muted)}
 .ja-kotoba-meaning{margin:8px 0 0;font-size:16px;color:var(--text)}
-/* Anotasi soal & jawaban kursus Jepang: Furigana & Romaji tertata rapi, elegan, dan terbaca jernih. */
-.ja-run{display:block;width:100%;margin:0 auto;text-align:left;line-height:1.8}
-.ja-run-text{display:block;font-size:1.28rem;line-height:1.85;font-weight:700;color:inherit;letter-spacing:.02em}
-.ja-run-romaji{display:block;margin-top:8px;padding-top:6px;border-top:1px dashed rgba(110,99,92,.25);font-size:.9rem;font-weight:600;font-family:var(--fz-body);color:var(--muted);line-height:1.45;letter-spacing:.01em}
-.ja-blank{display:inline-block;min-width:54px;border-bottom:2.5px solid #2563EB;color:#2563EB;font-weight:800;letter-spacing:2px;padding:0 4px;margin:0 4px;vertical-align:baseline;background:rgba(37,99,235,.06);border-radius:4px 4px 0 0;text-align:center;line-height:1.2}
+/* Anotasi soal, bacaan, & pembahasan kursus Jepang: mengalir mulus tanpa membelah kalimat,
+   furigana presisi di atas kanji, dan pemenggalan bunsetsu kinsoku alami. */
+[data-ja-annotated]{display:inline}
+.ja-run{display:inline;width:auto;margin:0;text-align:inherit;line-height:1.95;word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
+.ja-run-text{display:inline;font-size:inherit;line-height:inherit;font-weight:inherit;color:inherit;letter-spacing:.015em;word-break:keep-all;overflow-wrap:anywhere;line-break:strict;font-feature-settings:"palt" 0}
+.ja-run-romaji{display:block;margin-top:8px;padding-top:6px;border-top:1px dashed rgba(110,99,92,.25);font-size:.88rem;font-weight:600;font-family:var(--fz-body);color:var(--muted);line-height:1.45;letter-spacing:.01em}
+.ja-blank{display:inline-block;min-width:56px;border-bottom:2.5px solid #2563EB;color:#2563EB;font-weight:800;letter-spacing:2px;padding:0 6px;margin:0 .28em;vertical-align:baseline;background:rgba(37,99,235,.07);border-radius:5px 5px 0 0;text-align:center;line-height:1.18}
 
-/* Di dalam tombol pilihan (.option): tata letak vertikal ringkas dan terpusat */
-.option .ja-run{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;width:auto;margin:0;line-height:1.35}
-.option .ja-run-text{display:inline;font-size:1.06rem;line-height:1.35;font-weight:700}
+/* Kalimat berdiri sendiri di bacaan / flashcard saat baris Romaji aktif */
+body:not(.fz-ja-no-romaji) .passage .ja-run:has(> .ja-run-romaji),
+body:not(.fz-ja-no-romaji) .flash-example-en .ja-run:has(> .ja-run-romaji){display:block;width:100%;margin:0 0 10px}
+body:not(.fz-ja-no-romaji) .passage .ja-run:has(> .ja-run-romaji):last-child,
+body:not(.fz-ja-no-romaji) .flash-example-en .ja-run:has(> .ja-run-romaji):last-child{margin-bottom:0}
+body:not(.fz-ja-no-romaji) .passage .ja-run:has(> .ja-run-romaji) > .ja-run-text,
+body:not(.fz-ja-no-romaji) .flash-example-en .ja-run:has(> .ja-run-romaji) > .ja-run-text{display:block}
+
+/* Di dalam penjelasan kuis (#feedback): kata Jepang menyatu sebaris dengan kalimat penjelasan */
+#feedback .ja-run-romaji,.feedback-sheet .ja-run-romaji,.grammar-lesson-page .ja-run-romaji{display:none!important}
+body.fz-lang-ja .quiz-shell #quizStem .question-main{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",var(--fz-body),sans-serif;line-height:2.05!important;letter-spacing:.02em;word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
+
+/* Di dalam tombol pilihan (.option): tata letak ringkas dan furigana tidak terpotong */
+.option .ja-run{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;width:auto;margin:0;line-height:1.75}
+.option .ja-run-text{display:inline;font-size:1.06rem;line-height:1.75;font-weight:700}
 .option .ja-run-romaji{display:block;margin-top:2px;padding-top:0;border-top:none;font-size:.76rem;line-height:1.2;opacity:.82}
 
-/* Di dalam passage / reading */
-.passage .ja-run{margin-bottom:12px}
-.passage .ja-run:last-child{margin-bottom:0}
-
 /* Toggles & visibilitas */
-.ja-quiz-display{display:flex !important;justify-content:center !important;margin:6px 0 10px !important;position:relative !important;z-index:10 !important}
+.ja-quiz-display{display:flex !important;justify-content:center !important;margin:6px 0 10px !important;position:relative !important;z-index:10 !important;grid-column:1/-1 !important}
 .ja-quiz-display .ja-display{margin:0 !important}
 body.fz-ja-no-romaji .ja-run-romaji{display:none!important}
-body.fz-ja-no-romaji .ja-run{line-height:1.6}
+body.fz-ja-no-romaji .ja-run{line-height:1.9}
 body.fz-ja-no-furigana ruby.ja-word rt,body.fz-ja-no-furigana ruby.ja-word rp{display:none!important}
 
 /* Responsive Quiz Layout: Tablet & Desktop */
@@ -526,54 +526,6 @@ body.fz-ja-no-furigana ruby.ja-word rt,body.fz-ja-no-furigana ruby.ja-word rp{di
 .launch-card {
   touch-action: manipulation !important;
   -webkit-tap-highlight-color: transparent !important;
-}
-
-/* 2. Beranda Kursus Jepang (Cockpit Multi-Device Dashboard) */
-@media (min-width: 768px) {
-  html body.fz-lang-ja .home-today .today-home-cockpit,
-  html body:has([data-ja-toggle]) .home-today .today-home-cockpit,
-  .home-today .today-home-cockpit {
-    max-width: 860px !important;
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 16px !important;
-    align-items: start !important;
-  }
-  .today-home-cockpit > .fz-home-brand-wrap,
-  .today-home-cockpit > .today-topbar,
-  .today-home-cockpit > .fz-home-topbar,
-  .today-home-cockpit > .ja-kotoba,
-  .today-home-cockpit > .card-hero-quest,
-  .today-home-cockpit > .paw-hero-cockpit {
-    grid-column: 1 / -1 !important;
-  }
-}
-
-@media (min-width: 1100px) {
-  html body.fz-lang-ja .home-today .today-home-cockpit,
-  html body:has([data-ja-toggle]) .home-today .today-home-cockpit,
-  .home-today .today-home-cockpit {
-    max-width: 1120px !important;
-    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
-    gap: 20px !important;
-  }
-  .today-home-cockpit > .ja-kotoba {
-    grid-column: span 12 !important;
-  }
-  .today-home-cockpit > .card-hero-quest {
-    grid-column: span 7 !important;
-  }
-  .today-home-cockpit > .conversation-partner-card,
-  .today-home-cockpit > .bc-home-card {
-    grid-column: span 5 !important;
-  }
-  .today-home-cockpit > .quick-practice-section {
-    grid-column: span 7 !important;
-  }
-  .today-home-cockpit > .progress-card,
-  .today-home-cockpit > .kelasku-card {
-    grid-column: span 5 !important;
-  }
 }
 
 /* 3. Tabel Kana (Gojūon & Dakuon Responsive Split & Scope) */

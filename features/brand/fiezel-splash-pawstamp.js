@@ -188,7 +188,7 @@
     '100%{opacity:0;transform:scale(8.5) rotate(-2deg)}}' + /* emas 40% (QA-VISUAL P2-6) */
   '@keyframes fzps-exit-fade{from{opacity:1}to{opacity:0}}' +
   '.fzps-leaving .fzps-glyph{animation:fzps-exit-paw .48s cubic-bezier(.5,.05,.75,.4) var(--fzps-exit-d) both;}' +
-  '.fzps-leaving .fzps-scrim{animation:fzps-exit-fade .33s ease calc(60ms + var(--fzps-exit-d)) both;}' +
+  '.fzps-leaving .fzps-scrim{opacity:1!important;animation:none!important;}' +
   '.fzps-leaving .fzps-shock,.fzps-leaving .fzps-debris,' +
   '.fzps-leaving .fzps-ink,.fzps-leaving .fzps-ghost{opacity:0!important;animation:none!important;}' +
 

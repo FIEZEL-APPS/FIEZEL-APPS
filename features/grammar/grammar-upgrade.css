@@ -290,9 +290,10 @@ mark.target-word,
   font-weight: 700 !important;
 }
 
-body:not(.theme-dark):not(.fz-lux) .card-light .target-word,
-body:not(.theme-dark):not(.fz-lux) .card .target-word:not(.quiz-bubble *):not(.quiz-stage *):not(.speech-bubble *) {
+body:not(.theme-dark) .card-light .target-word,
+body:not(.theme-dark) .card .target-word:not(.quiz-bubble *):not(.speech-bubble *) {
   color: #92400e !important; /* Amber 800, high contrast on light */
+  -webkit-text-fill-color: #92400e !important;
   background: rgba(245, 158, 11, 0.18) !important;
   text-decoration-color: #d97706 !important;
   border-bottom: 2px solid #d97706 !important;
@@ -2089,4 +2090,217 @@ body:not(.theme-dark):not(.fz-lux) .card-light .braincore-pill.schedule,
 .tutor-ladder-now{
   margin:10px 0 0;padding-top:9px;border-top:1px dashed #D97706;
   font-size:.92rem;line-height:1.55;font-weight:700;color:#78350F !important;
+}
+
+/* ==========================================================================
+   Interactive Visual Grammar Studio (English Tense, Polarity, Voice, Prep)
+   ========================================================================== */
+.gx-vlab-mount {
+  margin: 14px 0 6px;
+}
+.gx-vlab-modal-shell {
+  max-width: 580px;
+  margin: 0 auto;
+}
+.gx-vlab-card {
+  background: #FFFDF9;
+  border: 1.5px solid #E6DEC8;
+  border-radius: 18px;
+  padding: 14px;
+  color: #1E293B;
+  box-shadow: 0 4px 16px rgba(28, 22, 17, 0.05);
+}
+.gx-vlab-header h4 {
+  margin: 2px 0 8px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #1C1611 !important;
+}
+.gx-vlab-eyebrow {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: #8C2233;
+  background: #FCECED;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.gx-vlab-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.gx-vlab-tab {
+  background: #F7F4EC;
+  border: 1px solid #E2D9C5;
+  color: #4A3B2C;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.gx-vlab-tab.is-active {
+  background: #1C1611;
+  border-color: #1C1611;
+  color: #FFFFFF;
+}
+.gx-vlab-controls-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.gx-vlab-pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.gx-vlab-kicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #64748B;
+  margin-right: 2px;
+}
+.gx-vlab-chip {
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  color: #334155;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.gx-vlab-chip.is-on {
+  background: #8C2233;
+  border-color: #8C2233;
+  color: #FFFFFF;
+}
+.gx-vlab-svg-box,
+.gx-vlab-blocks-stage {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 10px;
+  margin-bottom: 8px;
+}
+.gx-vlab-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.gx-vlab-stage-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #8C2233;
+  margin-bottom: 8px;
+}
+.gx-vlab-token-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.gx-vlab-token {
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+.gx-vlab-arrow {
+  color: #94A3B8;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.gx-vlab-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #F8F5EE;
+  border: 1px solid #E8DFCE;
+  border-radius: 12px;
+  padding: 9px 12px;
+  margin-bottom: 10px;
+}
+.gx-vlab-ex {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #0F172A;
+}
+.gx-vlab-id {
+  font-size: 0.76rem;
+  color: #475569;
+  margin-top: 2px;
+}
+.gx-vlab-audio-btn {
+  background: #FFFFFF;
+  border: 1px solid #D6CCC0;
+  color: #1C1611;
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.gx-vlab-quiz {
+  background: #F8FAFC;
+  border: 1px dashed #CBD5E1;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.gx-vlab-quiz-q {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin-bottom: 7px;
+}
+.gx-vlab-quiz-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gx-vlab-quiz-btn {
+  background: #FFFFFF;
+  border: 1.5px solid #CBD5E1;
+  color: #1E293B;
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gx-vlab-quiz-btn.is-correct {
+  background: #DCFCE7;
+  border-color: #16A34A;
+  color: #166534;
+}
+.gx-vlab-quiz-btn.is-wrong {
+  background: #FEE2E2;
+  border-color: #DC2626;
+  color: #991B1B;
+}
+.gx-vlab-quiz-fb {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.gx-vlab-quiz-fb.is-ok {
+  background: #ECFDF5;
+  color: #065F46;
+  border: 1px solid #A7F3D0;
+}
+.gx-vlab-quiz-fb.is-err {
+  background: #FEF2F2;
+  color: #991B1B;
+  border: 1px solid #FECACA;
 }

@@ -80,6 +80,7 @@ import { purgeLearnerEvidence } from './evidence/learner-evidence-store-d1.js';
 import { registerItemPoolRoutes } from './evidence/route-item-pool.js';
 import { purgeItemPool } from './evidence/item-pool-store-d1.js';
 import { runSocialRetentionPurge } from './route-social.js';
+import { runScholarshipRadarSync } from './scholarships/route-scholarships.js';
 import { jsonResponse, jsonError, unauthenticated, ERR } from './errors.js';
 // A3: pencatat hasil cron. Satu-satunya alasan berkas ini diubah paket kerja A3.
 import { withCronRun, CRON_JOBS } from './cron-status.js';
@@ -975,6 +976,13 @@ export async function runScheduled(event, env, executionCtx, now) {
       const err = { error: e && e.name };
       out.socialPurge = err;
       out.socialRetentionPurge = err;
+    }
+    // Radar Beasiswa SMA (SLOT 17): irama harian 00:05 WIB (1 tulis KV/hari).
+    // Gated oleh env.SCHOLARSHIP_RADAR_SYNC === 'on' sehingga harness tes bebas jaringan.
+    try {
+      out.scholarshipRadarSync = await runScholarshipRadarSync(env, at);
+    } catch (e) {
+      out.scholarshipRadarSync = { error: e && e.name };
     }
   }
   return out;

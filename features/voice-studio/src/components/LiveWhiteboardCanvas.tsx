@@ -978,7 +978,7 @@ const RoughKanjiGridDiagram: React.FC<{
                 }`}
                 title={wbPick('Show / hide trace guidelines', 'Tampilkan / sembunyikan garis bayangan untuk latihan menjiplak')}
               >
-                {showTraceGuide ? wbPick('👁 Hide Trace', '👁 Tutup Jiplak') : wbPick('👁 Trace', '👁 Jiplak')}
+                {showTraceGuide ? wbPick('Hide Trace', 'Tutup Jiplak') : wbPick('Trace', 'Jiplak')}
               </button>
             )}
             {focusedStrokeIdx !== null && (
@@ -1002,13 +1002,13 @@ const RoughKanjiGridDiagram: React.FC<{
 
           {activeStrokeMeta && (
             <div className="rounded-xl bg-[#FEF3C7]/75 border border-[#FCD34D] px-3 py-1.5 text-xs font-semibold text-[#92400E]">
-              ✍ {activeStrokeMeta.hint}
+              {activeStrokeMeta.hint}
             </div>
           )}
 
           {(step.mnemonic || kakijun.mnemonicId) && (
             <p className="text-xs text-[#475569] italic leading-relaxed">
-              💡 {step.mnemonic || kakijun.mnemonicId}
+              {step.mnemonic || kakijun.mnemonicId}
             </p>
           )}
         </div>

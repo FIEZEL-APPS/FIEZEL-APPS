@@ -196,12 +196,12 @@
 
   /* Barang meja. `social` = geser kecurigaan publik pada sasaran (positif = makin dicurigai). */
   var ITEMS = [
-    { id: 'tomato', glyph: '🍅', social: 8, fx: 'splat' },
-    { id: 'egg', glyph: '🥚', social: 6, fx: 'splat' },
-    { id: 'cuffs', glyph: '🔒', social: 12, fx: 'clang' },
-    { id: 'radar', glyph: '🔍', social: 4, fx: 'scan' },
-    { id: 'coffee', glyph: '☕', social: -6, fx: 'steam' },
-    { id: 'rose', glyph: '🌹', social: -10, fx: 'sparkle' }
+    { id: 'tomato', glyph: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 6V3.5M9.5 6.8 12 5l2.5 1.8"/></svg>', social: 8, fx: 'splat' },
+    { id: 'egg', glyph: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3.5c-3.8 0-6.5 4.8-6.5 9.8a6.5 6.5 0 0 0 13 0c0-5-2.7-9.8-6.5-9.8Z"/></svg>', social: 6, fx: 'splat' },
+    { id: 'cuffs', glyph: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/></svg>', social: 12, fx: 'clang' },
+    { id: 'radar', glyph: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.2 4.2"/></svg>', social: 4, fx: 'scan' },
+    { id: 'coffee', glyph: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 8h11v5.5a5.5 5.5 0 0 1-11 0ZM16 9.2h2a2 2 0 0 1 0 4h-2M4.5 19.5h12"/></svg>', social: -6, fx: 'steam' },
+    { id: 'rose', glyph: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 13c2.8 0 4.8-2 4.8-4.8C16.8 5.4 14.5 4 12 4S7.2 5.4 7.2 8.2C7.2 11 9.2 13 12 13ZM12 13v7M9 16.5c1.2-.8 2.2-.8 3 0"/></svg>', social: -10, fx: 'sparkle' }
   ];
 
   function slug(en) {

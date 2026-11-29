@@ -28,11 +28,13 @@
   --vv-bg: #FFF9EE;
 }
 
-/* ---------- 1. Latar Belakang: Warm Travertine Canvas dengan Ambience Lembut ---------- */
-html, body,
-html.fiezel-ui-v6,
-html body:not(.fz-teacher-mode),
-body.fz-lux,
+/* ---------- 1. Latar Belakang: Unified Tactile Canvas (Zero Two-Tone Seam) ---------- */
+html:not(.fz-booting),
+html:not(.fz-booting) body:not(.fz-teacher-mode) {
+  background: var(--bg-canvas, #F4F3EF) !important;
+  color: #241A11 !important;
+}
+
 main.app,
 .app,
 #app,
@@ -51,20 +53,13 @@ section.fade,
 .settings-page,
 .view-page,
 .view-container {
-  background: #FFF9EE !important;
+  background: transparent !important;
   color: #241A11 !important;
 }
 
 html body:not(.fz-teacher-mode)::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(60vmax 40vmax at 110% -10%, rgba(255, 217, 79, 0.18), transparent 60%),
-    radial-gradient(55vmax 38vmax at -15% 8%, rgba(253, 228, 232, 0.40), transparent 62%),
-    radial-gradient(60vmax 40vmax at 50% 115%, rgba(221, 243, 234, 0.30), transparent 60%) !important;
+  display: none !important;
+  background: none !important;
 }
 
 /* Sapaan Header Beranda */
@@ -84,14 +79,14 @@ html body:not(.fz-teacher-mode)::before {
   font-weight: 500 !important;
 }
 
-/* ---------- 2. Topbar & Header: Warm Ivory & Maroon Brand ---------- */
+/* ---------- 2. Topbar & Header: Unified Canvas ---------- */
 .topbar,
 header.topbar,
 body.fz-lux .topbar,
 html body.fz-lang-ja .topbar,
 html body:not(.fz-teacher-mode) header.topbar {
-  background: #FFF9EE !important;
-  border-bottom: 1.5px solid rgba(94, 20, 32, 0.10) !important;
+  background: var(--bg-canvas, #F4F3EF) !important;
+  border-bottom: 1px solid rgba(22, 22, 24, 0.07) !important;
 }
 
 .topbar .brand-button,
@@ -108,29 +103,7 @@ html body:not(.fz-teacher-mode) header.topbar {
 }
 
 /* ---------- 3. Bottomnav: Porcelain White Docked Bar ---------- */
-nav.bottomnav,
-html body.fz-lux nav.bottomnav,
-html body:not(.fz-teacher-mode) nav.bottomnav,
-html.fiezel-ui-v6 body.fz-lux .bottomnav {
-  /* respect tactile clay floating pill bottomnav */
-}
-
-nav.bottomnav .nav,
-nav.bottomnav button {
-  color: #7A686B !important;
-}
-
-nav.bottomnav .nav.active,
-nav.bottomnav .nav[aria-selected="true"],
-nav.bottomnav button.active {
-  color: #0F172A !important;
-}
-
-nav.bottomnav .nav.active .fz-i,
-nav.bottomnav .nav.active svg {
-  color: #0F172A !important;
-  stroke: #0F172A !important;
-}
+/* Bottomnav styling consolidated into fiezel-tactile-clay.css */
 
 /* ---------- 4. Tipografi: Tinta Deep Maroon & Warm Charcoal ---------- */
 html body:not(.fz-teacher-mode) h1,
@@ -162,7 +135,6 @@ html body:not(.fz-teacher-mode) #app .fz-stitch-card p {
 /* ---------- 5. Kartu Beranda, Stadium, Vocab & Session Cards ---------- */
 html body:not(.fz-teacher-mode) .fz-stadium-card,
 html body:not(.fz-teacher-mode) .fz-aurora-card,
-html body:not(.fz-teacher-mode) .quick-practice-section,
 html body:not(.fz-teacher-mode) .fz-stitch-section,
 html body:not(.fz-teacher-mode) .fz-stitch-kelasku,
 html body:not(.fz-teacher-mode) .fz2-social,
@@ -880,97 +852,7 @@ html body:not(.fz-teacher-mode) .fz2-social .fz2-act i {
   stroke: #0F172A !important;
 }
 
-/* --- 9.8 Bottom Navigation Dock (High Specificity) --- */
-html body nav.bottomnav,
-html body.fz-lux nav.bottomnav,
-html body.fz-lang-ja nav.bottomnav,
-html.fiezel-ui-v6 body nav.bottomnav {
-  /* respect tactile clay floating pill bottomnav */
-}
-
-html body nav.bottomnav .nav,
-html body.fz-lux nav.bottomnav .nav,
-html body.fz-lang-ja nav.bottomnav .nav,
-html body nav.bottomnav button.nav,
-html body.fz-lux nav.bottomnav button.nav {
-  color: #7A686B !important;
-}
-
-html body nav.bottomnav .nav span,
-html body.fz-lux nav.bottomnav .nav span,
-html body.fz-lang-ja nav.bottomnav .nav span,
-html body nav.bottomnav button.nav span,
-html body.fz-lux nav.bottomnav button.nav span,
-html body nav.bottomnav .nav .kelasku-wordmark,
-html body.fz-lang-ja nav.bottomnav .nav .kelasku-wordmark {
-  color: #7A686B !important;
-  font-weight: 700 !important;
-}
-
-html body nav.bottomnav .nav .fz-i,
-html body.fz-lux nav.bottomnav .nav .fz-i,
-html body.fz-lang-ja nav.bottomnav .nav .fz-i,
-html body nav.bottomnav button.nav .fz-i,
-html body.fz-lux nav.bottomnav button.nav .fz-i,
-html body nav.bottomnav .nav svg,
-html body.fz-lux nav.bottomnav .nav svg,
-html body.fz-lang-ja nav.bottomnav .nav svg {
-  --fz-i-fill: transparent !important;
-  --fz-i-line: #7A686B !important;
-  color: #7A686B !important;
-  stroke: #7A686B !important;
-}
-
-/* Active Bottomnav State */
-html body nav.bottomnav .nav.active,
-html body.fz-lux nav.bottomnav .nav.active,
-html body.fz-lang-ja nav.bottomnav .nav.active,
-html body nav.bottomnav .nav[aria-selected="true"],
-html body nav.bottomnav button.nav.active,
-html body.fz-lux nav.bottomnav button.nav.active {
-  color: #0F172A !important;
-}
-
-html body nav.bottomnav .nav.active span,
-html body.fz-lux nav.bottomnav .nav.active span,
-html body.fz-lang-ja nav.bottomnav .nav.active span,
-html body nav.bottomnav button.nav.active span,
-html body.fz-lux nav.bottomnav button.nav.active span {
-  color: #0F172A !important;
-  font-weight: 800 !important;
-}
-
-html body nav.bottomnav .nav.active .fz-i,
-html body.fz-lux nav.bottomnav .nav.active .fz-i,
-html body.fz-lang-ja nav.bottomnav .nav.active .fz-i,
-html body nav.bottomnav button.nav.active .fz-i,
-html body.fz-lux nav.bottomnav button.nav.active .fz-i,
-html body nav.bottomnav .nav.active svg,
-html body.fz-lux nav.bottomnav .nav.active svg,
-html body.fz-lang-ja nav.bottomnav .nav.active svg {
-  --fz-i-fill: #FFD94F !important;
-  --fz-i-line: #0F172A !important;
-  color: #0F172A !important;
-  stroke: #0F172A !important;
-  filter: drop-shadow(0 2px 6px rgba(255, 217, 79, 0.4)) !important;
-}
-
-/* Active KelasKu Tab */
-html body nav.bottomnav .nav[data-view="classroom"].active,
-html body.fz-lang-ja nav.bottomnav .nav[data-view="classroom"].active,
-html body nav.bottomnav .nav[data-view="classroom"].active span,
-html body.fz-lang-ja nav.bottomnav .nav[data-view="classroom"].active span,
-html body nav.bottomnav .nav[data-view="classroom"].active .kelasku-wordmark,
-html body.fz-lang-ja nav.bottomnav .nav[data-view="classroom"].active .kelasku-wordmark {
-  color: #1F7A63 !important;
-}
-
-html body nav.bottomnav .nav[data-view="classroom"].active .fz-i,
-html body.fz-lang-ja nav.bottomnav .nav[data-view="classroom"].active .fz-i {
-  --fz-i-fill: #DDF3EA !important;
-  --fz-i-line: #1F7A63 !important;
-  filter: drop-shadow(0 2px 6px rgba(31, 122, 99, 0.3)) !important;
-}
+/* --- 9.8 Bottom Navigation Dock consolidated into fiezel-tactile-clay.css --- */
 
 /* --- 9.9 Ritual Sheet Light Theme --- */
 #fzRitual,

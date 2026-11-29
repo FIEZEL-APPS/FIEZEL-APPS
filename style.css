@@ -2203,6 +2203,7 @@ body.voice-bundle-locked .bottomnav,body.voice-bundle-locked .app-header{pointer
    4. Palet TERKUNCI: medan #1B1418, emas #F0C241/#FFD94F, krem #FFF4DA.
    ========================================================================== */
 .fiezel-splash-dark{background:#1B1418;padding-top:0}
+.fiezel-splash-dark:not(.is-leaving){animation:none}
 .fiezel-splash-brand{
   background:radial-gradient(circle at 30% 18%,#2A2126 0%,#1B1418 55%,#120C0F 100%);
   position:relative;overflow:hidden;
@@ -2220,7 +2221,7 @@ body.voice-bundle-locked .bottomnav,body.voice-bundle-locked .app-header{pointer
       particles.init: kotak 512 terpusat, 62% sisi terpendek) supaya SVG
       menumpuk piksel-persis di atas target partikel. Grup F & batang mulai
       tak terlihat; JS meng-crossfade-nya per timing partikel. */
-.fiezel-logo{width:62vmin;height:auto;display:block;overflow:visible;transform:translateX(-0.5859375%)}
+.fiezel-logo{width:min(54vmin,248px);height:auto;display:block;overflow:visible;transform:translateX(-0.5859375%)}
 .fz-fgroup,.fz-barsgroup{opacity:0;will-change:opacity}
 .fiezel-logo .fz-f,.fiezel-logo .fz-bar{transform-box:fill-box}
 /* 3. Wordmark KECIL di bawah - ruang kosong yang lapang adalah bagian desain.
@@ -2268,6 +2269,8 @@ body.voice-bundle-locked .bottomnav,body.voice-bundle-locked .app-header{pointer
 .fiezel-splash-still .kelasku-wordmark,.fiezel-splash-still .kelasku-tag{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
 .fiezel-splash.fiezel-splash-dark.is-leaving{animation:fz-splash-fade-out .32s cubic-bezier(.2,.8,.2,1) both;pointer-events:none}
 @keyframes fz-splash-fade-out{from{opacity:1}to{opacity:0}}
+@media (min-width:768px){.fiezel-splash{--fz-splash-box:min(56vmin,456px)}.fiezel-logo{width:min(56vmin,456px)}.fiezel-splash-brand .fiezel-splash-word{width:min(86vw,440px)}.fiezel-splash-brand .fiezel-wordmark{width:232px}.fiezel-splash-brand .fiezel-splash-kelasku{margin-top:16px}.fiezel-splash-brand .kelasku-brand{gap:8px}.fiezel-splash-brand .kelasku-wordmark{font-size:23px}.fiezel-splash-brand .kelasku-tag{font-size:15.5px}}
+@media (min-width:1024px){.fiezel-splash{--fz-splash-box:min(58vmin,520px)}.fiezel-logo{width:min(58vmin,520px)}.fiezel-splash-brand .fiezel-splash-word{width:min(86vw,520px);bottom:max(calc(7vh + env(safe-area-inset-bottom,0px)),40px)}.fiezel-splash-brand .fiezel-wordmark{width:276px}.fiezel-splash-brand .fiezel-splash-kelasku{margin-top:18px}.fiezel-splash-brand .kelasku-brand{gap:9px}.fiezel-splash-brand .kelasku-wordmark{font-size:26px}.fiezel-splash-brand .kelasku-tag{font-size:17.5px}}
 
 /* ---------- Feature Carousel (Step 1) ---------- */
 .fiezel-carousel-track{display:flex;flex-direction:column;gap:8px;width:100%;text-align:left}
@@ -7482,70 +7485,6 @@ details[open] .fz-drawer-arrow {
   border: none !important;
 }
 
-/* ==========================================================================
-   ANCHORED LUXURY TACTILE CLAY FLOATING BOTTOM NAVIGATION BAR (6 TABS)
-   ========================================================================== */
-@media (max-width: 767px) {
-  html body nav.bottomnav,
-  html body .bottomnav,
-  html body.fz-lux nav.bottomnav,
-  html body.fz-lux .bottomnav,
-  html body.fz-lang-ja nav.bottomnav,
-  html body.fz-lang-ja .bottomnav,
-  html.fiezel-ui-v6 nav.bottomnav,
-  html.fiezel-ui-v6 .bottomnav,
-  body.has-home-today nav.bottomnav,
-  body.has-home-today .bottomnav,
-  .home-today ~ .bottomnav {
-    position: fixed !important;
-    top: auto !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    transform: none !important;
-    margin: 0 !important;
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
-    background: linear-gradient(180deg, #FFFDF0 0%, #FEF08A 100%) !important;
-    border-radius: 0 !important;
-    border: none !important;
-    border-top: 1.5px solid rgba(255, 255, 255, 0.95) !important;
-    box-shadow: inset 0 1.5px 2px #FFFFFF, inset 0 -2px 3px rgba(217, 119, 6, 0.12), 0 -4px 20px rgba(180, 83, 9, 0.10) !important;
-    height: calc(62px + env(safe-area-inset-bottom, 0px)) !important;
-    min-height: calc(62px + env(safe-area-inset-bottom, 0px)) !important;
-    max-height: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-around !important;
-    gap: 2px !important;
-    z-index: 1000 !important;
-    box-sizing: border-box !important;
-    overflow: visible !important;
-  }
-}
-
-/* Sliding Liquid Pill Indicator */
-.nav-active-pill,
-#navActivePill {
-  position: absolute !important;
-  top: 6px !important;
-  height: 50px !important;
-  border-radius: 9999px !important;
-  background: linear-gradient(180deg, #FFFFFF 0%, #FEF08A 65%, #FDE047 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.95) !important;
-  box-shadow: inset 0 2px 3px #FFFFFF, inset 0 -1.5px 2px rgba(217, 119, 6, 0.3), 0 4px 12px rgba(217, 119, 6, 0.22) !important;
-  pointer-events: none !important;
-  z-index: 1 !important;
-  box-sizing: border-box !important;
-  transition: transform 0.32s cubic-bezier(0.25, 1, 0.5, 1), width 0.28s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s ease !important;
-  will-change: transform, width !important;
-  left: 0;
-  width: 0;
-  opacity: 0;
-}
-
-
 /* Single bottomnav clearance on main.app only (Anti-Void & Zero Over-scroll) */
 main.app {
   padding-bottom: calc(62px + env(safe-area-inset-bottom, 12px) + 12px) !important;
@@ -7561,225 +7500,10 @@ html:not(.fz-app-open) .bottomnav,
 body:not(.fz-app-open) nav.bottomnav,
 body:not(.fz-app-open) .bottomnav,
 body.has-listening-modal .bottomnav,
-body.has-listening-modal .bottomnav,
 body.has-jlpt-sheet .bottomnav,
 body.fz-lesson-mode nav.bottomnav,
 body.fz-lesson-mode .bottomnav {
   display: none !important;
-}
-
-html body.fz-lang-ja nav.bottomnav .nav,
-html body.fz-lang-ja .bottomnav .nav,
-html body nav.bottomnav .nav,
-html body .bottomnav .nav,
-html body.fz-lux nav.bottomnav .nav,
-html body.has-home-today .bottomnav .nav {
-  border-radius: 9999px !important;
-  flex: 1 1 0 !important;
-  min-width: 0 !important;
-  width: auto !important;
-  height: 100% !important;
-  min-height: 48px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 2px !important;
-  color: #78350F !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding: 4px 1px !important;
-  transition: color 0.18s ease, transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-  cursor: pointer !important;
-  overflow: visible !important;
-  box-sizing: border-box !important;
-  transform: none !important;
-}
-
-/* Kill older pseudo-elements like yellow oval pill ::after */
-html body nav.bottomnav .nav::after,
-html body .bottomnav .nav::after,
-nav.bottomnav .nav::after,
-.bottomnav .nav::after {
-  display: none !important;
-}
-
-html body.fz-lang-ja nav.bottomnav .nav span,
-html body.fz-lang-ja .bottomnav .nav span,
-html body nav.bottomnav .nav span,
-html body .bottomnav .nav span,
-nav.bottomnav .nav span,
-.bottomnav .nav span {
-  display: block !important;
-  font-size: 10px !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.01em !important;
-  color: #78350F !important;
-  opacity: 0.75 !important;
-  line-height: 1.2 !important;
-  text-align: center !important;
-  white-space: nowrap !important;
-  margin-top: 1px !important;
-  overflow: visible !important;
-  transition: color 0.18s ease, font-weight 0.18s ease, opacity 0.18s ease !important;
-}
-
-html body.fz-lang-ja nav.bottomnav .nav .fz-i,
-html body.fz-lang-ja .bottomnav .nav .fz-i,
-html body nav.bottomnav .nav .fz-i,
-html body .bottomnav .nav .fz-i,
-nav.bottomnav .nav .fz-i,
-.bottomnav .nav .fz-i {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  width: 22px !important;
-  height: 22px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  --fz-i-fill: transparent !important;
-  --fz-i-line: #78350F !important;
-  margin-top: 0 !important;
-  opacity: 0.70 !important;
-  filter: none !important;
-  transition: filter 0.2s ease, opacity 0.18s ease !important;
-}
-
-html body.fz-lang-ja nav.bottomnav .nav svg,
-html body.fz-lang-ja .bottomnav .nav svg,
-html body nav.bottomnav .nav svg,
-html body .bottomnav .nav svg,
-html body .bottomnav .nav i,
-nav.bottomnav .nav svg,
-nav.bottomnav .nav i,
-.bottomnav .nav svg,
-.bottomnav .nav i {
-  width: 20px !important;
-  height: 20px !important;
-  stroke: #78350F !important;
-  stroke-width: 1.8 !important;
-  fill: none !important;
-  opacity: 0.70 !important;
-}
-
-html body.fz-lang-ja nav.bottomnav .nav.active,
-html body.fz-lang-ja .bottomnav .nav.active,
-html body nav.bottomnav .nav.active,
-html body .bottomnav .nav.active,
-html body.fz-lux nav.bottomnav .nav.active,
-html body.has-home-today .bottomnav .nav.active {
-  background: transparent !important;
-  color: #78350F !important;
-  border-radius: 9999px !important;
-  border: none !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-/* Fallback before pill synchronizes */
-.bottomnav:not(.pill-synced) .nav.active {
-  background: linear-gradient(180deg, #FFFFFF 0%, #FEF08A 65%, #FDE047 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.95) !important;
-  box-shadow: inset 0 2px 3px #FFFFFF, inset 0 -1.5px 2px rgba(217, 119, 6, 0.3), 0 4px 12px rgba(217, 119, 6, 0.22) !important;
-}
-
-html body.fz-lang-ja nav.bottomnav .nav.active span,
-html body.fz-lang-ja .bottomnav .nav.active span,
-html body nav.bottomnav .nav.active span,
-html body .bottomnav .nav.active span,
-nav.bottomnav .nav.active span,
-.bottomnav .nav.active span {
-  color: #78350F !important;
-  opacity: 1 !important;
-  font-weight: 800 !important;
-  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.8) !important;
-}
-
-html body.fz-lang-ja nav.bottomnav .nav.active .fz-i,
-html body.fz-lang-ja .bottomnav .nav.active .fz-i,
-html body nav.bottomnav .nav.active .fz-i,
-html body .bottomnav .nav.active .fz-i,
-nav.bottomnav .nav.active .fz-i,
-.bottomnav .nav.active .fz-i {
-  --fz-i-fill: #FEF08A !important;
-  --fz-i-line: #92400E !important;
-  opacity: 1 !important;
-  filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.8)) !important;
-}
-
-html body.fz-lang-ja nav.bottomnav .nav.active svg,
-html body.fz-lang-ja .bottomnav .nav.active svg,
-html body nav.bottomnav .nav.active svg,
-html body .bottomnav .nav.active svg,
-nav.bottomnav .nav.active svg,
-.bottomnav .nav.active svg {
-  stroke: #92400E !important;
-  stroke-width: 2.2 !important;
-  opacity: 1 !important;
-  filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.8)) !important;
-}
-
-/* KelasKu emerald active */
-html body nav.bottomnav .nav[data-view="classroom"].active,
-html body .bottomnav .nav[data-view="classroom"].active,
-nav.bottomnav .nav[data-view="classroom"].active,
-.bottomnav .nav[data-view="classroom"].active {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  color: #065F46 !important;
-}
-
-html body nav.bottomnav .nav[data-view="classroom"].active span,
-html body .bottomnav .nav[data-view="classroom"].active span,
-nav.bottomnav .nav[data-view="classroom"].active span,
-.bottomnav .nav[data-view="classroom"].active span {
-  color: #065F46 !important;
-  opacity: 1 !important;
-  font-weight: 800 !important;
-  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.8) !important;
-}
-
-html body nav.bottomnav .nav[data-view="classroom"].active .fz-i,
-html body .bottomnav .nav[data-view="classroom"].active .fz-i,
-nav.bottomnav .nav[data-view="classroom"].active .fz-i,
-.bottomnav .nav[data-view="classroom"].active .fz-i {
-  --fz-i-fill: #A7F3D0 !important;
-  --fz-i-line: #047857 !important;
-  opacity: 1 !important;
-  filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.8)) !important;
-}
-
-html body nav.bottomnav .nav[data-view="classroom"].active svg,
-html body .bottomnav .nav[data-view="classroom"].active svg,
-nav.bottomnav .nav[data-view="classroom"].active svg,
-.bottomnav .nav[data-view="classroom"].active svg {
-  stroke: #047857 !important;
-  stroke-width: 2.2 !important;
-  opacity: 1 !important;
-  filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.8)) !important;
-}
-
-/* Tactile press feedback on touch */
-html body nav.bottomnav .nav:active,
-html body .bottomnav .nav:active,
-html body nav.bottomnav .nav.active:active,
-html body .bottomnav .nav.active:active,
-html body.fz-lux nav.bottomnav .nav:active,
-html body.fz-lux .bottomnav .nav:active,
-html body.fz-lang-ja nav.bottomnav .nav:active,
-html body.fz-lang-ja .bottomnav .nav:active,
-html body.has-home-today .bottomnav .nav:active,
-html body.has-home-today .bottomnav .nav.active:active {
-  transform: scale(0.92) !important;
-  transition: transform 0.08s cubic-bezier(0.2, 0, 0, 1) !important;
-}
-
-html body nav.bottomnav .nav.active .fz-i,
-html body .bottomnav .nav.active .fz-i {
-  animation: none !important;
 }
 
 /* ==========================================================================
@@ -8542,10 +8266,6 @@ body.fz-modal-open .bottomnav {
   pointer-events: none !important;
 }
 
-body.fz-lux .modal-panel,
-body.has-home-today .modal-panel,
-body.fz-lux #modalPanel,
-body.has-home-today #modalPanel,
 .modal-panel.has-settings-wrapper,
 #modalPanel.has-settings-wrapper {
   background: #14141C !important;
@@ -9741,178 +9461,191 @@ body.fz-lux .feedback,
 }
 
 /* ==========================================================================
-   16. JLPT LISTENING MODAL & DETAIL SHEET HIGH-CONTRAST
+   16. JLPT LISTENING MODAL & DETAIL SHEET CLEAN PORCELAIN HIGH-CONTRAST
    ========================================================================== */
 .jlpt-opt-btn {
-  background: #1A1A26 !important;
-  border: 1px solid rgba(255, 255, 255, 0.09) !important;
-  color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #0F172A !important;
 }
 
-.jlpt-opt-btn:hover {
-  background: #242436 !important;
-  border-color: rgba(255, 224, 46, 0.4) !important;
+.jlpt-opt-btn:hover:not(.locked) {
+  background: #F8FAFC !important;
+  border-color: #94A3B8 !important;
 }
 
 .jlpt-opt-btn .jlpt-opt-ja {
-  color: #FFFFFF !important;
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
   font-weight: 700 !important;
 }
 
 .jlpt-opt-btn .jlpt-opt-id {
-  color: #CBD5E1 !important;
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
 }
 
 .jlpt-opt-btn .jlpt-opt-badge {
-  background: #252536 !important;
+  background: #0F172A !important;
   color: #FFFFFF !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  border: none !important;
 }
 
 .jlpt-opt-btn.correct {
-  background: rgba(16, 185, 129, 0.22) !important;
+  background: #F0FDF4 !important;
   border-color: #10B981 !important;
 }
 
 .jlpt-opt-btn.correct .jlpt-opt-badge {
   background: #10B981 !important;
-  color: #0A0A0E !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
   font-weight: 800 !important;
 }
 
 .jlpt-opt-btn.correct .jlpt-opt-ja {
-  color: #FFFFFF !important;
+  color: #065F46 !important;
+  -webkit-text-fill-color: #065F46 !important;
 }
 
 .jlpt-opt-btn.correct .jlpt-opt-id {
-  color: #A7F3D0 !important;
+  color: #047857 !important;
+  -webkit-text-fill-color: #047857 !important;
 }
 
 .jlpt-opt-btn.wrong {
-  background: rgba(239, 68, 68, 0.22) !important;
+  background: #FEF2F2 !important;
   border-color: #EF4444 !important;
 }
 
 .jlpt-opt-btn.wrong .jlpt-opt-badge {
   background: #EF4444 !important;
   color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
 }
 
 .jlpt-opt-btn.wrong .jlpt-opt-ja {
-  color: #FFFFFF !important;
+  color: #991B1B !important;
+  -webkit-text-fill-color: #991B1B !important;
 }
 
 .jlpt-opt-btn.wrong .jlpt-opt-id {
-  color: #FECACA !important;
+  color: #B91C1C !important;
+  -webkit-text-fill-color: #B91C1C !important;
 }
 
 .jlpt-tab-chip {
-  background: #1E1E2A !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  color: #CBD5E1 !important;
+  background: #F1F5F9 !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #475569 !important;
 }
 
 .jlpt-tab-chip.active {
-  background: #FFE02E !important;
-  color: #0A0A0E !important;
+  background: #0F172A !important;
+  border-color: #0F172A !important;
+  color: #FFFFFF !important;
   font-weight: 800 !important;
 }
 
-.jlpt-tab-chip.active span {
-  color: #0A0A0E !important;
+.jlpt-tab-chip.active span,
+.jlpt-tab-chip.active * {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
 }
 
 .jlpt-turn-bubble {
-  background: #1A1A26 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  color: #FFFFFF !important;
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #0F172A !important;
 }
 
 .jlpt-bubble-ja {
-  color: #FFFFFF !important;
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
 }
 
 .jlpt-bubble-ro {
-  color: #CBD5E1 !important;
+  color: #64748B !important;
 }
 
 .jlpt-bubble-id {
-  color: #94A3B8 !important;
+  color: #475569 !important;
 }
 
-/* JLPT speaker chip styles are governed by jlpt-listening.css personas */
-
 .jlpt-sheet-subtitle {
-  color: #CBD5E1 !important;
+  color: #475569 !important;
 }
 
 .jlpt-vocab-card-item,
 .jlpt-vocab-item {
-  background: #1A1A26 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #0F172A !important;
 }
 
 .jlpt-vocab-ja {
-  color: #FFFFFF !important;
-  font-weight: 700 !important;
+  color: #0F172A !important;
+  font-weight: 800 !important;
 }
 
 .jlpt-vocab-ro {
-  color: #FFE02E !important;
+  color: #9F1239 !important;
+  font-weight: 700 !important;
 }
 
 .jlpt-vocab-meaning,
 .jlpt-vocab-id {
-  color: #CBD5E1 !important;
+  color: #475569 !important;
 }
 
 .jlpt-explain-article {
-  background: #1A1A26 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  color: #FFFFFF !important;
+  background: #F8FAFC !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #0F172A !important;
 }
 
 .jlpt-explain-article h3,
 .jlpt-explain-article-title {
-  color: #FFE02E !important;
+  color: #0F172A !important;
 }
 
 .jlpt-explain-article p,
 .jlpt-explain-article span {
-  color: #CBD5E1 !important;
+  color: #334155 !important;
 }
 
 .jlpt-download-box {
-  background: #181824 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  color: #CBD5E1 !important;
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #475569 !important;
 }
 
 .jlpt-download-box a {
-  color: #FFE02E !important;
+  color: #0284C7 !important;
 }
 
 .jlpt-key-card {
-  background: #0E241B !important;
-  border: 1px solid #10B981 !important;
-  color: #FFFFFF !important;
+  background: #F0FDF4 !important;
+  border: 1.5px solid #86EFAC !important;
+  color: #065F46 !important;
 }
 
 .jlpt-key-card span,
 .jlpt-key-card div {
-  color: #ECFDF5 !important;
+  color: #065F46 !important;
 }
 
 .jlpt-lvl-btn {
-  background: #181822 !important;
-  color: #CBD5E1 !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: #F8FAFC !important;
+  color: #334155 !important;
+  border: 1.5px solid #E2E8F0 !important;
 }
 
 .jlpt-lvl-btn.active {
-  background: #FFE02E !important;
-  color: #0A0A0E !important;
+  background: #0F172A !important;
+  border-color: #0F172A !important;
+  color: #FFFFFF !important;
   font-weight: 800 !important;
   border-color: #FFE02E !important;
 }

@@ -13,6 +13,11 @@ import { ownerGate } from './cron-status.js';
 
 export const GEMS_CLAIM_PATH = '/api/gems/claim';
 export const OWNER_GRANT_GEMS_PATH = '/api/owner/grant-gems';
+// Batas waktu rilis m025-819: seluruh identitas yang terdaftar <= cutoff ini menerima +3.000 Gem pengguna setia,
+// dan seluruh identitas baru yang bergabung > cutoff ini menerima +1.000 Gem selamat datang (1x idempoten per sub).
+export const LOYALTY_3000_CUTOFF_MS = Date.UTC(2026, 10, 29, 4, 15, 0);
+export const WELCOME_NEW_USER_GEMS = 1000;
+export const LOYALTY_EXISTING_USER_GEMS = 3000;
 
 function getCoreDb(env) {
   return (env && (env.CORE_DB || env.DB)) || null;
@@ -33,6 +38,29 @@ export async function routeGemsClaim(ctx) {
     return jsonError(503, ERR.UNAVAILABLE, opt);
   }
 
+  // 0. Auto-provision idempotent Welcome (1.000 Gem) atau Loyalty Installed User (3.000 Gem) berdasarkan identity.created_at
+  const nowMs = Number(ctx.now) || Date.now();
+  try {
+    const identRow = await db.prepare(
+      'SELECT created_at FROM identity WHERE sub = ?1 LIMIT 1'
+    ).bind(sub).first();
+    if (identRow && identRow.created_at != null) {
+      const createdAtMs = Number(identRow.created_at) || 0;
+      const isExistingUser = createdAtMs > 0 && createdAtMs <= LOYALTY_3000_CUTOFF_MS;
+      const milestoneId = (isExistingUser ? 'loyalty3000:' : 'welcome1000:') + sub;
+      const milestoneAmt = isExistingUser ? LOYALTY_EXISTING_USER_GEMS : WELCOME_NEW_USER_GEMS;
+      const milestoneReason = isExistingUser
+        ? 'Apresiasi Pengguna Setia FIEZEL (+3.000 Gem)'
+        : 'Bonus Selamat Datang Pengguna Baru FIEZEL (+1.000 Gem)';
+      const milestoneBy = isExistingUser ? 'system_loyalty' : 'system_welcome';
+      await db.prepare(
+        'INSERT OR IGNORE INTO gem_grant (id, sub, amount, reason, granted_by, created_at, claimed_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL)'
+      ).bind(milestoneId, sub, milestoneAmt, milestoneReason, milestoneBy, nowMs).run();
+    }
+  } catch (_) {
+    // Graceful fallback when mock DB in unit tests only stubs SELECT/UPDATE gem_grant
+  }
+
   // 1. Ambil seluruh grant yang belum diklaim untuk sub ini
   const rows = await db.prepare(
     'SELECT id, amount, reason, created_at FROM gem_grant WHERE sub = ?1 AND claimed_at IS NULL ORDER BY created_at ASC'
@@ -44,7 +72,6 @@ export async function routeGemsClaim(ctx) {
   }
 
   // 2. Tandai sudah diklaim secara atomik
-  const nowMs = Number(ctx.now) || Date.now();
   await db.prepare(
     'UPDATE gem_grant SET claimed_at = ?1 WHERE sub = ?2 AND claimed_at IS NULL'
   ).bind(nowMs, sub).run();

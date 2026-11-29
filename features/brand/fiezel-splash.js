@@ -247,16 +247,21 @@
    * Logo v4 — SVG sebaris, geometri persis assets/brand/fiezel-icon.svg dan
    * PERSIS tabel RECTS modul partikel: SVG tajam ini di-crossfade tepat di
    * atas formasi partikel, jadi satu unit pun geometri tidak boleh berbeda.
-   * Palet v4 terkunci: F krem #FFF4DA polos, batang gradien #FFD94F→#F0C241.
-   * TANPA sheen/halo/glow (ruling OWNER — lapisan kilau lama dihapus).
+   * Palet OG FIEZEL otentik (assets/brand/fiezel-icon.svg):
+   *   - Huruf F gading berlapis 3D (#FFFBF3 -> #EBDBC0 per kapsul sehingga lengan F tampak
+   *     melipat anggun di atas batang tegak, persis ikon peluncur resmi fiezel-icon-512.png).
+   *   - Dua batang gelombang suara emas 24K (#F7E3AE -> #DDB55F -> #B0812A).
    */
   function logoMarkup() {
     return '<svg class="fiezel-logo" viewBox="0 0 512 512" role="img" aria-label="FIEZEL">'
       + '<defs>'
+      + '<linearGradient id="fzsIvory" x1="0" y1="0" x2="0" y2="1">'
+      + '<stop offset="0%" stop-color="#FFFBF3"/><stop offset="100%" stop-color="#EBDBC0"/></linearGradient>'
       + '<linearGradient id="fzsGold" x1="0" y1="0" x2="0" y2="1">'
-      + '<stop offset="0%" stop-color="#FFD94F"/><stop offset="100%" stop-color="#F0C241"/></linearGradient>'
+      + '<stop offset="0%" stop-color="#F7E3AE"/><stop offset="45%" stop-color="#DDB55F"/>'
+      + '<stop offset="100%" stop-color="#B0812A"/></linearGradient>'
       + '</defs>'
-      + '<g class="fz-fgroup" fill="#FFF4DA">'
+      + '<g class="fz-fgroup" fill="url(#fzsIvory)">'
       + '<rect class="fz-f fz-f1" x="136" y="148" width="42"  height="216" rx="20"/>'
       + '<rect class="fz-f fz-f2" x="136" y="148" width="128" height="42"  rx="20"/>'
       + '<rect class="fz-f fz-f3" x="136" y="230" width="102" height="40"  rx="19"/>'
@@ -286,8 +291,8 @@
       + '<linearGradient id="' + p + 'Iv" x1="0" y1="0" x2="0" y2="1">'
       + '<stop offset="0%" stop-color="#FFFBF3"/><stop offset="100%" stop-color="#EBDBC0"/></linearGradient>'
       + '<linearGradient id="' + p + 'Go" x1="0" y1="0" x2="0" y2="1">'
-      + '<stop offset="0%" stop-color="#FFD94F"/><stop offset="45%" stop-color="#F5CE45"/>'
-      + '<stop offset="100%" stop-color="#F0C241"/></linearGradient>'
+      + '<stop offset="0%" stop-color="#F7E3AE"/><stop offset="45%" stop-color="#DDB55F"/>'
+      + '<stop offset="100%" stop-color="#B0812A"/></linearGradient>'
       + '</defs>'
       + '<g fill="url(#' + p + 'Iv)">'
       + '<rect x="30" y="30" width="42" height="200" rx="21"/>'
@@ -508,17 +513,29 @@
     function ramp(t, a, b) { return clamp01((t - a) / (b - a)); }
     function easeOutCubic(p) { var s = 1 - p; return 1 - s * s * s; }
 
-    /* TATA LETAK — rumus IDENTIK dengan particles.init (kotak 512 dipusatkan,
-       tinggi 62% sisi terpendek) supaya SVG tajam menumpuk piksel-persis di
-       atas target partikel. JS menimpa posisi CSS dengan px persis. */
-    function layout() {
-      var w = host.clientWidth || (env.innerWidth || 0), h = host.clientHeight || (env.innerHeight || 0);
-      if (!w || !h) return;
-      var box = Math.min(w, h) * 0.62;
+    /* TATA LETAK — rumus IDENTIK dengan particles.init & CSS #fiezelBootSplash
+       (kotak min(46vmin, 232px) terpusat di (50%, 46%)) supaya 0.00px lompatan
+       antara frame-1 CSS, kanvas partikel, dan SVG tajam. Ukuran dikunci pada
+       pengukuran pertama agar pergeseran bar status/navigasi mobile (±24–56px)
+       tidak memicu loncatan vertikal maupun bangun-ulang partikel di tengah jalan. */
+    var lockedW = 0, lockedH = 0;
+    function layout(forceUpdate) {
+      var rawW = host.clientWidth || (env.innerWidth || 0);
+      var rawH = host.clientHeight || (env.innerHeight || 0);
+      if (!rawW || !rawH) return;
+      if (!lockedW || !lockedH || forceUpdate === true || Math.abs(rawW - lockedW) > 64) {
+        lockedW = rawW;
+        lockedH = rawH;
+      }
+      var w = lockedW, h = lockedH;
+      var minSide = Math.min(w, h);
+      var box = w >= 1024
+        ? Math.min(minSide * 0.58, 520)
+        : (w >= 768 ? Math.min(minSide * 0.56, 456) : Math.min(minSide * 0.54, 248));
       var scale = box / 512;
       logoSvg.style.position = 'absolute';
       logoSvg.style.left = ((w - 512 * scale) / 2) + 'px';
-      logoSvg.style.top = ((h - 512 * scale) / 2) + 'px';
+      logoSvg.style.top = (h * 0.44 - (512 * scale) / 2) + 'px';
       logoSvg.style.width = (512 * scale) + 'px';
       logoSvg.style.height = (512 * scale) + 'px';
     }
@@ -565,20 +582,13 @@
       equalizer.update(t, dt);
     }
 
-    /* JADWAL — ketukan bersuara dibaca dari tabel koreografi (sumber tunggal
-       ritme, m025-86). splash_intro.ogg jatuh pada ketukan pertama; penjaga
-       basi mencegah nada terlambat menyusul setelah jam meloncat (adopsi
-       lambat / sentuh-lewati): bunyi yang lewat DIBUANG, bukan diantre. */
+    /* JADWAL — koreografi penuh: galaksi partikel sparkle -> SVG 3D OG FIEZEL ->
+       equalizer dua batang emas -> cap kejut emas & serpihan penutup. */
     function buildSchedules() {
       var beats = CHOREO.BEATS || [];
       for (var i = 0; i < beats.length; i++) {
         (function (b) {
           if (!b.sound || !b.strong) return;
-          /* splash_intro TIDAK lagi dipicu dari ketukan (audit 2026-08-28): jam
-             mulai pada startOffset ≈ waktu boot, sehingga ketukan t=0 SELALU
-             basi di boot nyata - itulah akar "SFX splash tidak pernah berbunyi".
-             Titik masuknya kini satu: requestIntro() di show(). Ketukannya tetap
-             di tabel sebagai metadata visual (equalizer + tes koreografi). */
           if (b.sound === 'splash_intro') return;
           clock.schedule(b.at, function (tAt) {
             if (clock.now() - tAt <= SKIP_STALE_MS) playSfx(env, b.sound);
@@ -593,17 +603,11 @@
       });
     }
 
-    /* Cap PAW rampung → splash menutup DI BALIK scrim cap (nol frame mati). */
     events.on('onboarding-enter', function () {
       clock.stop();
       ctl.finish();
     });
 
-    /* Semantik lewati v4 (tap ATAU Enter/Spasi):
-         t < SETTLE          → lompat ke 1900 (settle tampil, cap tetap @2200)
-         SETTLE ≤ t < STAMP0 → lompat langsung ke 2200 (cap mulai seketika)
-         cap sedang main     → rampungkan seketika (pawstamp.skip())
-         sudah menutup/beku  → tidak ada apa-apa */
     ctl.skip = function () {
       if (frozenMode || !ctl.ready) return;
       if (ctl.stampStarted) { pawstamp.skip(); return; }
@@ -612,13 +616,14 @@
         clock.jumpTo(TL.SETTLE);
         particles.update(TL.SETTLE, 16.7);
       } else {
-        clock.jumpTo(TL.STAMP0); // jadwal STAMP0 menyusul di tick berikut
+        clock.jumpTo(TL.STAMP0);
       }
     };
 
     var onResize = function () {
-      layout();
-      /* Kanvas hanya perlu ditata ulang selama partikel masih hidup. */
+      var rawW = host.clientWidth || (env.innerWidth || 0);
+      if (lockedW && Math.abs(rawW - lockedW) <= 64) return;
+      layout(true);
       if (clock.now() < particles.T.DONE) particles.init(canvas, { emit: events.emit });
     };
     try { env.addEventListener && env.addEventListener('resize', onResize); } catch (_) {}
@@ -628,10 +633,6 @@
       clock.stop();
     });
 
-    /* Boot gerak: sampling target partikel (kerja terberat) DITUNDA ke
-       belakang first paint — rAF (frame ter-commit) lalu setTimeout(0) —
-       supaya long task evaluasi skrip dan particles.init tidak menumpuk
-       jadi satu hitch di ponsel pelan. Mode beku QA tetap sinkron. */
     function bootMotion() {
       if (ctl.closed) return;
       layout();
@@ -645,14 +646,11 @@
         getLevels: makeGetLevels(CHOREO.BEATS),
         idleShimmer: true
       });
-      /* Equalizer mulai tepat saat batang partikel memadat — event modul P,
-         atau langsung aktif bila logo sudah terungkap dari CSS boot. */
       events.on('bars-solid', function () { equalizer.start(clock.now()); });
       if (adoptedRevealed) equalizer.start(ctl.startOffset);
       pawstamp.arm(null, {
         root: host,
         reducedMotion: false,
-        /* PUTUSAN OWNER: hentakan = paw_greet (suara khas), bukan stamp_thud. */
         sfx: function () { playSfx(env, 'paw_greet'); },
         emit: events.emit
       });
@@ -682,9 +680,7 @@
     return true;
   }
 
-  /* Jalur kurangi-gerak: komposisi akhir statis (CSS .fiezel-splash-still
-     menampilkannya bertahap dengan pudar-masuk pada ketukan b1/b6/b7/b12),
-     lalu cap PAW versi pudar-masuk otomatis → app. Tidak satu piksel pun terbang. */
+  /* Jalur kurangi-gerak: komposisi akhir statis, lalu cap versi pudar-masuk otomatis -> app. */
   function startStill(env, host, ctl, stampAt) {
     var pawstamp = mod(env, 'FiezelSplashPawstamp');
     if (!pawstamp || typeof env.setTimeout !== 'function') return false;
@@ -694,14 +690,11 @@
         root: host,
         reducedMotion: true,
         sfx: function () { playSfx(env, 'paw_greet'); },
-        emit: function (name, detail) {
+        emit: function (name) {
           if (name === 'onboarding-enter') ctl.finish();
         }
       });
     } catch (_) { return false; }
-    /* Cap PAW menunggu pudar-masuk terakhir selesai (b12 1900+240=2140ms) —
-       ketukan yang sama dengan jalur gerak (STAMP0). Splash yang diadopsi
-       terlambat menerima stampAt yang sudah dikecilkan pemanggilnya, sampai 0. */
     var timer = env.setTimeout(function () {
       ctl.stampStarted = true;
       try { pawstamp.play(); } catch (_) { ctl.finish(); }
@@ -795,16 +788,15 @@
     } catch (_) {}
 
     // Sisa waktu tayang. Untuk splash yang diadopsi, waktu yang sudah dipakai
-    // boot ikut dihitung; lantainya MIN_TAIL_MS = durasi penuh koreografi cap.
+    // boot ikut dihitung; lantainya MIN_TAIL_MS = durasi penuh koreografi penutup.
+    var bootElapsed = adopted ? bootSplashElapsed(target) : 0;
     var visibleMs = Number(opts.visibleMs) > 0 ? Number(opts.visibleMs) : VISIBLE_MS;
-    if (adopted) visibleMs = Math.max(MIN_TAIL_MS, visibleMs - bootSplashElapsed(target));
+    if (adopted) visibleMs = Math.max(MIN_TAIL_MS, visibleMs - bootElapsed);
 
-    /* ctl — jabat tangan antara show() dan jalur gerak/statis. */
+    /* ctl — jabat tangan antara show() dan jalur gerak/statis.
+       Pada jalur gerak (motion), jam koreografi SELALU mulai dari t=0 agar galaksi
+       sparkle partikel -> 3D OG FIEZEL SVG -> equalizer -> cap kejut tampil utuh! */
     var ctl = {
-      /* Jam koreografi: untuk jalur gerak (motion), partikel sparkle dan koreografi
-         pembentukan ikon F serta balok emas WAJIB dimulai dari t=0 agar murid
-         selalu menikmati animasi konvergensi partikel yang membentuk logo.
-         Jalur kurangi-gerak (still) atau offset eksplisit tetap memperhitungkan sisa waktu. */
       startOffset: (still || typeof opts.startOffset === 'number') ? (typeof opts.startOffset === 'number' ? opts.startOffset : Math.max(0, VISIBLE_MS - visibleMs)) : 0,
       adopted: !!adopted,
       ready: false, stampStarted: false, frozen: false, closed: false,

@@ -657,7 +657,10 @@
 
   function renderFuriganaText(textJa, mode) {
     if (!textJa) return '';
-    if (mode === 'kanji') return escapeHtml(textJa);
+    var collapseJaSpaces = function (html) {
+      return String(html || '').replace(/([\u3000-\u30FF\u4E00-\u9FFF\uFF00-\uFFEF>]) +(?=[\u3000-\u30FF\u4E00-\u9FFF\uFF00-\uFFEF<])/g, '$1<wbr>');
+    };
+    if (mode === 'kanji') return collapseJaSpaces(escapeHtml(textJa));
     initKanjiDictionaryEngine();
 
     var lastIdx = 0;
@@ -678,7 +681,7 @@
       return match;
     });
     out += escapeHtml(textJa.slice(lastIdx));
-    return out;
+    return collapseJaSpaces(out);
   }
 
   /* ---------- Precision Audio & Scrubber State ---------- */
@@ -1016,11 +1019,11 @@
     var isJeesPlaying = audioPlaying && activeAudioSource === 'jees';
     if (jeesChip) {
       jeesChip.classList.toggle('playing', isJeesPlaying);
-      jeesChip.innerHTML = isJeesPlaying ? '❚❚ JEES' : '📻 JEES';
+      jeesChip.innerHTML = isJeesPlaying ? '❚❚ JEES' : ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('radio', 13) : '') + ' JEES';
     }
     if (legacyJeesBtn) {
       legacyJeesBtn.classList.toggle('playing', isJeesPlaying);
-      legacyJeesBtn.innerHTML = isJeesPlaying ? ('❚❚ ' + jlptPick('Pause JEES Audio', 'Jeda Rekaman JEES')) : ('📻 ' + jlptPick('JEES Recording', 'Rekaman JEES'));
+      legacyJeesBtn.innerHTML = isJeesPlaying ? ('❚❚ ' + jlptPick('Pause JEES Audio', 'Jeda Rekaman JEES')) : (((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('radio', 14) : '') + ' ' + jlptPick('JEES Recording', 'Rekaman JEES'));
     }
 
     // Speed Button
@@ -1997,7 +2000,7 @@
     } else {
       subHtml =
         '<div class="jlpt-fb-chosen" style="color:#991B1B;"><b>' + t('jlpt.your-choice', 'Pilihan Anda:') + '</b> ' + escapeHtml(t('jlpt.choice-prefix', 'Pilihan ') + chosenId + ': ' + chosenText) + '</div>' +
-        (failReason ? ('<div class="jlpt-fb-why" style="margin-top:2px;color:#B91C1C;font-size:10px;line-height:1.25;"><b>' + t('jlpt.analysis-prefix', '⚠️ Analisis:') + '</b> ' + escapeHtml(failReason) + '</div>') : '') +
+        (failReason ? ('<div class="jlpt-fb-why" style="margin-top:2px;color:#B91C1C;font-size:10px;line-height:1.25;"><b>' + t('jlpt.analysis-prefix', 'Analisis:') + '</b> ' + escapeHtml(failReason) + '</div>') : '') +
         '<div class="jlpt-fb-key" style="margin-top:2px;"><b>' + t('jlpt.key-title', 'Kunci Jawaban:') + '</b> ' + escapeHtml(t('jlpt.choice-prefix', 'Pilihan ') + correctOptId + ': ' + correctText) + '</div>';
     }
 
@@ -2101,7 +2104,7 @@
               '<span class="jlpt-seek-icon">▶</span>' +
               '<span>' + timeFormatted + '</span>' +
             '</button>' +
-            '<button type="button" class="jlpt-line-speak-btn" onclick="event.stopPropagation();playJlptSpeech(\'' + safeLineJa + '\')" title="' + escapeHtml(jlptPick('Listen to this line', 'Dengarkan baris ini')) + '" aria-label="' + escapeHtml(jlptPick('Line Audio', 'Audio Baris')) + '">🔊</button>' +
+            '<button type="button" class="jlpt-line-speak-btn" onclick="event.stopPropagation();playJlptSpeech(\'' + safeLineJa + '\')" title="' + escapeHtml(jlptPick('Listen to this line', 'Dengarkan baris ini')) + '" aria-label="' + escapeHtml(jlptPick('Line Audio', 'Audio Baris')) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></button>' +
           '</div>' +
         '</div>' +
         '<div class="jlpt-turn-bubble">' +
@@ -2117,7 +2120,7 @@
     if (selectedChoice === null) {
       return '<div class="jlpt-explain-panel">' +
         '<div class="jlpt-key-card" style="text-align:center;padding:24px 16px;">' +
-          '<div style="font-size:28px;margin-bottom:8px;">🔒</div>' +
+          '<div style="margin-bottom:8px;color:#475569;">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('lock', 26) : '') + '</div>' +
           '<div style="font-weight:700;font-size:15px;color:#2D241E;margin-bottom:6px;">' + t('jlpt.key-locked-title', 'Kunci & Pembahasan Terkunci') + '</div>' +
           '<p style="font-size:13px;color:#7A6F64;margin:0;line-height:1.5;">' + t('jlpt.key-locked-desc', 'Pilih salah satu jawaban pada kartu soal terlebih dahulu untuk membuka kunci resmi dan analisis lengkap.') + '</p>' +
         '</div>' +
@@ -2154,7 +2157,7 @@
     var distractorNote = resolveWhyFails(q, chosenOpt, selectedChoice, correctOptId);
     var distractorHtml = (distractorNote && selectedChoice !== correctOptId) ? (
       '<div class="jlpt-explain-distractor-card" style="margin-top:10px;background:#FFF1F2;border:1px solid #FECDD3;border-radius:10px;padding:9px 12px;font-size:12px;color:#9F1239;line-height:1.45;">' +
-        '<b>' + escapeHtml(jlptPick('⚠️ Choice {choice} Analysis:', '⚠️ Analisis Pilihan {choice}:', { choice: selectedChoice })) + '</b> ' + escapeHtml(distractorNote) +
+        '<b>' + escapeHtml(jlptPick('Choice {choice} Analysis:', 'Analisis Pilihan {choice}:', { choice: selectedChoice })) + '</b> ' + escapeHtml(distractorNote) +
       '</div>'
     ) : '';
 
@@ -2167,14 +2170,14 @@
         '<div class="jlpt-key-choice">' + escapeHtml(choicePref + correctOptId) + ': <b>' + escapeHtml(correctText) + '</b></div>' +
       '</div>' +
       '<div class="jlpt-explain-body">' +
-        '<h4 class="jlpt-explain-title">' + t('jlpt.explain-title', '💡 Analisis & Pembahasan Soal:') + '</h4>' +
+        '<h4 class="jlpt-explain-title">' + t('jlpt.explain-title', 'Analisis & Pembahasan Soal:') + '</h4>' +
         '<p class="jlpt-explain-desc">' + escapeHtml(explanation) + '</p>' +
         distractorHtml +
       '</div>' +
       '<div class="jlpt-explain-tip-card" style="background:#F0F7FF;border:1px solid #D0E4FA;border-radius:10px;padding:9px 12px;font-size:12px;color:#1E40AF;line-height:1.45;">' +
         jlptPick(
-          '<b>🎯 Listening Tip:</b> Watch for instruction cues, time expressions, and connectors (<i>しかし</i>, <i>でも</i>, <i>じゃあ</i>) that reverse or confirm the speaker\'s final decision.',
-          '<b>🎯 Tips Menyimak:</b> Perhatikan kata penunjuk instruksi, waktu, serta kata sambung (<i>しかし</i>, <i>でも</i>, <i>じゃあ</i>) yang kerap membalik atau menegaskan keputusan tokoh.'
+          '<b>Listening Tip:</b> Watch for instruction cues, time expressions, and connectors (<i>しかし</i>, <i>でも</i>, <i>じゃあ</i>) that reverse or confirm the speaker\'s final decision.',
+          '<b>Tips Menyimak:</b> Perhatikan kata penunjuk instruksi, waktu, serta kata sambung (<i>しかし</i>, <i>でも</i>, <i>じゃあ</i>) yang kerap membalik atau menegaskan keputusan tokoh.'
         ) +
       '</div>' +
     '</div>';
@@ -2196,7 +2199,7 @@
           '<div class="jlpt-vocab-word">' + escapeHtml(ja) + '</div>' +
           '<div class="jlpt-vocab-meaning">' + escapeHtml(meaning) + '</div>' +
         '</div>' +
-        '<button type="button" class="jlpt-vocab-speak" onclick="playJlptSpeech(\'' + safeJa + '\')" title="' + escapeHtml(jlptPick('Pronounce', 'Lafalkan')) + '" aria-label="' + escapeHtml(t('jlpt.open-vocab-aria', 'Vocabulary Audio')) + '">🔊</button>' +
+        '<button type="button" class="jlpt-vocab-speak" onclick="playJlptSpeech(\'' + safeJa + '\')" title="' + escapeHtml(jlptPick('Pronounce', 'Lafalkan')) + '" aria-label="' + escapeHtml(t('jlpt.open-vocab-aria', 'Vocabulary Audio')) + '"></button>' +
       '</div>';
     }).join('');
 
@@ -2237,9 +2240,9 @@
           '<button type="button" class="jlpt-sheet-close" onclick="closeJlptDetailSheet()" aria-label="' + escapeHtml(t('jlpt.close-sheet', 'Close Sheet')) + '">✕</button>' +
         '</div>' +
         '<div class="jlpt-sheet-tabs" role="tablist">' +
-          '<button type="button" role="tab" class="jlpt-tab-chip active" id="tabChipScript" onclick="switchJlptSheetTab(\'script\')">' + t('jlpt.tab-script', '📝 Script') + '</button>' +
-          '<button type="button" role="tab" class="jlpt-tab-chip" id="tabChipExplain" onclick="switchJlptSheetTab(\'explain\')">💡 ' + t('jlpt.tab-explain', 'Explanation') + '</button>' +
-          '<button type="button" role="tab" class="jlpt-tab-chip" id="tabChipVocab" onclick="switchJlptSheetTab(\'vocab\')">' + t('jlpt.tab-vocab', '📚 Vocabulary') + ' (<span id="jlptVocabCount">0</span>)</button>' +
+          '<button type="button" role="tab" class="jlpt-tab-chip active" id="tabChipScript" onclick="switchJlptSheetTab(\'script\')">' + t('jlpt.tab-script', 'Script') + '</button>' +
+          '<button type="button" role="tab" class="jlpt-tab-chip" id="tabChipExplain" onclick="switchJlptSheetTab(\'explain\')">' + t('jlpt.tab-explain', 'Explanation') + '</button>' +
+          '<button type="button" role="tab" class="jlpt-tab-chip" id="tabChipVocab" onclick="switchJlptSheetTab(\'vocab\')">' + t('jlpt.tab-vocab', 'Vocabulary') + ' (<span id="jlptVocabCount">0</span>)</button>' +
         '</div>' +
         '<div class="jlpt-sheet-content">' +
           '<div class="jlpt-sheet-pane active" id="paneScript" role="tabpanel">' +
@@ -2931,57 +2934,61 @@
       '<div class="jlpt-mobile-wrapper">' +
         '<!-- Touch Card with Gestures -->' +
         '<div class="jlpt-mobile-card" id="jlptMobileCard">' +
-          '<!-- 3D Volumetric Jelly Mochi Mascot Slot -->' +
-          '<div class="jlpt-mascot-slot">' +
-            '<fiezel-mascot class="jlpt-mascot"></fiezel-mascot>' +
-          '</div>' +
+          '<div class="jlpt-stage-panel">' +
+            '<!-- 3D Volumetric Jelly Mochi Mascot Slot -->' +
+            '<div class="jlpt-mascot-slot">' +
+              '<fiezel-mascot class="jlpt-mascot"></fiezel-mascot>' +
+            '</div>' +
 
-          '<!-- Situasi Ringkas (1 Baris jika ada) -->' +
-          (qSituation ?
-            '<div class="jlpt-situation-chip">' +
-              '<span class="jlpt-sit-icon">📌</span>' +
-              '<span class="jlpt-sit-text">' + escapeHtml(qSituation) + '</span>' +
-            '</div>'
-          : '') +
-
-          '<!-- Panggung Audio Tactile Pill (48-52px) -->' +
-          '<div class="jlpt-audio-row">' +
-            '<button type="button" class="jlpt-primary-play-btn" id="jlptMainPlayBtn" onclick="togglePlayJlptPrimaryAudio()" aria-label="' + escapeHtml(t('jlpt.play-audio', 'Putar Audio')) + '">' +
-              '<span class="jlpt-play-icon" id="jlptPlayIcon">▶</span>' +
-              '<span id="jlptPlayText">' + escapeHtml(t('jlpt.play-audio', 'Putar Audio')) + '</span>' +
-              '<span class="jlpt-mini-wave" id="jlptMiniWave">' +
-                '<span></span><span></span><span></span><span></span><span></span>' +
-              '</span>' +
-            '</button>' +
-            (hasJees ?
-              '<button type="button" class="jlpt-jees-chip" id="jlptJeesChip" onclick="togglePlayJlptJeesAudio()" title="' + escapeHtml(jlptPick('Listen to official JEES broadcast recording', 'Dengarkan rekaman siaran resmi JEES')) + '">' +
-                '📻 JEES' +
-              '</button>'
+            '<!-- Situasi Ringkas (1 Baris jika ada) -->' +
+            (qSituation ?
+              '<div class="jlpt-situation-chip">' +
+                '<span class="jlpt-sit-icon">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('pin', 14) : '') + '</span>' +
+                '<span class="jlpt-sit-text">' + escapeHtml(qSituation) + '</span>' +
+              '</div>'
             : '') +
-            '<button type="button" class="jlpt-speed-chip" id="jlptSpeedBtn" onclick="cycleAudioPlaybackRate()" title="' + escapeHtml(jlptPick('Playback Speed', 'Kecepatan Audio')) + '">' +
-              audioPlaybackRate.toFixed(1).replace(/\.0$/, '') + '×' +
-            '</button>' +
-            '<span class="jlpt-replay-pill" id="jlptReplayPill"></span>' +
+
+            '<!-- Panggung Audio Tactile Pill (48-52px) -->' +
+            '<div class="jlpt-audio-row">' +
+              '<button type="button" class="jlpt-primary-play-btn" id="jlptMainPlayBtn" onclick="togglePlayJlptPrimaryAudio()" aria-label="' + escapeHtml(t('jlpt.play-audio', 'Putar Audio')) + '">' +
+                '<span class="jlpt-play-icon" id="jlptPlayIcon">▶</span>' +
+                '<span id="jlptPlayText">' + escapeHtml(t('jlpt.play-audio', 'Putar Audio')) + '</span>' +
+                '<span class="jlpt-mini-wave" id="jlptMiniWave">' +
+                  '<span></span><span></span><span></span><span></span><span></span>' +
+                '</span>' +
+              '</button>' +
+              (hasJees ?
+                '<button type="button" class="jlpt-jees-chip" id="jlptJeesChip" onclick="togglePlayJlptJeesAudio()" title="' + escapeHtml(jlptPick('Listen to official JEES broadcast recording', 'Dengarkan rekaman siaran resmi JEES')) + '">' +
+                  ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('radio', 13) : '') + ' JEES' +
+                '</button>'
+              : '') +
+              '<button type="button" class="jlpt-speed-chip" id="jlptSpeedBtn" onclick="cycleAudioPlaybackRate()" title="' + escapeHtml(jlptPick('Playback Speed', 'Kecepatan Audio')) + '">' +
+                audioPlaybackRate.toFixed(1).replace(/\.0$/, '') + '×' +
+              '</button>' +
+              '<span class="jlpt-replay-pill" id="jlptReplayPill"></span>' +
+            '</div>' +
+
+            '<!-- Sheet Trigger Button (Only enabled in Practice Mode) -->' +
+            '<div class="jlpt-sheet-triggers jlpt-stage-triggers">' +
+              (isExamMode ?
+                '<button type="button" class="jlpt-sheet-trigger-btn locked" id="jlptSheetTriggerBtn" disabled title="' + t('jlpt.exam-locked-note', 'Naskah Terkunci (Mode Ujian)') + '">' + t('jlpt.exam-locked-note', 'Naskah Terkunci (Mode Ujian)') + '</button>'
+              :
+                '<button type="button" class="jlpt-sheet-trigger-btn" id="jlptSheetTriggerBtn" onclick="openJlptDetailSheet(\'script\')">' + t('jlpt.sheet-trigger-label', 'Naskah & Pembahasan') + '</button>'
+              ) +
+            '</div>' +
           '</div>' +
 
-          '<!-- Typography Soal Jepang (Plus Jakarta Sans, Slate Gelap Kontras Tinggi) -->' +
-          '<div class="jlpt-question-block">' +
-            '<h3 class="jlpt-question-ja">' + qJaHtml + '</h3>' +
-            (isAnswered && qId ? '<p class="jlpt-question-id">' + escapeHtml(qId) + '</p>' : '') +
-          '</div>' +
+          '<div class="jlpt-work-panel">' +
+            '<!-- Typography Soal Jepang (Plus Jakarta Sans, Slate Gelap Kontras Tinggi) -->' +
+            '<div class="jlpt-question-block">' +
+              '<h3 class="jlpt-question-ja">' + qJaHtml + '</h3>' +
+              (isAnswered && qId ? '<p class="jlpt-question-id">' + escapeHtml(qId) + '</p>' : '') +
+            '</div>' +
 
-          '<!-- 4 Kartu Pilihan Ganda Tactile Clay (48-54px) -->' +
-          '<div class="jlpt-options-list">' +
-            optionsHtml +
-          '</div>' +
-
-          '<!-- Sheet Trigger Button (Only enabled in Practice Mode) -->' +
-          '<div class="jlpt-sheet-triggers" style="display:flex;justify-content:center;margin-top:6px;">' +
-            (isExamMode ?
-              '<button type="button" class="jlpt-sheet-trigger-btn locked" id="jlptSheetTriggerBtn" disabled title="' + t('jlpt.exam-locked-note', 'Naskah Terkunci (Mode Ujian)') + '">🔒 ' + t('jlpt.exam-locked-note', 'Naskah Terkunci (Mode Ujian)') + '</button>'
-            :
-              '<button type="button" class="jlpt-sheet-trigger-btn" id="jlptSheetTriggerBtn" onclick="openJlptDetailSheet(\'script\')">📝 ' + t('jlpt.sheet-trigger-label', 'Naskah & Pembahasan') + '</button>'
-            ) +
+            '<!-- 4 Kartu Pilihan Ganda Tactile Clay (48-54px) -->' +
+            '<div class="jlpt-options-list">' +
+              optionsHtml +
+            '</div>' +
           '</div>' +
 
           '<!-- Dynamic Swipe Cues -->' +

@@ -68,7 +68,7 @@ for (const k of keys) {
   assert.ok(regs.th[k], 'kunci th hilang: ' + k);
 }
 assert.strictEqual(regs.id['chat.nama'], 'Kawan Bicara');
-assert.strictEqual(regs.id['kursus-ja.chat.nama'], 'Mitra Kaiwa');
+assert.strictEqual(regs.id['kursus-ja.chat.nama'], 'Kawan Bicara');
 assert.ok(/会話パートナー/.test(regs.id['kursus-ja.chat.nama-tag']), 'tag kursus Jepang');
 assert.ok(/[฀-๿]/.test(regs.th['chat.nama']) && /[฀-๿]/.test(regs.th['home.kawan.cta-mulai']), 'naskah th beraksara Thai');
 assert.ok(/\{n\}/.test(regs.id['home.kawan.badge-lanjut']) && /\{n\}/.test(regs.th['home.kawan.badge-lanjut']), 'placeholder {n} sama di id dan th');
@@ -86,8 +86,8 @@ console.log('✓ nama lama tidak tersisa');
 
 console.log('--- 5. Tata letak & tombol ---');
 const css = read('features/ui/fiezel-tactile-clay.css');
-assert.ok(/\.today-home-cockpit > \.fz-kawan-card \{ grid-column: 1 \/ -1 !important; grid-row: 2 !important; \}/.test(css), 'grid desktop memberi kartu baris kedua');
-assert.ok(/\.today-home-cockpit > #heroCard \{ grid-row: 3 !important; \}/.test(css), 'kartu misi turun satu baris di desktop');
+assert.ok(/\.today-home-cockpit\.today-home-cockpit > \.fz-kawan-card \{[\s\S]*?grid-column: 1 !important;[\s\S]*?grid-row: 2 !important;/.test(css), 'grid desktop memberi kartu baris kedua');
+assert.ok(/\.today-home-cockpit\.today-home-cockpit > #heroCard\.fz-arah2-cmd-card \{[\s\S]*?grid-row: 3 !important;/.test(css), 'kartu misi turun satu baris di desktop');
 const globalBtn = css.split('\n').filter((l) => /^button:not\(\.primary\)/.test(l));
 assert.ok(globalBtn.length >= 2 && globalBtn.every((l) => l.indexOf(':not(.fz-kawan-cta)') !== -1), 'CTA dikecualikan dari gaya tombol global');
 assert.ok(/prefers-reduced-motion: reduce\)[\s\S]{0,200}fz-kawan-avatar/.test(css), 'animasi menghormati reduced-motion');

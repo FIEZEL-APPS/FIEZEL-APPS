@@ -796,12 +796,12 @@
         <span class="token-bank-label">${esc(t('grammar.token-bank-aria', 'Daftar kata tersedia'))}</span>
         <div class="gx-bar-actions">
           <button type="button" class="gx-btn-voice" id="tokenVoiceBtn" aria-pressed="false" aria-label="${esc(t('grammar.token-voice-aria', 'Susun kalimat dengan suara'))}">
-            <span class="gx-voice-mic-icon" aria-hidden="true">🎙️</span>
+            <span class="gx-voice-mic-icon" aria-hidden="true">${typeof FiezelIcons !== 'undefined' && FiezelIcons.inline ? FiezelIcons.inline('mic', 15) : ''}</span>
             <span class="gx-voice-label">${esc(t('grammar.token-voice-btn', 'Susun Suara'))}</span>
             <span class="gx-voice-lang">${esc(speechBadge)}</span>
           </button>
           ${anyGloss ? `<button type="button" class="gx-btn-gloss" id="tokenGlossToggle" aria-pressed="false">
-            <span aria-hidden="true">📖</span> ${esc(typeof FiezelI18n !== 'undefined' && typeof FiezelI18n.t === 'function' ? FiezelI18n.t('grammar.token-intip-arti') : t('grammar.token-intip-arti', ''))}
+            <span aria-hidden="true">${typeof FiezelIcons !== 'undefined' && FiezelIcons.inline ? FiezelIcons.inline('reading', 15) : ''}</span> ${esc(typeof FiezelI18n !== 'undefined' && typeof FiezelI18n.t === 'function' ? FiezelI18n.t('grammar.token-intip-arti') : t('grammar.token-intip-arti', ''))}
           </button>` : ''}
         </div>
       </div>
@@ -1560,7 +1560,7 @@
 
       ${(q.contrast || q.explain?.contrast) ? `
       <div class="gx-contrast-card">
-        <div class="gx-contrast-title">💡 ${t('grammar.contrast-title')}</div>
+        <div class="gx-contrast-title">${typeof FiezelIcons !== 'undefined' && FiezelIcons.inline ? FiezelIcons.inline('bulb', 15) : ''} ${t('grammar.contrast-title')}</div>
         <div class="gx-contrast-body">${esc(q.contrast || q.explain?.contrast)}</div>
       </div>` : ''}
 
@@ -1650,10 +1650,11 @@
    */
   FiezelGrammarUpgrade.getMasteryTier = function(skill, explicitMastery) {
     let mastery = 0;
+    const liveSt = self.state || (typeof self.__getFiezelState === 'function' ? self.__getFiezelState() : null);
     if (typeof explicitMastery === 'number') {
       mastery = explicitMastery;
-    } else if (self.state?.grammar?.[skill]?.mastery) {
-      mastery = self.state.grammar[skill].mastery;
+    } else if (liveSt?.grammar?.[skill]?.mastery) {
+      mastery = liveSt.grammar[skill].mastery;
     }
 
     if (mastery < 40) return 1; // Tier 1: Recognition
@@ -1662,6 +1663,381 @@
     if (mastery >= 90) return 4; // Tier 4: Mastered
 
     return 1;
+  };
+
+  /**
+   * 7. Interactive Visual Grammar Studio (English Tense Timeline, Polarity Magnet, Voice/Clause & 2.5D Prepositions)
+   * Terhubung penuh ke Braincore (updateMastery + bktRecord), patuh Anti-Leak Exam Mode & Zero-False-Praise.
+   */
+  var _enLabState = {
+    tab: 'tense',
+    timeIdx: 1, // 0=past, 1=present, 2=future
+    aspectIdx: 0, // 0=simple, 1=continuous, 2=perfect
+    polarity: 'aff', // aff | neg | q
+    voiceActive: true,
+    condType: 1, // 0..3
+    prepKey: 'on', // in | on | at | above | under | between
+    quizPicked: null,
+    skillCtx: 'en_grammar_visual'
+  };
+
+  function pickM(en, id, th) {
+    try {
+      if (typeof self.FiezelLocPick === 'function') return self.FiezelLocPick(en, id, th);
+      var loc = (self.FiezelI18n && typeof self.FiezelI18n.getLocale === 'function' && self.FiezelI18n.getLocale()) || 'id';
+      if (loc === 'id') return id;
+      if (loc === 'th' && th) return th;
+      return en;
+    } catch (_) { return id; }
+  }
+
+  function isGrammarExamLocked() {
+    try {
+      if (self.FiezelJaUi && typeof self.FiezelJaUi.isExamModeActive === 'function' && self.FiezelJaUi.isExamModeActive()) {
+        return true;
+      }
+      var liveSt = self.state || (typeof self.__getFiezelState === 'function' ? self.__getFiezelState() : null);
+      if (liveSt && liveSt.quiz && liveSt.quiz.measureMode) return true;
+      if (liveSt && liveSt.activeSession && (liveSt.activeSession.measureMode || liveSt.activeSession.placement || liveSt.activeSession.examKind)) return true;
+      if (typeof document !== 'undefined' && document.body && (document.body.classList.contains('fz-stage-quiz') || document.querySelector('#placementSoal'))) {
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function detectSkillVisualTab(skill, item) {
+    var blob = (String(skill || '') + ' ' + String((item && item[0]) || '')).toLowerCase();
+    if (/passive|active_voice|conditional|if_clause|wish|clause/.test(blob)) return 'voice';
+    if (/preposition|in_on_at|between|under|above|place|location/.test(blob)) return 'prep';
+    if (/question|negative|do_does|did|auxiliary|inversion|to_be/.test(blob)) return 'polarity';
+    return 'tense';
+  }
+
+  function speakEnVisualSample(text) {
+    try {
+      var clean = String(text || '').trim();
+      if (!clean) return;
+      if (self.FiezelVoiceSay && typeof self.FiezelVoiceSay.say === 'function') {
+        var r = self.FiezelVoiceSay.say(clean, { locale: 'en-US', speed: 0.92, contentType: 'sentence' });
+        if (r && typeof r.catch === 'function') r.catch(function () {});
+        return;
+      }
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = 'en-US';
+        u.rate = 0.92;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (_) {}
+  }
+
+  function recordEnLabMastery(isOk, subSkill, wrongCode) {
+    try {
+      var sk = String(_enLabState.skillCtx || subSkill || 'en_tense_aspect');
+      if (typeof self.updateMastery === 'function') {
+        self.updateMastery('grammar', sk, Boolean(isOk), 3200);
+      }
+      if (typeof self.bktRecord === 'function') {
+        self.bktRecord({ lessonSkill: sk, skill: sk }, Boolean(isOk), 0.85, 1.0);
+      }
+      if (!isOk && typeof self.misconceptionLedgerRecord === 'function') {
+        self.misconceptionLedgerRecord(
+          'grammar_visual_lab',
+          { id: 'gv_' + sk, type: 'grammar', skill: sk, lessonSkill: sk },
+          { misconception: wrongCode || 'en_visual_concept_gap', timing: 'normal' },
+          false
+        );
+      }
+    } catch (_) {}
+  }
+
+  function getEnTenseGrid() {
+    return [
+      [
+        { name: 'Past Simple', formula: 'S + V2 (past)', ex: 'She cooked dinner at 7 PM yesterday.', id: pickM('Completed action at a specific past point.', 'Aksi selesai pada titik waktu lampau tertentu.', 'เหตุการณ์ที่จบลงแล้วในอดีต'), mode: 'point', x: 78 },
+        { name: 'Past Continuous', formula: 'S + was/were + V-ing', ex: 'She was cooking when I called.', id: pickM('Action in progress around a past moment.', 'Aksi sedang berlangsung di tengah momen lampau.', 'กำลังดำเนินอยู่ในช่วงเวลาหนึ่งของอดีต'), mode: 'wave', x: 78 },
+        { name: 'Past Perfect', formula: 'S + had + V3', ex: 'She had cooked before guests arrived.', id: pickM('Completed earlier before another past event.', 'Tuntas lebih dulu sebelum aksi lampau lainnya.', 'เสร็จสิ้นก่อนอีกเหตุการณ์หนึ่งในอดีต'), mode: 'bridge', x: 78 }
+      ],
+      [
+        { name: 'Present Simple', formula: 'S + V1(s/es)', ex: 'She cooks healthy meals every day.', id: pickM('Recurring habit or general truth.', 'Kebiasaan rutin atau fakta umum yang berulang.', 'กิจวัตรประจำหรือความจริงทั่วไป'), mode: 'habit', x: 180 },
+        { name: 'Present Continuous', formula: 'S + am/is/are + V-ing', ex: 'She is cooking in the kitchen right now.', id: pickM('Happening right at the moment of speaking.', 'Sedang berlangsung tepat pada detik bicara.', 'กำลังเกิดขึ้นในขณะพูด'), mode: 'wave', x: 180 },
+        { name: 'Present Perfect', formula: 'S + have/has + V3', ex: 'She has cooked three dishes already.', id: pickM('Started in the past and connects to NOW.', 'Dimulai di masa lalu, hasilnya terasa sampai kini.', 'เริ่มในอดีตและส่งผลมาถึงปัจจุบัน'), mode: 'bridge', x: 180 }
+      ],
+      [
+        { name: 'Future Simple', formula: 'S + will + V1', ex: 'She will cook for the party tomorrow.', id: pickM('Decision or prediction for a future point.', 'Keputusan atau prediksi titik kejadian masa depan.', 'การตัดสินใจหรือคาดการณ์ในอนาคต'), mode: 'point', x: 282 },
+        { name: 'Future Continuous', formula: 'S + will be + V-ing', ex: 'She will be cooking at 6 PM tomorrow.', id: pickM('Will be in progress at a specific time tomorrow.', 'Akan sedang berlangsung pada jam tertentu besok.', 'จะกำลังดำเนินอยู่ในเวลาที่ระบุของอนาคต'), mode: 'wave', x: 282 },
+        { name: 'Future Perfect', formula: 'S + will have + V3', ex: 'She will have cooked everything by 7 PM.', id: pickM('Will be completed before a future deadline.', 'Akan rampung sebelum batas waktu masa depan.', 'จะเสร็จสมบูรณ์ก่อนกำหนดเวลาในอนาคต'), mode: 'bridge', x: 282 }
+      ]
+    ];
+  }
+
+  function getEnLabQuizzes() {
+    return {
+      tense: {
+        prompt: pickM('Timeline Quick Check — I ___ here since 2022 (still living here):', 'Uji Cepat Garis Waktu — I ___ here since 2022 (masih tinggal di sini):', 'ทดสอบเส้นเวลา — I ___ here since 2022 (ยังอาศัยอยู่ที่นี่):'),
+        opts: [
+          { txt: 'have lived', ok: true, msg: pickM('Correct! A Past -> NOW bridge (since 2022) requires Present Perfect (have + V3).', 'Tepat! Garis jembatan Past ➔ NOW (since 2022) wajib memakai Present Perfect (have + V3).', 'ถูกต้อง! เส้นเชื่อมอดีตถึงปัจจุบัน (since 2022) ต้องใช้ Present Perfect (have + V3)') },
+          { txt: 'lived', ok: false, code: 'ERR_PAST_FOR_SINCE', msg: pickM('Not quite: lived (Past Simple) cuts off in the past, whereas since 2022 connects to NOW.', 'Kurang tepat: bentuk lived memutus aksi di masa lalu, padahal since 2022 nyambung ke kini.', 'ยังไม่ถูก: lived จบในอดีต แต่ since 2022 เชื่อมมาถึงปัจจุบัน') },
+          { txt: 'am living', ok: false, code: 'ERR_CONT_FOR_DURATION', msg: pickM('Not quite: duration from a past point needs Present Perfect, not plain Continuous.', 'Kurang tepat: durasi sejak titik lampau membutuhkan jembatan Present Perfect.', 'ยังไม่ถูก: ระยะเวลาตั้งแต่อดีตต้องใช้ Present Perfect') }
+        ]
+      },
+      polarity: {
+        prompt: pickM('Auxiliary Magnet Check — Negative form of She went to the library:', 'Uji Magnet Kata Bantu — Bentuk negatif dari She went to the library:', 'ทดสอบกริยาช่วย — รูปปฏิเสธของ She went to the library:'),
+        opts: [
+          { txt: "She didn't go to the library.", ok: true, msg: pickM('Exact! did not absorbs the past marker so went resets to base V1 go.', 'Tepat! Magnet did not menyerap penanda lampau sehingga went kembali ke V1 go.', 'ถูกต้อง! did not รับรูปอดีตไปแล้ว กริยาจึงกลับเป็นช่อง 1 go') },
+          { txt: "She didn't went to the library.", ok: false, code: 'ERR_DOUBLE_PAST_DID', msg: pickM('Double Past trap! After did / did not, never use V2 went — return to V1 go.', 'Jebakan Double Past! Setelah did / did not, kembalikan kata kerja ke V1 go.', 'กับดักอดีตซ้อน! หลัง did / did not ต้องใช้ช่อง 1 go') },
+          { txt: 'She not went to the library.', ok: false, code: 'ERR_MISSING_DO_SUPPORT', msg: pickM('Action verbs in Past Simple negatives require auxiliary did not.', 'Kalimat negatif kata kerja aksi di Past Simple wajib memakai kata bantu did not.', 'ประโยคปฏิเสธ Past Simple ต้องใช้กริยาช่วย did not') }
+        ]
+      },
+      voice: {
+        prompt: pickM('Passive Role-Swap Check — Passive form of The team built this bridge in 2020:', 'Uji Tukar Peran — Bentuk pasif dari The team built this bridge in 2020:', 'ทดสอบประโยคกรรมวาจก — เปลี่ยน The team built this bridge in 2020 เป็น Passive:'),
+        opts: [
+          { txt: 'This bridge was built by the team in 2020.', ok: true, msg: pickM('Spot on! Object moves to front + singular past was + V3 built.', 'Tepat! Objek maju ke depan + lampau tunggal was + V3 built.', 'ถูกต้อง! กรรมย้ายมาข้างหน้า + was + กริยาช่อง 3 built') },
+          { txt: 'This bridge built by the team in 2020.', ok: false, code: 'ERR_PASSIVE_MISSING_BE', msg: pickM('Missing auxiliary be! Passive Voice strictly requires be + V3.', 'Kurang kata bantu be! Rumus mutlak Passive Voice adalah be + V3.', 'ขาดกริยาช่วย be! โครงสร้าง Passive Voice ต้องมี be + V3 เสมอ') },
+          { txt: 'This bridge is build by the team in 2020.', ok: false, code: 'ERR_PASSIVE_BASE_VERB', msg: pickM('Two issues: 2020 requires past was, and the main verb must be V3 built.', 'Dua ketidaktepatan: tahun 2020 butuh lampau was dan kata kerja wajib V3 built.', 'มี 2 จุดที่ต้องแก้: ปี 2020 ต้องใช้ was และกริยาต้องเป็นช่อง 3 built') }
+        ]
+      },
+      prep: {
+        prompt: pickM('Space & Time Scale Check (IN -> ON -> AT) — The flight departs ___ 06:45 AM ___ Monday:', 'Uji Skala Preposisi (IN ➔ ON ➔ AT) — The flight departs ___ 06:45 AM ___ Monday:', 'ทดสอบคำบุพบท (IN -> ON -> AT) — The flight departs ___ 06:45 AM ___ Monday:'),
+        opts: [
+          { txt: 'at / on', ok: true, msg: pickM('Correct! Exact clock points take AT (at 06:45 AM), while specific days take ON (on Monday).', 'Tepat! Titik jam presisi memakai AT, sedangkan hari spesifik memakai ON.', 'ถูกต้อง! เวลาที่เจาะจงใช้ AT ส่วนวันในสัปดาห์ใช้ ON') },
+          { txt: 'on / in', ok: false, code: 'ERR_PREP_SCALE_SWAP', msg: pickM('Scale swapped! Clock times always use AT, and days always use ON.', 'Terbalik skala! Jam spesifik selalu AT, dan hari selalu ON.', 'สลับระดับกัน! เวลาใช้ AT และวันใช้ ON') },
+          { txt: 'in / at', ok: false, code: 'ERR_PREP_IN_FOR_CLOCK', msg: pickM('Not quite: in is too broad for 06:45 AM; use at for clock points and on for days.', 'Kurang tepat: in terlalu luas untuk jam 06:45 AM; gunakan at untuk jam dan on untuk hari.', 'ยังไม่ถูก: เวลา 06:45 AM ต้องใช้ at และวันจันทร์ใช้ on') }
+        ]
+      }
+    };
+  }
+
+  function buildEnConceptLabHtml(embedded) {
+    var st = _enLabState;
+    var tab = st.tab || 'tense';
+    var fzI = function (nm, sz) { return (typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline(nm, sz || 14) : ''; };
+    var tabs = [
+      { id: 'tense', icon: 'timer', label: 'Garis Waktu Tense' },
+      { id: 'polarity', icon: 'puzzle', label: 'Magnet (+/-/ ?)' },
+      { id: 'voice', icon: 'refresh', label: 'Aktif ⇄ Pasif & If' },
+      { id: 'prep', icon: 'compass', label: 'Ruang IN·ON·AT' }
+    ];
+
+    var tabsHtml = '<div class="gx-vlab-tabs" role="tablist">' + tabs.map(function (tb) {
+      var act = tb.id === tab;
+      return '<button type="button" role="tab" aria-selected="' + act + '" class="gx-vlab-tab' + (act ? ' is-active' : '') + '" onclick="FiezelGrammarUpgrade.setVisualLabState({tab:\'' + tb.id + '\',quizPicked:null})">' + fzI(tb.icon, 14) + ' ' + esc(tb.label) + '</button>';
+    }).join('') + '</div>';
+
+    var stageHtml = '';
+    if (tab === 'tense') {
+      var tenseGrid = getEnTenseGrid();
+      var cell = tenseGrid[st.timeIdx][st.aspectIdx];
+      var cx = cell.x;
+      var markerSvg = '';
+      if (cell.mode === 'point') {
+        markerSvg = '<circle cx="' + cx + '" cy="54" r="10" fill="#8C2233" /><circle cx="' + cx + '" cy="54" r="17" fill="none" stroke="#8C2233" stroke-width="2" stroke-dasharray="3 3" />';
+      } else if (cell.mode === 'habit') {
+        markerSvg = '[-56,-28,0,28,56]'.replace(/\[|\]/g, '').split(',').map(function (dx) {
+          return '<circle cx="' + (cx + Number(dx)) + '" cy="54" r="6" fill="#0284C7" />';
+        }).join('');
+      } else if (cell.mode === 'wave') {
+        markerSvg = '<rect x="' + (cx - 42) + '" y="36" width="84" height="36" rx="18" fill="rgba(16,185,129,0.16)" stroke="#059669" stroke-width="2" />'
+          + '<path d="M ' + (cx - 32) + ' 54 Q ' + (cx - 20) + ' 40 ' + (cx - 8) + ' 54 T ' + (cx + 16) + ' 54 T ' + (cx + 34) + ' 54" fill="none" stroke="#059669" stroke-width="3" stroke-linecap="round" />';
+      } else {
+        var startX = Math.max(28, cx - 88);
+        markerSvg = '<path d="M ' + startX + ' 54 C ' + (startX + 25) + ' 20, ' + (cx - 25) + ' 20, ' + cx + ' 50" fill="none" stroke="#D97706" stroke-width="3.5" />'
+          + '<circle cx="' + startX + '" cy="54" r="6" fill="#F59E0B" />'
+          + '<polygon points="' + cx + ',54 ' + (cx - 10) + ',44 ' + (cx - 3) + ',56" fill="#D97706" />';
+      }
+
+      stageHtml = '<div class="gx-vlab-controls-grid">'
+        + '<div class="gx-vlab-pill-group"><span class="gx-vlab-kicker">1. Waktu:</span>'
+        + ['Past (Lampau)', 'Present (Kini)', 'Future (Depan)'].map(function (lbl, idx) {
+            return '<button type="button" class="gx-vlab-chip' + (st.timeIdx === idx ? ' is-on' : '') + '" onclick="FiezelGrammarUpgrade.setVisualLabState({timeIdx:' + idx + '})">' + lbl + '</button>';
+          }).join('')
+        + '</div>'
+        + '<div class="gx-vlab-pill-group"><span class="gx-vlab-kicker">2. Aspek:</span>'
+        + ['Simple (Titik/Rutin)', 'Continuous (Sedang)', 'Perfect (Jembatan)'].map(function (lbl, idx) {
+            return '<button type="button" class="gx-vlab-chip' + (st.aspectIdx === idx ? ' is-on' : '') + '" onclick="FiezelGrammarUpgrade.setVisualLabState({aspectIdx:' + idx + '})">' + lbl + '</button>';
+          }).join('')
+        + '</div></div>'
+        + '<div class="gx-vlab-svg-box">'
+        + '<svg viewBox="0 0 360 104" class="gx-vlab-svg" role="img" aria-label="Garis waktu interaktif bahasa Inggris">'
+        + '<line x1="24" y1="54" x2="336" y2="54" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round" />'
+        + '<line x1="78" y1="44" x2="78" y2="64" stroke="#94A3B8" stroke-width="2" />'
+        + '<line x1="180" y1="36" x2="180" y2="72" stroke="#0F172A" stroke-width="2.5" />'
+        + '<line x1="282" y1="44" x2="282" y2="64" stroke="#94A3B8" stroke-width="2" />'
+        + '<text x="78" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#64748B">PAST</text>'
+        + '<text x="180" y="88" text-anchor="middle" font-size="11" font-weight="800" fill="#0F172A">NOW</text>'
+        + '<text x="282" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#64748B">FUTURE</text>'
+        + markerSvg
+        + '<text x="180" y="18" text-anchor="middle" font-size="12" font-weight="800" fill="#8C2233">' + esc(cell.name) + ' · ' + esc(cell.formula) + '</text>'
+        + '</svg></div>'
+        + '<div class="gx-vlab-readout">'
+        + '<div><div class="gx-vlab-ex">' + esc(cell.ex) + '</div><div class="gx-vlab-id">' + esc(cell.id) + '</div></div>'
+        + '<button type="button" class="gx-vlab-audio-btn" onclick="FiezelGrammarUpgrade.speakLabSample(\'' + esc(cell.ex) + '\')">' + fzI('speaker', 14) + ' Listen</button>'
+        + '</div>';
+    } else if (tab === 'polarity') {
+      var pol = st.polarity || 'aff';
+      var polMap = {
+        aff: { badge: '(+) Kalimat Positif', sent: 'She walked to campus.', note: 'Akhiran lampau -ed menempel langsung pada kata kerja utama (walk + ed).', blocks: [['She', '#E2E8F0', '#0F172A'], ['walked (V2)', '#FCE7F3', '#9D174D'], ['to campus', '#F1F5F9', '#334155']] },
+        neg: { badge: '(-) Magnet Negatif DIDN\'T', sent: "She didn't walk to campus.", note: 'Magnet DID menarik penanda lampau (-ed), sehingga kata kerja WAJIB kembali murni ke V1 (walk)!', blocks: [['She', '#E2E8F0', '#0F172A'], ["didn't (PAST)", '#FEF3C7', '#92400E'], ['walk (V1 Murni)', '#DCFCE7', '#166534'], ['to campus', '#F1F5F9', '#334155']] },
+        q: { badge: '(?) Inversi Tanya DID', sent: 'Did she walk to campus?', note: 'Kata bantu DID melompat ke depan Subjek, dan kata kerja utama tetap V1 murni (walk)!', blocks: [['Did (PAST)', '#FEF3C7', '#92400E'], ['she', '#E2E8F0', '#0F172A'], ['walk (V1 Murni)', '#DCFCE7', '#166534'], ['to campus?', '#F1F5F9', '#334155']] }
+      };
+      var pm = polMap[pol];
+      stageHtml = '<div class="gx-vlab-pill-group">'
+        + [['aff', '+ Positif (+)'], ['neg', '− Negatif (-)'], ['q', '? Tanya (?)']].map(function (p) {
+            return '<button type="button" class="gx-vlab-chip' + (pol === p[0] ? ' is-on' : '') + '" onclick="FiezelGrammarUpgrade.setVisualLabState({polarity:\'' + p[0] + '\'})">' + p[1] + '</button>';
+          }).join('')
+        + '</div>'
+        + '<div class="gx-vlab-blocks-stage">'
+        + '<div class="gx-vlab-stage-badge">' + esc(pm.badge) + '</div>'
+        + '<div class="gx-vlab-token-row">'
+        + pm.blocks.map(function (b) {
+            return '<span class="gx-vlab-token" style="background:' + b[1] + ';color:' + b[2] + ';">' + esc(b[0]) + '</span>';
+          }).join('<span class="gx-vlab-arrow">➔</span>')
+        + '</div>'
+        + '</div>'
+        + '<div class="gx-vlab-readout">'
+        + '<div><div class="gx-vlab-ex">' + esc(pm.sent) + '</div><div class="gx-vlab-id">' + esc(pm.note) + '</div></div>'
+        + '<button type="button" class="gx-vlab-audio-btn" onclick="FiezelGrammarUpgrade.speakLabSample(\'' + esc(pm.sent) + '\')">' + fzI('speaker', 14) + ' Listen</button>'
+        + '</div>';
+    } else if (tab === 'voice') {
+      var isAct = st.voiceActive !== false;
+      var conds = [
+        { t: 'Type 0 · 100% Fakta Ilmiah', f: 'If + Present, Present', ex: 'If you heat ice, it melts.' },
+        { t: 'Type 1 · 75% Rencana Mungkin', f: 'If + Present, will + V1', ex: 'If it rains, I will stay home.' },
+        { t: 'Type 2 · 10% Khayalan Kini', f: 'If + Past (were), would + V1', ex: 'If I were rich, I would travel the world.' },
+        { t: 'Type 3 · 0% Penyesalan Lampau', f: 'If + had V3, would have V3', ex: 'If I had studied, I would have passed.' }
+      ];
+      var cObj = conds[st.condType || 0];
+      stageHtml = '<div class="gx-vlab-pill-group">'
+        + '<button type="button" class="gx-vlab-chip' + (isAct ? ' is-on' : '') + '" onclick="FiezelGrammarUpgrade.setVisualLabState({voiceActive:true})">' + fzI('bolt', 13) + ' Active Voice</button>'
+        + '<button type="button" class="gx-vlab-chip' + (!isAct ? ' is-on' : '') + '" onclick="FiezelGrammarUpgrade.setVisualLabState({voiceActive:false})">' + fzI('shield', 13) + ' Passive Voice (be + V3)</button>'
+        + '</div>'
+        + '<div class="gx-vlab-svg-box">'
+        + '<svg viewBox="0 0 360 88" class="gx-vlab-svg" role="img" aria-label="Diagram pertukaran Subjek dan Objek">'
+        + '<rect x="16" y="20" width="108" height="44" rx="10" fill="' + (isAct ? '#DBEAFE' : '#DCFCE7') + '" stroke="' + (isAct ? '#2563EB' : '#16A34A') + '" stroke-width="2" />'
+        + '<text x="70" y="39" text-anchor="middle" font-size="11" font-weight="800" fill="#0F172A">' + (isAct ? 'The chef (Pelaku)' : 'The meal (Sasaran)') + '</text>'
+        + '<text x="70" y="55" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475569">POSISI SUBJEK</text>'
+        + '<rect x="134" y="24" width="92" height="36" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" />'
+        + '<text x="180" y="46" text-anchor="middle" font-size="11" font-weight="800" fill="#92400E">' + (isAct ? 'cooked (V2)' : 'was cooked (be+V3)') + '</text>'
+        + '<rect x="236" y="20" width="108" height="44" rx="10" fill="' + (isAct ? '#DCFCE7' : '#F1F5F9') + '" stroke="' + (isAct ? '#16A34A' : '#94A3B8') + '" stroke-width="2" />'
+        + '<text x="290" y="39" text-anchor="middle" font-size="11" font-weight="800" fill="#0F172A">' + (isAct ? 'the meal (Objek)' : 'by the chef') + '</text>'
+        + '<text x="290" y="55" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475569">' + (isAct ? 'POSISI OBJEK' : 'AGEN OPSIONAL') + '</text>'
+        + '</svg></div>'
+        + '<div class="gx-vlab-pill-group" style="margin-top:6px;"><span class="gx-vlab-kicker">Meteran Pengandaian (If):</span>'
+        + [0, 1, 2, 3].map(function (ci) {
+            return '<button type="button" class="gx-vlab-chip' + ((st.condType || 0) === ci ? ' is-on' : '') + '" onclick="FiezelGrammarUpgrade.setVisualLabState({condType:' + ci + '})">Type ' + ci + '</button>';
+          }).join('')
+        + '</div>'
+        + '<div class="gx-vlab-readout">'
+        + '<div><div class="gx-vlab-ex">' + esc(cObj.ex) + '</div><div class="gx-vlab-id">' + esc(cObj.t + ' · Rumus: ' + cObj.f) + '</div></div>'
+        + '<button type="button" class="gx-vlab-audio-btn" onclick="FiezelGrammarUpgrade.speakLabSample(\'' + esc(cObj.ex) + '\')">' + fzI('speaker', 14) + ' Listen</button>'
+        + '</div>';
+    } else {
+      var pk = st.prepKey || 'on';
+      var prepCoords = {
+        in: { x: 180, y: 60, sent: 'The ball is IN the box. · Born IN July / IN Jakarta.', rule: pickM('IN = Enclosed 3D space or broad time (Months, Years, Cities).', 'IN = Ruang tertutup 3D atau rentang luas (Bulan, Tahun, Kota).', 'IN = พื้นที่ปิดล้อมหรือช่วงเวลากว้าง (เดือน ปี เมือง)') },
+        on: { x: 180, y: 28, sent: 'The ball is ON the box. · Meeting ON Monday / ON Sudirman Street.', rule: pickM('ON = Touching a 2D surface or specific day/street.', 'ON = Menempel di permukaan 2D atau hari/jalan spesifik.', 'ON = สัมผัสพื้นผิวหรือวันและชื่อถนน') },
+        at: { x: 234, y: 58, sent: 'Wait AT the entrance. · Starts AT 07:30 AM.', rule: pickM('AT = Exact 0D coordinate point or clock time.', 'AT = Titik koordinat spesifik atau jam presisi.', 'AT = จุดพิกัดเฉพาะหรือเวลาตามนาฬิกา') },
+        above: { x: 180, y: 12, sent: 'The lamp hangs ABOVE the table.', rule: pickM('ABOVE = Higher level without touching the surface.', 'ABOVE = Melayang lebih tinggi tanpa menyentuh permukaan.', 'ABOVE = อยู่เหนือขึ้นไปโดยไม่สัมผัสพื้นผิว') },
+        under: { x: 180, y: 92, sent: 'The cat hides UNDER the box.', rule: pickM('UNDER = Directly beneath an object.', 'UNDER = Tepat berada di bawah benda.', 'UNDER = อยู่ข้างใต้วัตถุโดยตรง') }
+      };
+      var pc = prepCoords[pk] || prepCoords.on;
+      stageHtml = '<div class="gx-vlab-pill-group">'
+        + ['in', 'on', 'at', 'above', 'under'].map(function (k) {
+            return '<button type="button" class="gx-vlab-chip' + (pk === k ? ' is-on' : '') + '" onclick="FiezelGrammarUpgrade.setVisualLabState({prepKey:\'' + k + '\'})">' + k.toUpperCase() + '</button>';
+          }).join('')
+        + '</div>'
+        + '<div class="gx-vlab-svg-box">'
+        + '<svg viewBox="0 0 360 110" class="gx-vlab-svg" role="img" aria-label="Visualisasi ruang 2.5D preposisi bahasa Inggris">'
+        + '<polygon points="135,38 225,38 240,50 150,50" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" />'
+        + '<rect x="135" y="38" width="90" height="42" rx="4" fill="rgba(254,243,199,0.72)" stroke="#B45309" stroke-width="2" />'
+        + '<circle cx="' + pc.x + '" cy="' + pc.y + '" r="11" fill="#E11D48" stroke="#FFFFFF" stroke-width="2" />'
+        + '<text x="28" y="34" font-size="10.5" font-weight="800" fill="#0369A1">IN (Luas: Bulan/Kota)</text>'
+        + '<text x="28" y="56" font-size="10.5" font-weight="800" fill="#059669">ON (Permukaan/Hari)</text>'
+        + '<text x="28" y="78" font-size="10.5" font-weight="800" fill="#8C2233">AT (Titik Jam/Lokasi)</text>'
+        + '</svg></div>'
+        + '<div class="gx-vlab-readout">'
+        + '<div><div class="gx-vlab-ex">' + esc(pc.sent) + '</div><div class="gx-vlab-id">' + esc(pc.rule) + '</div></div>'
+        + '<button type="button" class="gx-vlab-audio-btn" onclick="FiezelGrammarUpgrade.speakLabSample(\'' + esc(pc.sent.split('·')[0]) + '\')">' + fzI('speaker', 14) + ' Listen</button>'
+        + '</div>';
+    }
+
+    var quizBank = getEnLabQuizzes();
+    var qz = quizBank[tab] || quizBank.tense;
+    var pickedIdx = typeof st.quizPicked === 'number' ? st.quizPicked : -1;
+    var pickedOpt = pickedIdx >= 0 ? qz.opts[pickedIdx] : null;
+    var quizHtml = '<div class="gx-vlab-quiz">'
+      + '<div class="gx-vlab-quiz-q">' + fzI('target', 15) + ' ' + esc(qz.prompt) + '</div>'
+      + '<div class="gx-vlab-quiz-opts">'
+      + qz.opts.map(function (o, oi) {
+          var cls = 'gx-vlab-quiz-btn';
+          if (pickedIdx === oi) cls += o.ok ? ' is-correct' : ' is-wrong';
+          return '<button type="button" class="' + cls + '" onclick="FiezelGrammarUpgrade.answerVisualLabQuiz(' + oi + ')">' + esc(o.txt) + '</button>';
+        }).join('')
+      + '</div>'
+      + (pickedOpt
+          ? '<div class="gx-vlab-quiz-fb ' + (pickedOpt.ok ? 'is-ok' : 'is-err') + '">' + (pickedOpt.ok ? '✓ ' : '✗ ') + esc(pickedOpt.msg) + '</div>'
+          : '')
+      + '</div>';
+
+    return '<div class="gx-vlab-card' + (embedded ? ' is-embedded' : '') + '" data-testid="en-grammar-visual-lab">'
+      + '<div class="gx-vlab-header">'
+      + '<div><span class="gx-vlab-eyebrow">INTERACTIVE GRAMMAR STUDIO · BRAINCORE</span><h4>' + esc(pickM('Interactive Pattern & Timeline Simulator', 'Simulasi Visual Konsep & Pola Kalimat', 'จำลองภาพโครงสร้างประโยคและเส้นเวลา')) + '</h4></div>'
+      + '</div>'
+      + tabsHtml
+      + stageHtml
+      + quizHtml
+      + '</div>';
+  }
+
+  FiezelGrammarUpgrade.renderInteractiveConceptLab = function (skill, item) {
+    if (isGrammarExamLocked()) return '';
+    if (typeof self.activeTargetLang === 'function' && self.activeTargetLang() !== 'en') return '';
+    var nextSkill = String(skill || 'en_grammar_visual');
+    if (_enLabState.skillCtx !== nextSkill) {
+      _enLabState.skillCtx = nextSkill;
+      _enLabState.tab = detectSkillVisualTab(skill, item);
+      _enLabState.quizPicked = null;
+    }
+    return '<div id="fzEnConceptLabMount" class="gx-vlab-mount">' + buildEnConceptLabHtml(true) + '</div>';
+  };
+
+  FiezelGrammarUpgrade.setVisualLabState = function (patch) {
+    if (patch && typeof patch === 'object') {
+      Object.keys(patch).forEach(function (k) { _enLabState[k] = patch[k]; });
+    }
+    if (typeof document !== 'undefined') {
+      var inlineMount = document.getElementById('fzEnConceptLabMount');
+      if (inlineMount) inlineMount.innerHTML = buildEnConceptLabHtml(true);
+      var modalMount = document.getElementById('fzEnConceptLabModalMount');
+      if (modalMount) modalMount.innerHTML = buildEnConceptLabHtml(false);
+    }
+  };
+
+  FiezelGrammarUpgrade.answerVisualLabQuiz = function (optIdx) {
+    var tab = _enLabState.tab || 'tense';
+    var quizBank = getEnLabQuizzes();
+    var qz = quizBank[tab] || quizBank.tense;
+    var opt = qz.opts[optIdx];
+    if (!opt) return;
+    _enLabState.quizPicked = optIdx;
+    recordEnLabMastery(Boolean(opt.ok), 'en_visual_' + tab, opt.code);
+    FiezelGrammarUpgrade.setVisualLabState({});
+  };
+
+  FiezelGrammarUpgrade.speakLabSample = speakEnVisualSample;
+
+  FiezelGrammarUpgrade.openGrammarVisualStudioModal = function (initialTab, skillContext) {
+    if (isGrammarExamLocked()) return;
+    if (initialTab) _enLabState.tab = initialTab;
+    if (skillContext) _enLabState.skillCtx = skillContext;
+    _enLabState.quizPicked = null;
+    var html = '<div class="skill-help-panel gx-vlab-modal-shell">'
+      + '<button type="button" class="modal-close-corner" onclick="closeModal()" aria-label="Close"><i data-lucide="x"></i></button>'
+      + '<div id="fzEnConceptLabModalMount">' + buildEnConceptLabHtml(false) + '</div>'
+      + '</div>';
+    if (typeof self.openModal === 'function') self.openModal(html);
   };
 
   if (typeof module !== 'undefined' && module.exports) {

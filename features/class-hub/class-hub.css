@@ -965,8 +965,6 @@ body.reduce-motion .ch-student,body.reduce-motion .ch-body,body.reduce-motion .c
   overflow-y: hidden;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  mask-image: linear-gradient(to right, transparent 0, #000 0, #000 calc(100% - 24px), transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 0, #000 calc(100% - 24px), transparent 100%);
 }
 .ch-chip-strip::-webkit-scrollbar { display: none; }
 
@@ -1195,6 +1193,7 @@ body.reduce-motion .ch-student,body.reduce-motion .ch-body,body.reduce-motion .c
 .ch-mandiri{display:flex;flex-direction:column;gap:10px;margin-top:10px;padding-top:14px;border-top:1px dashed var(--ch-line)}
 .ch-mandiri .ch-h2{margin:0}
 @media (max-width:380px){.ch-trow{gap:10px;padding:11px 10px}.ch-trow-lead{width:40px;height:40px}.ch .ch-segbar-btn{font-size:.8rem}}
+@media (max-width:640px){.ch-teacher .ch-tabs{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:6px !important;padding:6px !important;border-radius:18px !important;overflow:visible !important}.ch-teacher .ch-tabs .ch-tab{width:100% !important;min-width:0 !important;white-space:normal !important;word-break:break-word !important;line-height:1.25 !important;font-size:11.5px !important;padding:8px 6px !important;text-align:center !important}}
 
 /* Soal menyimak di runner tugas: tombol Dengarkan, naskah sesudah menjawab (temuan role play murid). */
 .ch-listen{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}

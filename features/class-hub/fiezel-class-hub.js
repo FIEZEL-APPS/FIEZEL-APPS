@@ -443,7 +443,7 @@
     var actionBtn = isDone
       ? '<span class="ch-btn-tuntas">✓ ' + t('kelas.tuntas', 'Tuntas') + '</span>'
       : (bicara
-        ? '<button type="button" class="ch-btn-mulai" data-ch="open" data-id="' + esc(a.id) + '" data-testid="class-open-' + esc(a.id) + '">Mulai 🎙️</button>'
+        ? '<button type="button" class="ch-btn-mulai" data-ch="open" data-id="' + esc(a.id) + '" data-testid="class-open-' + esc(a.id) + '">Mulai ' + icon('mic') + '</button>'
         : '<button type="button" class="ch-btn-kerjakan" data-ch="open" data-id="' + esc(a.id) + '" data-testid="class-open-' + esc(a.id) + '">' + esc(jalan ? t('umum.lanjutkan', 'Lanjutkan') : t('kelas.kerjakan', 'Kerjakan')) + ' ▶</button>'
       ) + (lewat ? tombolIkon('arsip-terlewat', a.id, 'archive', t('kelas.siklus.arsipkan', 'Arsipkan'), 'class-archive-' + esc(a.id)) : '');
 
@@ -507,7 +507,7 @@
     var total = (nK || 0) + (nS || 0) + (nT || 0);
     var items = [
       ['semua', 'Semua (' + total + ')', ''],
-      ['kerjakan', '⏳ Perlu Dikerjakan (<span class="ch-segbar-n">' + (nK || 0) + '</span>)', ''],
+      ['kerjakan', icon('clock') + ' Perlu Dikerjakan (<span class="ch-segbar-n">' + (nK || 0) + '</span>)', ''],
       ['terlewat', 'Terlewat (<span class="ch-segbar-n">' + (nT || 0) + '</span>)', nT ? '' : 'style="display:none !important;"'],
       ['selesai', '✓ ' + t('umum.selesai', 'Selesai') + ' (<span class="ch-segbar-n">' + (nS || 0) + '</span>)', '']
     ];
@@ -1737,7 +1737,9 @@
       var checkD = byDay[todayD] ? todayD : todayD - 1;
       while (byDay[checkD]) { streak++; checkD--; }
     }
-    var streakEmoji = streak >= 7 ? '🔥' : streak >= 3 ? '⚡' : streak >= 1 ? '✨' : '💤';
+    var streakEmoji = (typeof FiezelIcons !== 'undefined' && FiezelIcons.inline)
+      ? FiezelIcons.inline(streak >= 7 ? 'flame' : streak >= 3 ? 'bolt' : streak >= 1 ? 'star' : 'timer', 24)
+      : icon(streak >= 7 ? 'flame' : streak >= 3 ? 'zap' : streak >= 1 ? 'sparkles' : 'clock');
     var streakLabel = streak === 0
       ? t('kelas.streak-nol', 'Belum belajar hari ini')
       : t('kelas.streak-n', '{n} hari berturut-turut', { n: streak });

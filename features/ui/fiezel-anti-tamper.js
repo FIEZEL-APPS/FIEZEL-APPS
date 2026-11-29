@@ -83,7 +83,7 @@
         doc.body.innerHTML = [
           '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#FDFAF3;color:#0F172A;font-family:sans-serif;padding:24px;text-align:center;">',
           '  <div style="max-width:440px;background:#fff;border:2px solid #0F172A;border-radius:24px;padding:32px;box-shadow:0 8px 0 #0F172A;">',
-          '    <div style="font-size:48px;margin-bottom:16px;">🛡️</div>',
+          '    <div style="width:56px;height:56px;margin:0 auto 16px;border-radius:18px;background:#EFF6FF;color:#2563EB;display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6 19.2 6.4v5.2c0 4.4-3 7.6-7.2 9-4.2-1.4-7.2-4.6-7.2-9V6.4Z"/><path d="m9.2 12 2 2 3.8-3.8"/></svg></div>',
           '    <h2 style="font-size:20px;font-weight:800;margin:0 0 12px 0;">Unauthorized Domain Access</h2>',
           '    <p style="font-size:14px;color:#475569;line-height:1.6;margin:0 0 20px 0;">FIEZEL is protected intellectual property and only accessible via official <b>fiezel.my.id</b> or Google Play Store.</p>',
           '    <a href="https://fiezel.my.id/app/" style="display:inline-block;background:#2563EB;color:#fff;font-weight:700;padding:12px 24px;border-radius:12px;text-decoration:none;">Visit Official App</a>',

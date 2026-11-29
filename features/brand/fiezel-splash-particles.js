@@ -60,8 +60,8 @@
   ];
   var LOGO_CX = 259, LOGO_CY = 256; // titik berat visual logo (ruang 512)
 
-  /* Palet terkunci (CONTRACT: tanpa warna baru). indeks 0..2. */
-  var COLORS = ['#F0C241', '#FFD94F', '#FFF4DA'];
+  /* Palet terkunci selaras OG FIEZEL icon (emas 24K & gading berlapis). indeks 0..2. */
+  var COLORS = ['#DDB55F', '#F7E3AE', '#FFFBF3'];
 
   /* ---------- RNG deterministik (mulberry32) ---------- */
   var _rngState = 0;
@@ -288,14 +288,17 @@
       cv.width = Math.round(cssW * dpr);
       cv.height = Math.round(cssH * dpr);
 
-      // Tata letak: logo 512 dipusatkan, tinggi ~62% sisi terpendek —
-      // proporsi sama dengan .fz-logo-slot pada splash terintegrasi.
-      var box = Math.min(cssW, cssH) * 0.62;
+      // Tata letak responsif 3-tingkat (Mobile / Tablet / Desktop) dipusatkan pada (50%, 44%) —
+      // identik piksel-persis dengan CSS #fiezelBootSplash .fiezel-logo dan layout() fiezel-splash.js.
+      var minSide = Math.min(cssW, cssH);
+      var box = cssW >= 1024
+        ? Math.min(minSide * 0.58, 520)
+        : (cssW >= 768 ? Math.min(minSide * 0.56, 456) : Math.min(minSide * 0.54, 248));
       scale = box / 512;
       // ViewBox center is x=256, but the visible mark center is LOGO_CX=259.
       // Match the SVG optical correction so particles and sharp logo share one center.
       offX = (cssW - 512 * scale) / 2 - (LOGO_CX - 256) * scale;
-      offY = (cssH - 512 * scale) / 2;
+      offY = cssH * 0.44 - (512 * scale) / 2;
 
       if (typeof opts.seed === 'number') seed = opts.seed >>> 0;
       this._clearedDone = false;

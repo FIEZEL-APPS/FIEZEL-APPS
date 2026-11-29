@@ -33,7 +33,7 @@
   <meta name="theme-color" content="#1B1418">
   <!-- Mode gelap dihapus: color-scheme dipaku light agar kontrol form/scrollbar selalu terang. -->
   <meta name="color-scheme" content="light">
-  <meta name="fz-build" content="m025-818">
+  <meta name="fz-build" content="m025-819">
   <meta name="description" content="FIEZEL adalah aplikasi belajar bahasa adaptif: kursus Bahasa Inggris (CEFR A1–C2) dan Bahasa Jepang (JLPT N5–N4), dengan vocabulary, grammar, reading, dan AI Tutor. Gratis dan bisa dipakai offline.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -190,10 +190,11 @@ html.fz-booting #globalSky {
 }
 #fiezelBootSplash{position:fixed !important;inset:0 !important;top:0 !important;bottom:0 !important;left:0 !important;right:0 !important;width:100% !important;height:100% !important;height:100dvh !important;padding:0 !important;margin:0 !important;box-sizing:border-box !important;background:#1B1418 !important;background-color:#1B1418 !important;--fz-bg:#1B1418 !important}
 #fiezelBootSplash:not(.is-leaving){animation:none}
-#fiezelBootSplash .fiezel-splash-brand{position:relative;width:100%;height:100%;background:linear-gradient(180deg,#1B1418 0%,#1B1418 72px,rgba(27,20,24,0) 168px),radial-gradient(circle at 50% 48%,#251D22 0%,#1B1418 55%,#120C0F 100%);background-color:#1B1418}
+#fiezelBootSplash *,#fiezelBootSplash *::before,#fiezelBootSplash *::after{box-sizing:border-box}
+#fiezelBootSplash .fiezel-splash-brand{position:relative;width:100%;height:100%;padding:0 !important;margin:0 !important;box-sizing:border-box !important;background:linear-gradient(180deg,#1B1418 0%,#1B1418 72px,rgba(27,20,24,0) 168px),radial-gradient(circle at 50% 48%,#251D22 0%,#1B1418 55%,#120C0F 100%);background-color:#1B1418}
 #fiezelBootSplash .fz-splash-canvas{-webkit-mask-image:linear-gradient(180deg,transparent 0px,transparent 28px,rgba(0,0,0,.35) 84px,#000 156px);mask-image:linear-gradient(180deg,transparent 0px,transparent 28px,rgba(0,0,0,.35) 84px,#000 156px)}
 #fiezelBootSplash .fz-auth-topo{-webkit-mask-image:none !important;mask-image:none !important}
-#fiezelBootSplash .fiezel-logo{position:absolute;left:calc(50% - 31vmin);top:calc(50% - 31vmin);width:62vmin;height:62vmin}
+#fiezelBootSplash .fiezel-logo{position:absolute;left:calc(50% - var(--fz-splash-box,min(54vmin,248px)) / 2);top:calc(44% - var(--fz-splash-box,min(54vmin,248px)) / 2);width:var(--fz-splash-box,min(54vmin,248px));height:var(--fz-splash-box,min(54vmin,248px))}
 /* Ketukan koreografi v4. Nilai ini WAJIB sama dengan tabel di
    features/brand/fiezel-choreography.js; tests/splash-choreography-test.js gagal kalau
    keduanya menyimpang. Ada di sini karena jalur kurangi-gerak splash frame-pertama
@@ -211,9 +212,10 @@ html.fz-booting #globalSky {
 .fiezel-splash-word{font-family:var(--fz-heading);font-weight:700;font-size:2.6rem;letter-spacing:.01em;color:var(--fz-accent);margin:0;display:flex;align-items:center;gap:8px}
 .fiezel-splash-tag{font-family:var(--fz-body);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--fz-ink-muted);margin:0}
 .fiezel-splash-dark{background:#1B1418;padding-top:0}
+.fiezel-splash-dark:not(.is-leaving){animation:none}
 .fiezel-splash-brand{background:radial-gradient(circle at 30% 18%,#2A2126 0%,#1B1418 55%,#120C0F 100%);position:relative;overflow:hidden;display:grid;grid-template-rows:1fr auto auto;justify-items:center;align-items:center;gap:0;padding:24px 24px 17vh}
 .fz-splash-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.fiezel-logo{width:62vmin;height:auto;display:block;overflow:visible;transform:translateX(-0.5859375%)}
+.fiezel-logo{width:min(54vmin,248px);height:auto;display:block;overflow:visible;transform:translateX(-0.5859375%)}
 .fz-fgroup,.fz-barsgroup{opacity:0;will-change:opacity}
 .fiezel-logo .fz-f,.fiezel-logo .fz-bar{transform-box:fill-box}
 .fiezel-splash-brand .fiezel-splash-word{position:absolute;display:block;left:0;right:0;margin:0 auto;bottom:max(calc(6.5vh + env(safe-area-inset-bottom,0px)),32px);width:min(84vw,292px);text-align:center;opacity:0;transform:translateY(14px);will-change:transform,opacity;pointer-events:none}
@@ -244,6 +246,8 @@ html.fz-booting #globalSky {
 .fiezel-splash.fiezel-splash-dark.is-leaving{animation:fz-splash-fade-out .32s cubic-bezier(.2,.8,.2,1) both;pointer-events:none}
 #fiezelBootSplash.is-leaving{animation:fz-splash-fade-out .32s cubic-bezier(.2,.8,.2,1) both;pointer-events:none}
 @keyframes fz-splash-fade-out{from{opacity:1}to{opacity:0}}
+@media (min-width:768px){.fiezel-splash{--fz-splash-box:min(56vmin,456px)}.fiezel-logo{width:min(56vmin,456px)}.fiezel-splash-brand .fiezel-splash-word{width:min(86vw,440px)}.fiezel-splash-brand .fiezel-wordmark{width:232px}.fiezel-splash-brand .fiezel-splash-kelasku{margin-top:16px}.fiezel-splash-brand .kelasku-brand{gap:8px}.fiezel-splash-brand .kelasku-wordmark{font-size:23px}.fiezel-splash-brand .kelasku-tag{font-size:15.5px}}
+@media (min-width:1024px){.fiezel-splash{--fz-splash-box:min(58vmin,520px)}.fiezel-logo{width:min(58vmin,520px)}.fiezel-splash-brand .fiezel-splash-word{width:min(86vw,520px);bottom:max(calc(7vh + env(safe-area-inset-bottom,0px)),40px)}.fiezel-splash-brand .fiezel-wordmark{width:276px}.fiezel-splash-brand .fiezel-splash-kelasku{margin-top:18px}.fiezel-splash-brand .kelasku-brand{gap:9px}.fiezel-splash-brand .kelasku-wordmark{font-size:26px}.fiezel-splash-brand .kelasku-tag{font-size:17.5px}}
   </style>
   <!-- ============================================================================
        m025-199 (laporan OWNER: "saat boot memasukin splash sangat lama sekali").
@@ -512,29 +516,31 @@ html.fz-booting #globalSky {
       scroll-padding-bottom: 0 !important;
     }
 
-    /* Single-task & practice sessions gracefully fill available viewport height (Zero Void) */
-    .skills-page,
-    .quiz-shell,
-    .writing-page,
-    .exam-shell,
-    .exam-page,
-    .paw-arena-shell,
-    .speaking-session {
-      display: flex !important;
-      flex-direction: column !important;
-      justify-content: space-between !important;
-      flex: 1 0 auto !important;
-      min-height: calc(100dvh - var(--fz-topbar-h, 65px) - var(--bottomnav-h, 62px) - env(safe-area-inset-bottom, 12px) - 24px) !important;
-      box-sizing: border-box !important;
+    /* Single-task & practice sessions on Mobile (<768px): fill screen cleanly above dock; Tablet/Desktop use natural snug card proportions */
+    @media (max-width: 767px) {
+      .skills-page,
+      .quiz-shell,
+      .writing-page,
+      .exam-shell,
+      .exam-page,
+      .paw-arena-shell,
+      .speaking-session {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        flex: 1 0 auto !important;
+        min-height: calc(100dvh - var(--fz-topbar-h, 65px) - var(--bottomnav-h, 62px) - env(safe-area-inset-bottom, 12px) - 24px) !important;
+        box-sizing: border-box !important;
+      }
+
+      body.fz-lesson-mode .quiz-shell,
+      body.fz-stage-quiz .quiz-shell,
+      body.fz-lesson-mode .skills-page {
+        min-height: calc(100dvh - var(--fz-topbar-h, 65px) - env(safe-area-inset-bottom, 12px) - 20px) !important;
+      }
     }
 
-    body.fz-lesson-mode .quiz-shell,
-    body.fz-stage-quiz .quiz-shell,
-    body.fz-lesson-mode .skills-page {
-      min-height: calc(100dvh - var(--fz-topbar-h, 65px) - env(safe-area-inset-bottom, 12px) - 20px) !important;
-    }
-
-    .home-today .today-home-cockpit, .today-home-cockpit, .ch-student,
+    .ch-student,
     .classroom-shell, .learner-flow-shell, .paw-arena-shell, .tutor-center-shell,
     .teacher-shell-root, .progress-container, #socialHomeSlot, .fz2-social,
     .learning-launcher, .fz-card-drawer, .library-reader, .fsl-feedback, .grid,
@@ -898,7 +904,7 @@ html.fz-booting #globalSky {
        features/brand/fiezel-splash.js mengadopsi elemen ini lewat [data-fiezel-boot-splash]
        alih-alih membuat lapisan kedua, jadi animasi yang sudah berjalan diteruskan, bukan
        diulang dari awal setelah boot selesai. -->
-  <div id="fiezelBootSplash" class="fiezel-splash fiezel-splash-dark" data-fiezel-boot-splash role="dialog" aria-label="Selamat datang di FIEZEL"><div class="fiezel-splash-body fiezel-splash-brand"><svg class="fz-auth-topo" viewBox="-20 -25 430 370" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path d="M121 120C122 123 118 128 115 131C112 133 106 134 102 134C98 135 94 136 90 135C85 135 76 135 74 132C72 130 77 124 77 120C78 116 77 113 79 110C81 107 84 103 88 102C92 101 100 101 103 103C107 104 107 109 110 112C113 115 121 117 121 120Z"/><path d="M146 120C147 126 140 137 134 141C127 146 116 144 107 147C98 149 90 155 82 155C73 154 59 149 55 143C52 137 57 127 58 120C59 113 59 107 63 101C66 95 72 83 80 81C88 79 101 86 109 89C117 93 120 98 127 103C133 108 145 114 146 120Z"/><path d="M171 120C172 131 164 146 154 153C144 159 126 154 112 159C98 163 83 180 71 179C59 178 45 162 39 152C33 142 35 130 35 120C36 110 38 101 44 91C50 80 59 60 70 58C82 56 100 73 113 78C126 84 139 83 149 90C159 97 171 109 171 120Z"/><path d="M197 120C197 135 188 156 175 165C161 173 137 166 118 173C99 180 75 210 60 208C44 205 33 175 25 161C16 146 10 134 9 120C9 106 14 93 22 78C31 64 44 35 60 34C76 32 98 61 118 68C137 75 163 66 177 74C190 83 198 105 197 120Z"/><path d="M225 120C223 140 209 163 193 175C177 187 151 183 126 193C102 203 67 240 48 236C28 232 21 188 10 169C-1 150 -16 138 -19 120C-21 102 -16 81 -4 63C7 45 30 13 51 12C72 11 97 47 123 55C149 62 190 46 207 57C224 68 228 100 225 120Z"/><path d="M257 120C252 144 228 167 208 183C188 200 167 209 138 221C110 234 62 268 37 261C13 254 6 203 -8 179C-22 156 -42 142 -47 120C-52 98 -53 65 -38 44C-23 23 16 -3 44 -4C73 -6 99 28 131 35C163 43 217 26 238 40C259 54 262 96 257 120Z"/><path d="M292 120C284 148 243 167 220 190C197 214 186 244 154 259C122 274 60 291 29 280C-1 269 -14 219 -31 192C-49 166 -69 148 -76 120C-84 92 -97 44 -77 22C-58 -1 4 -11 40 -14C77 -16 105 1 143 7C181 13 242 5 266 23C291 42 299 92 292 120Z"/><path d="M328 120C318 152 259 167 233 197C207 228 208 289 173 305C138 320 63 309 24 293C-15 277 -38 237 -60 208C-82 180 -98 155 -108 120C-118 85 -144 21 -120 -2C-96 -26 -8 -14 38 -19C85 -24 116 -35 159 -30C201 -26 265 -17 293 8C321 34 338 88 328 120Z"/><path d="M349 70C349 73 346 76 344 78C341 80 338 79 334 81C331 82 325 88 323 88C320 87 319 80 318 77C316 74 314 73 313 70C313 67 313 64 315 61C316 59 320 54 323 54C326 54 330 60 334 61C338 62 344 59 347 60C350 62 350 67 349 70Z"/><path d="M371 70C369 76 361 80 356 85C351 89 348 93 341 96C334 100 321 108 315 106C309 104 308 90 305 84C302 78 296 76 295 70C293 64 291 55 295 50C298 45 310 40 318 40C325 40 330 48 339 49C347 51 361 46 366 49C372 53 372 64 371 70Z"/><path d="M395 70C392 79 374 82 367 91C359 99 360 114 351 119C341 124 319 125 309 121C299 116 295 102 289 93C283 85 278 80 275 70C272 60 263 42 269 36C276 29 301 31 314 30C326 30 334 30 346 32C358 33 378 32 386 38C394 45 398 61 395 70Z"/><path d="M422 70C417 82 389 84 379 98C369 111 376 144 363 150C351 156 319 141 304 134C288 126 277 116 268 105C259 94 255 84 250 70C245 56 230 27 240 19C250 11 291 25 310 23C330 21 340 5 357 6C373 7 397 15 408 26C418 37 427 58 422 70Z"/><path d="M446 70C440 86 408 89 397 108C386 127 393 177 377 183C361 189 321 156 299 145C277 134 259 130 245 118C232 106 223 89 218 70C212 51 198 13 213 3C227 -6 280 18 307 14C333 9 349 -24 369 -24C390 -24 417 -2 430 13C442 29 451 54 446 70Z"/><path d="M315 300C315 302 312 303 311 306C309 309 309 315 306 315C304 316 299 312 296 310C293 309 290 309 288 307C286 305 284 303 283 300C283 297 282 293 285 291C287 290 293 293 297 292C300 291 303 286 306 286C309 286 312 290 314 292C315 294 316 298 315 300Z"/><path d="M328 300C328 305 330 310 327 316C325 321 319 329 313 330C307 331 297 324 291 321C285 319 280 318 275 314C269 311 261 305 260 300C260 295 267 288 272 284C278 281 285 282 292 280C298 278 306 270 312 271C318 271 327 278 330 283C332 288 329 295 328 300Z"/><path d="M341 300C342 310 358 323 354 330C350 338 330 343 318 344C307 345 295 340 285 337C275 333 267 330 258 324C249 318 228 307 229 300C230 293 254 286 263 279C272 273 274 265 284 261C293 256 308 252 319 254C330 256 345 265 349 272C352 280 340 290 341 300Z"/></svg><canvas class="fz-splash-canvas" aria-hidden="true"></canvas><svg class="fiezel-logo" viewBox="0 0 512 512" role="img" aria-label="FIEZEL"><defs><linearGradient id="fzsGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFD94F"/><stop offset="100%" stop-color="#F0C241"/></linearGradient></defs><g class="fz-fgroup" fill="#FFF4DA"><rect class="fz-f fz-f1" x="136" y="148" width="42"  height="216" rx="20"/><rect class="fz-f fz-f2" x="136" y="148" width="128" height="42"  rx="20"/><rect class="fz-f fz-f3" x="136" y="230" width="102" height="40"  rx="19"/></g><g class="fz-barsgroup" fill="url(#fzsGold)"><rect class="fz-bar fz-bar1" x="298" y="200" width="34" height="112" rx="17"/><rect class="fz-bar fz-bar2" x="348" y="166" width="34" height="180" rx="17"/></g></svg><div class="fiezel-splash-word"><svg class="fiezel-wordmark" viewBox="0 0 1000 260" role="img" aria-label="FIEZEL"><defs><linearGradient id="fzsIv" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFBF3"/><stop offset="100%" stop-color="#EBDBC0"/></linearGradient><linearGradient id="fzsGo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFD94F"/><stop offset="45%" stop-color="#F5CE45"/><stop offset="100%" stop-color="#F0C241"/></linearGradient></defs><g fill="url(#fzsIv)"><rect x="30" y="30" width="42" height="200" rx="21"/><rect x="30" y="30" width="144" height="42" rx="21"/><rect x="30" y="109" width="116" height="42" rx="21"/><rect x="300" y="30" width="42" height="200" rx="21"/><rect x="300" y="30" width="144" height="42" rx="21"/><rect x="300" y="109" width="100" height="42" rx="21"/><rect x="300" y="188" width="130" height="42" rx="21"/><rect x="478" y="30" width="150" height="42" rx="21"/><rect x="478" y="188" width="150" height="42" rx="21"/><rect x="607" y="30" width="191.38" height="42" rx="21" transform="rotate(124.354 607 51)"/><rect x="662" y="30" width="42" height="200" rx="21"/><rect x="662" y="30" width="144" height="42" rx="21"/><rect x="662" y="109" width="100" height="42" rx="21"/><rect x="662" y="188" width="130" height="42" rx="21"/><rect x="840" y="30" width="42" height="200" rx="21"/><rect x="840" y="188" width="130" height="42" rx="21"/></g><g fill="url(#fzsGo)"><rect x="192" y="30" width="26" height="200" rx="13"/><rect x="240" y="106" width="26" height="124" rx="13"/></g></svg><div class="fiezel-splash-kelasku"><div class="kelasku-brand"><span class="kelasku-wordmark">KelasKu</span><span class="kelasku-tag">untuk Guru</span></div></div></div></div></div>
+  <div id="fiezelBootSplash" class="fiezel-splash fiezel-splash-dark" data-fiezel-boot-splash role="dialog" aria-label="Selamat datang di FIEZEL"><div class="fiezel-splash-body fiezel-splash-brand"><svg class="fz-auth-topo" viewBox="-20 -25 430 370" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path d="M121 120C122 123 118 128 115 131C112 133 106 134 102 134C98 135 94 136 90 135C85 135 76 135 74 132C72 130 77 124 77 120C78 116 77 113 79 110C81 107 84 103 88 102C92 101 100 101 103 103C107 104 107 109 110 112C113 115 121 117 121 120Z"/><path d="M146 120C147 126 140 137 134 141C127 146 116 144 107 147C98 149 90 155 82 155C73 154 59 149 55 143C52 137 57 127 58 120C59 113 59 107 63 101C66 95 72 83 80 81C88 79 101 86 109 89C117 93 120 98 127 103C133 108 145 114 146 120Z"/><path d="M171 120C172 131 164 146 154 153C144 159 126 154 112 159C98 163 83 180 71 179C59 178 45 162 39 152C33 142 35 130 35 120C36 110 38 101 44 91C50 80 59 60 70 58C82 56 100 73 113 78C126 84 139 83 149 90C159 97 171 109 171 120Z"/><path d="M197 120C197 135 188 156 175 165C161 173 137 166 118 173C99 180 75 210 60 208C44 205 33 175 25 161C16 146 10 134 9 120C9 106 14 93 22 78C31 64 44 35 60 34C76 32 98 61 118 68C137 75 163 66 177 74C190 83 198 105 197 120Z"/><path d="M225 120C223 140 209 163 193 175C177 187 151 183 126 193C102 203 67 240 48 236C28 232 21 188 10 169C-1 150 -16 138 -19 120C-21 102 -16 81 -4 63C7 45 30 13 51 12C72 11 97 47 123 55C149 62 190 46 207 57C224 68 228 100 225 120Z"/><path d="M257 120C252 144 228 167 208 183C188 200 167 209 138 221C110 234 62 268 37 261C13 254 6 203 -8 179C-22 156 -42 142 -47 120C-52 98 -53 65 -38 44C-23 23 16 -3 44 -4C73 -6 99 28 131 35C163 43 217 26 238 40C259 54 262 96 257 120Z"/><path d="M292 120C284 148 243 167 220 190C197 214 186 244 154 259C122 274 60 291 29 280C-1 269 -14 219 -31 192C-49 166 -69 148 -76 120C-84 92 -97 44 -77 22C-58 -1 4 -11 40 -14C77 -16 105 1 143 7C181 13 242 5 266 23C291 42 299 92 292 120Z"/><path d="M328 120C318 152 259 167 233 197C207 228 208 289 173 305C138 320 63 309 24 293C-15 277 -38 237 -60 208C-82 180 -98 155 -108 120C-118 85 -144 21 -120 -2C-96 -26 -8 -14 38 -19C85 -24 116 -35 159 -30C201 -26 265 -17 293 8C321 34 338 88 328 120Z"/><path d="M349 70C349 73 346 76 344 78C341 80 338 79 334 81C331 82 325 88 323 88C320 87 319 80 318 77C316 74 314 73 313 70C313 67 313 64 315 61C316 59 320 54 323 54C326 54 330 60 334 61C338 62 344 59 347 60C350 62 350 67 349 70Z"/><path d="M371 70C369 76 361 80 356 85C351 89 348 93 341 96C334 100 321 108 315 106C309 104 308 90 305 84C302 78 296 76 295 70C293 64 291 55 295 50C298 45 310 40 318 40C325 40 330 48 339 49C347 51 361 46 366 49C372 53 372 64 371 70Z"/><path d="M395 70C392 79 374 82 367 91C359 99 360 114 351 119C341 124 319 125 309 121C299 116 295 102 289 93C283 85 278 80 275 70C272 60 263 42 269 36C276 29 301 31 314 30C326 30 334 30 346 32C358 33 378 32 386 38C394 45 398 61 395 70Z"/><path d="M422 70C417 82 389 84 379 98C369 111 376 144 363 150C351 156 319 141 304 134C288 126 277 116 268 105C259 94 255 84 250 70C245 56 230 27 240 19C250 11 291 25 310 23C330 21 340 5 357 6C373 7 397 15 408 26C418 37 427 58 422 70Z"/><path d="M446 70C440 86 408 89 397 108C386 127 393 177 377 183C361 189 321 156 299 145C277 134 259 130 245 118C232 106 223 89 218 70C212 51 198 13 213 3C227 -6 280 18 307 14C333 9 349 -24 369 -24C390 -24 417 -2 430 13C442 29 451 54 446 70Z"/><path d="M315 300C315 302 312 303 311 306C309 309 309 315 306 315C304 316 299 312 296 310C293 309 290 309 288 307C286 305 284 303 283 300C283 297 282 293 285 291C287 290 293 293 297 292C300 291 303 286 306 286C309 286 312 290 314 292C315 294 316 298 315 300Z"/><path d="M328 300C328 305 330 310 327 316C325 321 319 329 313 330C307 331 297 324 291 321C285 319 280 318 275 314C269 311 261 305 260 300C260 295 267 288 272 284C278 281 285 282 292 280C298 278 306 270 312 271C318 271 327 278 330 283C332 288 329 295 328 300Z"/><path d="M341 300C342 310 358 323 354 330C350 338 330 343 318 344C307 345 295 340 285 337C275 333 267 330 258 324C249 318 228 307 229 300C230 293 254 286 263 279C272 273 274 265 284 261C293 256 308 252 319 254C330 256 345 265 349 272C352 280 340 290 341 300Z"/></svg><canvas class="fz-splash-canvas" aria-hidden="true"></canvas><svg class="fiezel-logo" viewBox="0 0 512 512" role="img" aria-label="FIEZEL"><defs><linearGradient id="fzsIvory" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFBF3"/><stop offset="100%" stop-color="#EBDBC0"/></linearGradient><linearGradient id="fzsGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F7E3AE"/><stop offset="45%" stop-color="#DDB55F"/><stop offset="100%" stop-color="#B0812A"/></linearGradient></defs><g class="fz-fgroup" fill="url(#fzsIvory)"><rect class="fz-f fz-f1" x="136" y="148" width="42"  height="216" rx="20"/><rect class="fz-f fz-f2" x="136" y="148" width="128" height="42"  rx="20"/><rect class="fz-f fz-f3" x="136" y="230" width="102" height="40"  rx="19"/></g><g class="fz-barsgroup" fill="url(#fzsGold)"><rect class="fz-bar fz-bar1" x="298" y="200" width="34" height="112" rx="17"/><rect class="fz-bar fz-bar2" x="348" y="166" width="34" height="180" rx="17"/></g></svg><div class="fiezel-splash-word"><svg class="fiezel-wordmark" viewBox="0 0 1000 260" role="img" aria-label="FIEZEL"><defs><linearGradient id="fzsIv" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFBF3"/><stop offset="100%" stop-color="#EBDBC0"/></linearGradient><linearGradient id="fzsGo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F7E3AE"/><stop offset="45%" stop-color="#DDB55F"/><stop offset="100%" stop-color="#B0812A"/></linearGradient></defs><g fill="url(#fzsIv)"><rect x="30" y="30" width="42" height="200" rx="21"/><rect x="30" y="30" width="144" height="42" rx="21"/><rect x="30" y="109" width="116" height="42" rx="21"/><rect x="300" y="30" width="42" height="200" rx="21"/><rect x="300" y="30" width="144" height="42" rx="21"/><rect x="300" y="109" width="100" height="42" rx="21"/><rect x="300" y="188" width="130" height="42" rx="21"/><rect x="478" y="30" width="150" height="42" rx="21"/><rect x="478" y="188" width="150" height="42" rx="21"/><rect x="607" y="30" width="191.38" height="42" rx="21" transform="rotate(124.354 607 51)"/><rect x="662" y="30" width="42" height="200" rx="21"/><rect x="662" y="30" width="144" height="42" rx="21"/><rect x="662" y="109" width="100" height="42" rx="21"/><rect x="662" y="188" width="130" height="42" rx="21"/><rect x="840" y="30" width="42" height="200" rx="21"/><rect x="840" y="188" width="130" height="42" rx="21"/></g><g fill="url(#fzsGo)"><rect x="192" y="30" width="26" height="200" rx="13"/><rect x="240" y="106" width="26" height="124" rx="13"/></g></svg><div class="fiezel-splash-kelasku"><div class="kelasku-brand"><span class="kelasku-wordmark">KelasKu</span><span class="kelasku-tag">untuk Guru</span></div></div></div></div></div>
   <script>
 
     /* Jaring pengaman storage: di iframe preview yang di-sandbox tanpa allow-same-origin,
@@ -1136,33 +1142,13 @@ html.fz-booting #globalSky {
   </div>
   <main class="app">
     <header class="topbar">
-      <!-- Ornamen Khas Fiezel (Dynamic Neural Net + Rising Solar Sparks + Contour Wave) -->
-      <div class="topbar-ornament-bg" aria-hidden="true">
-        <svg class="topbar-fx-net" viewBox="0 0 1000 56" preserveAspectRatio="none">
-          <line x1="80" y1="28" x2="230" y2="28" class="tb-edge"/>
-          <line x1="230" y1="28" x2="420" y2="18" class="tb-edge"/>
-          <line x1="560" y1="36" x2="720" y2="26" class="tb-edge"/>
-          <line x1="720" y1="26" x2="900" y2="28" class="tb-edge"/>
-          <circle cx="230" cy="28" r="3" class="tb-node"/>
-          <circle cx="420" cy="18" r="2.5" class="tb-node"/>
-          <circle cx="560" cy="36" r="2.5" class="tb-node"/>
-          <circle cx="720" cy="26" r="3" class="tb-node"/>
-        </svg>
-        <div class="topbar-spark-cluster">
-          <span class="spark tb-sp1"></span>
-          <span class="spark tb-sp2"></span>
-        </div>
-        <svg class="topbar-contour-wave" viewBox="0 0 1000 10" preserveAspectRatio="none">
-          <path d="M 0 0 C 250 8, 500 2, 750 7 C 880 9, 960 4, 1000 6" fill="none" stroke="rgba(245, 158, 11, 0.22)" stroke-width="1.2"/>
-        </svg>
-      </div>
       <!-- m025-127: gradien wordmark topbar memakai token, bukan hex mati. Hanya SALINAN INI
            yang bertema - salinan di splash sengaja tetap gading/emas karena panggungnya
            memang selalu gelap, dan menyeretnya ikut bertema akan membuatnya hilang di sana. -->
       <!-- FIEZEL Brand (Visible across all main panels) -->
       <div class="topbar-brand-fiezel brand-button" id="topBrandWrap" onclick="go('home')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('home')}" role="button" tabindex="0" aria-label="Kembali ke Home" data-i18n-aria-label="nav.back-home-aria">
         <span class="brand"><svg class="fiezel-wordmark" id="fzTopMark" viewBox="0 0 1000 260" role="img" aria-label="FIEZEL"><g class="fzw-sparks" aria-hidden="true"><circle class="fzw-spark" cx="51" cy="51" r="15" style="--sx:-70px;--sy:-85px;--sd:0s"/><circle class="fzw-spark" cx="51" cy="205" r="15" style="--sx:-78px;--sy:80px;--sd:.03s"/><circle class="fzw-spark" cx="102" cy="51" r="15" style="--sx:-52px;--sy:-96px;--sd:.06s"/><circle class="fzw-spark" cx="88" cy="130" r="15" style="--sx:-92px;--sy:0px;--sd:.09s"/><circle class="fzw-spark" cx="205" cy="60" r="15" style="--sx:-30px;--sy:-92px;--sd:.12s"/><circle class="fzw-spark" cx="253" cy="168" r="15" style="--sx:-22px;--sy:78px;--sd:.15s"/><circle class="fzw-spark" cx="321" cy="51" r="15" style="--sx:-40px;--sy:-90px;--sd:.18s"/><circle class="fzw-spark" cx="350" cy="130" r="15" style="--sx:-60px;--sy:-6px;--sd:.21s"/><circle class="fzw-spark" cx="365" cy="209" r="15" style="--sx:-44px;--sy:86px;--sd:.24s"/><circle class="fzw-spark" cx="553" cy="51" r="15" style="--sx:6px;--sy:-98px;--sd:.27s"/><circle class="fzw-spark" cx="553" cy="209" r="15" style="--sx:6px;--sy:92px;--sd:.3s"/><circle class="fzw-spark" cx="683" cy="130" r="15" style="--sx:30px;--sy:-4px;--sd:.33s"/><circle class="fzw-spark" cx="734" cy="51" r="15" style="--sx:44px;--sy:-88px;--sd:.36s"/><circle class="fzw-spark" cx="727" cy="209" r="15" style="--sx:40px;--sy:90px;--sd:.39s"/><circle class="fzw-spark" cx="861" cy="130" r="15" style="--sx:86px;--sy:-8px;--sd:.42s"/><circle class="fzw-spark" cx="905" cy="209" r="15" style="--sx:96px;--sy:84px;--sd:.45s"/></g><defs><linearGradient id="fztIv" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--wordmark-ink-hi)"/><stop offset="100%" stop-color="var(--wordmark-ink-lo)"/></linearGradient><linearGradient id="fztGo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--wordmark-accent-hi)"/><stop offset="100%" stop-color="var(--wordmark-accent-lo)"/></linearGradient></defs><g class="fzw-mark"><g fill="url(#fztIv)"><rect x="30" y="30" width="42" height="200" rx="21"/><rect x="30" y="30" width="144" height="42" rx="21"/><rect x="30" y="109" width="116" height="42" rx="21"/><rect x="300" y="30" width="42" height="200" rx="21"/><rect x="300" y="30" width="144" height="42" rx="21"/><rect x="300" y="109" width="100" height="42" rx="21"/><rect x="300" y="188" width="130" height="42" rx="21"/><rect x="478" y="30" width="150" height="42" rx="21"/><rect x="478" y="188" width="150" height="42" rx="21"/><rect x="607" y="30" width="191.38" height="42" rx="21" transform="rotate(124.354 607 51)"/><rect x="662" y="30" width="42" height="200" rx="21"/><rect x="662" y="30" width="144" height="42" rx="21"/><rect x="662" y="109" width="100" height="42" rx="21"/><rect x="662" y="188" width="130" height="42" rx="21"/><rect x="840" y="30" width="42" height="200" rx="21"/><rect x="840" y="188" width="130" height="42" rx="21"/></g><g fill="url(#fztGo)"><rect x="192" y="30" width="26" height="200" rx="13"/><rect x="240" y="106" width="26" height="124" rx="13"/></g></g></svg></span>
-        <span class="fiezel-brand-tag" id="topBrandTag">Aktif</span>
+        <span class="fiezel-brand-tag" id="topBrandTag" style="display:none;" aria-hidden="true">Aktif</span>
       </div>
 
       <!-- Contextual Panel Brand / Title (Visible in Latihan, Grammar, Kosakata, Bicara & Dengar, Progres, Arena, Profil, etc.) -->
@@ -1182,19 +1168,27 @@ html.fz-booting #globalSky {
         <span class="kelasku-brand-tag" id="topKelasKuBrandTag" style="font-size:10px; font-weight:800; color:#065F46; background:#D1FAE5; border:1px solid #A7F3D0; padding:2px 7px; border-radius:6px; text-transform:uppercase; letter-spacing:0.04em;">Aktif</span>
       </div>
 
-      <!-- Course Selector Pill Badge & Settings Action -->
-      <div class="topbar-actions" id="topGamifyCluster" style="display:flex; align-items:center; gap:8px;">
-        <button type="button" id="fzCourseSwitchBtn" class="course-switch-btn btn-course-selector" onclick="toggleTargetCourse()" aria-label="Ganti Bahasa Kursus" data-i18n-aria-label="topbar.course-switch-aria" title="Ganti Kursus (Jepang / Inggris)">
+      <!-- Course Selector Pill Badge & Tactile Header Controls -->
+      <div class="topbar-actions" id="topGamifyCluster" style="display:flex; align-items:center; gap:7px;">
+        <button type="button" id="fzCourseSwitchBtn" class="course-switch-btn btn-course-selector" onclick="toggleTargetCourse()" aria-label="Ganti Bahasa Kursus" data-i18n-aria-label="topbar.course-switch-aria" title="Ganti Kursus">
           <span class="course-switch-flag" id="fzCourseFlag"><svg class="fiezel-flag-svg" viewBox="0 0 60 40" width="18" height="13" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:middle;border-radius:2px"><clipPath id="fz-flag-en-topbar"><rect width="60" height="40" rx="2"/></clipPath><g clip-path="url(#fz-flag-en-topbar)"><path d="M0 0v40h60V0z" fill="#012169"/><path d="M0 0l60 40m0-40L0 40" stroke="#fff" stroke-width="6.67"/><path d="M0 0l60 40m0-40L0 40" stroke="#c8102e" stroke-width="4.44"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="11.11"/><path d="M30 0v40M0 20h60" stroke="#c8102e" stroke-width="6.67"/></g></svg></span>
           <span class="course-switch-label" id="fzCourseLabel">English ▾</span>
+        </button>
+        <button type="button" id="fzTopProgressBtn" class="topbar-rhythm-pill" onclick="go('progress')" aria-label="Progres" data-i18n-aria-label="nav.progress-aria" data-testid="topbar-progress-btn">
+          <i class="fz-i" data-fz-icon="flame" aria-hidden="true"></i>
+          <b id="fzTopStreakNum">0</b>
         </button>
         <button type="button" id="fzNotifBtn" class="icon-button notif-button" onclick="openNotifications()" aria-label="Notifikasi" data-i18n-aria-label="topbar.notif-aria" title="Notifikasi" data-testid="topbar-notif-button" style="display:none;"><i data-lucide="bell"></i><span id="fzNotifBadge" class="notif-badge hidden" aria-hidden="true" data-testid="topbar-notif-badge"></span></button>
         <button type="button" class="icon-button topbar-friend-btn" id="topProfileFriendBtn" onclick="openFriendConnectModal()" aria-label="Teman, Undangan & QR" title="Undang Teman & QR" style="display:none;" data-testid="topbar-friend-connect-btn"><i data-lucide="user-plus"></i><span id="topProfileFriendBadge" class="notif-badge hidden" aria-hidden="true"></span></button>
         <button type="button" class="icon-button" id="topSettingsBtn" onclick="openSettings()" aria-label="Buka pengaturan" data-i18n-aria-label="nav.open-settings-aria" title="Pengaturan" data-testid="topbar-settings-button"><i data-lucide="sliders-horizontal"></i></button>
+        <button type="button" id="fzTopAvatarBtn" class="topbar-avatar-medallion" onclick="if(typeof onTopbarAvatarTap==='function')onTopbarAvatarTap();else go('online');" aria-label="Profil" data-i18n-aria-label="nav.profile-aria" data-testid="topbar-avatar-btn">
+          <img id="fzTopAvatarImg" class="topbar-avatar-img hidden" alt="" decoding="async">
+          <span id="fzTopAvatarMono">FZ</span>
+        </button>
         <!-- Preservation slot for JS selectors and tests -->
         <div style="display:none;" aria-hidden="true">
-          <span class="topbar-pill topbar-streak" id="topbarStreakPill" title="Streak"><span class="topbar-pill-icon">🔥</span> <b id="topbarStreakVal">3</b></span>
-          <span class="topbar-pill topbar-xp" id="topbarXpPill" title="Poin XP"><span class="topbar-pill-icon">⚡</span> <b id="topbarXpVal">120</b></span>
+          <span class="topbar-pill topbar-streak" id="topbarStreakPill" title="Streak"><span class="topbar-pill-icon"><i class="fz-i" data-fz-icon="flame"></i></span> <b id="topbarStreakVal">0</b></span>
+          <span class="topbar-pill topbar-xp" id="topbarXpPill" title="Poin XP"><b id="topbarXpVal">120</b></span>
           <div class="version" id="version"></div>
         </div>
       </div>
@@ -1313,7 +1307,7 @@ html.fz-booting #globalSky {
           </button>
         </div>
         <button type="button" class="jlpt-exam-mode-btn" id="jlptExamToggleBtn" onclick="toggleJlptExamMode()" title="Simulasi Ujian Resmi JEES (Waktu Terbatas & 1x Putar)" data-i18n-title="jlpt.exam-mode-title">
-          <span class="jlpt-exam-mode-icon">⏱️</span>
+          <span class="jlpt-exam-mode-icon"><i class="fz-i" data-fz-icon="timer"></i></span>
           <span class="jlpt-exam-mode-text" id="jlptExamBtnText" data-i18n="jlpt.practice-mode">Latihan</span>
         </button>
       </div>
@@ -1342,12 +1336,12 @@ html.fz-booting #globalSky {
             <!-- Level Switcher -->
             <span class="jlpt-filter-group-label" data-i18n="jlpt.choose-level">Pilih Tingkat JLPT</span>
             <div class="jlpt-level-tabs">
-              <button type="button" class="jlpt-lvl-btn active" id="btnLvlN5" onclick="setListeningLevel('N5');closeJlptFilterModal()" data-i18n="jlpt.lvl-n5">⭐ JLPT N5 (Dasar)</button>
-              <button type="button" class="jlpt-lvl-btn" id="btnLvlN4" onclick="setListeningLevel('N4');closeJlptFilterModal()" data-i18n="jlpt.lvl-n4">🌟 JLPT N4 (Menengah Awal)</button>
-              <button type="button" class="jlpt-lvl-btn" id="btnLvlN3" onclick="setListeningLevel('N3');closeJlptFilterModal()" data-i18n="jlpt.lvl-n3">🔷 JLPT N3 (Menengah)</button>
-              <button type="button" class="jlpt-lvl-btn" id="btnLvlN2" onclick="setListeningLevel('N2');closeJlptFilterModal()" data-i18n="jlpt.lvl-n2">🔶 JLPT N2 (Menengah Atas)</button>
-              <button type="button" class="jlpt-lvl-btn" id="btnLvlN1" onclick="setListeningLevel('N1');closeJlptFilterModal()" data-i18n="jlpt.lvl-n1">👑 JLPT N1 (Mahir)</button>
-              <button type="button" class="jlpt-lvl-btn" id="btnLvlN1Plus" style="display:none;" onclick="setListeningLevel('N1');closeJlptFilterModal()" data-i18n="jlpt.lvl-c2">👑 JLPT N1 (Mahir)</button>
+              <button type="button" class="jlpt-lvl-btn active" id="btnLvlN5" onclick="setListeningLevel('N5');closeJlptFilterModal()"><i class="fz-i" data-fz-icon="star"></i> <span data-i18n="jlpt.lvl-n5">JLPT N5 (Dasar)</span></button>
+              <button type="button" class="jlpt-lvl-btn" id="btnLvlN4" onclick="setListeningLevel('N4');closeJlptFilterModal()"><i class="fz-i" data-fz-icon="star"></i> <span data-i18n="jlpt.lvl-n4">JLPT N4 (Menengah Awal)</span></button>
+              <button type="button" class="jlpt-lvl-btn" id="btnLvlN3" onclick="setListeningLevel('N3');closeJlptFilterModal()"><i class="fz-i" data-fz-icon="gem"></i> <span data-i18n="jlpt.lvl-n3">JLPT N3 (Menengah)</span></button>
+              <button type="button" class="jlpt-lvl-btn" id="btnLvlN2" onclick="setListeningLevel('N2');closeJlptFilterModal()"><i class="fz-i" data-fz-icon="gem"></i> <span data-i18n="jlpt.lvl-n2">JLPT N2 (Menengah Atas)</span></button>
+              <button type="button" class="jlpt-lvl-btn" id="btnLvlN1" onclick="setListeningLevel('N1');closeJlptFilterModal()"><i class="fz-i" data-fz-icon="crown"></i> <span data-i18n="jlpt.lvl-n1">JLPT N1 (Mahir)</span></button>
+              <button type="button" class="jlpt-lvl-btn" id="btnLvlN1Plus" style="display:none;" onclick="setListeningLevel('N1');closeJlptFilterModal()"><i class="fz-i" data-fz-icon="crown"></i> <span data-i18n="jlpt.lvl-c2">JLPT N1 (Mahir)</span></button>
             </div>
 
             <!-- Mondai Category Scroll -->
@@ -1364,10 +1358,10 @@ html.fz-booting #globalSky {
             <span class="jlpt-filter-group-label" data-i18n="jlpt.download-title" style="margin-top:8px;">Unduh Bahan Asli JLPT:</span>
             <div class="jlpt-download-box">
               <div class="jlpt-download-links">
-                <a href="https://www.jlpt.jp/samples/sample2018/pdf/N5L.pdf" target="_blank" rel="noopener noreferrer" class="jlpt-download-link" data-i18n="jlpt.download-n5-pdf">📄 PDF Soal N5</a> ·
-                <a href="https://www.jlpt.jp/samples/sample2018/pdf/N5script.pdf" target="_blank" rel="noopener noreferrer" class="jlpt-download-link" data-i18n="jlpt.download-n5-script">📝 Naskah N5</a> ·
-                <a href="https://www.jlpt.jp/samples/sample2018/pdf/N4L.pdf" target="_blank" rel="noopener noreferrer" class="jlpt-download-link" data-i18n="jlpt.download-n4-pdf">📄 PDF Soal N4</a> ·
-                <a href="https://www.jlpt.jp/samples/sample2018/pdf/N4script.pdf" target="_blank" rel="noopener noreferrer" class="jlpt-download-link" data-i18n="jlpt.download-n4-script">📝 Naskah N4</a>
+                <a href="https://www.jlpt.jp/samples/sample2018/pdf/N5L.pdf" target="_blank" rel="noopener noreferrer" class="jlpt-download-link"><i class="fz-i" data-fz-icon="doc"></i> <span data-i18n="jlpt.download-n5-pdf">PDF Soal N5</span></a> ·
+                <a href="https://www.jlpt.jp/samples/sample2018/pdf/N5script.pdf" target="_blank" rel="noopener noreferrer" class="jlpt-download-link"><i class="fz-i" data-fz-icon="doc"></i> <span data-i18n="jlpt.download-n5-script">Naskah N5</span></a> ·
+                <a href="https://www.jlpt.jp/samples/sample2018/pdf/N4L.pdf" target="_blank" rel="noopener noreferrer" class="jlpt-download-link"><i class="fz-i" data-fz-icon="doc"></i> <span data-i18n="jlpt.download-n4-pdf">PDF Soal N4</span></a> ·
+                <a href="https://www.jlpt.jp/samples/sample2018/pdf/N4script.pdf" target="_blank" rel="noopener noreferrer" class="jlpt-download-link"><i class="fz-i" data-fz-icon="doc"></i> <span data-i18n="jlpt.download-n4-script">Naskah N4</span></a>
               </div>
             </div>
           </div>
@@ -1390,7 +1384,7 @@ html.fz-booting #globalSky {
           <button type="button" class="jlpt-sheet-close" onclick="closeJlptDetailSheet()" aria-label="Tutup Sheet" data-i18n-aria-label="jlpt.sheet-close-aria">✕</button>
         </div>
         <div class="jlpt-sheet-tabs" role="tablist">
-          <button type="button" role="tab" class="jlpt-tab-chip active" id="tabChipScript" onclick="switchJlptSheetTab('script')"><span data-i18n="jlpt.tab-script">📝 Naskah</span></button>
+          <button type="button" role="tab" class="jlpt-tab-chip active" id="tabChipScript" onclick="switchJlptSheetTab('script')"><i class="fz-i" data-fz-icon="doc"></i> <span data-i18n="jlpt.tab-script">Naskah</span></button>
           <button type="button" role="tab" class="jlpt-tab-chip" id="tabChipExplain" onclick="switchJlptSheetTab('explain')"><span data-i18n="jlpt.tab-explain">Pembahasan</span></button>
           <button type="button" role="tab" class="jlpt-tab-chip" id="tabChipVocab" onclick="switchJlptSheetTab('vocab')"><span data-i18n="jlpt.tab-vocab">Kosakata</span> (<span id="jlptVocabCount">0</span>)</button>
         </div>
@@ -1467,12 +1461,32 @@ html.fz-booting #globalSky {
        Pengaturan di dalam sesi - dan tiga tur (menu, library, listening) menunjuk
        tepat ke sana untuk menjelaskan pengatur kecepatan suara. -->
   <nav class="bottomnav" aria-label="Navigasi utama" data-i18n-aria-label="nav.main-aria">
+    <div class="bottomnav-island-bg" aria-hidden="true">
+      <span class="bn-wing bn-wing-l"></span>
+      <svg class="bn-notch-svg" viewBox="0 0 92 64" preserveAspectRatio="none">
+        <path d="M0,0 L9,0 C22,0 26,22 46,22 C66,22 70,0 83,0 L92,0 L92,64 L0,64 Z" fill="#161619"/>
+        <path d="M0,0.7 L9,0.7 C22,0.7 26,22.7 46,22.7 C66,22.7 70,0.7 83,0.7 L92,0.7" fill="none" stroke="rgba(255,255,255,0.13)" stroke-width="1.2"/>
+      </svg>
+      <span class="bn-wing bn-wing-r"></span>
+    </div>
     <div class="nav-active-pill" id="navActivePill" aria-hidden="true"></div>
     <button type="button" class="nav active" data-view="home" data-testid="nav-home" onclick="go('home')" aria-label="Hari ini" data-i18n-aria-label="nav.home-primary-aria"><i class="fz-i" data-fz-icon="home" aria-hidden="true"></i><span data-i18n="nav.home-primary">Hari ini</span></button>
     <button type="button" class="nav" data-view="classroom" data-testid="nav-classroom" onclick="go('classroom')" aria-label="KelasKu" data-i18n-aria-label="nav.school-aria"><i class="fz-i" data-fz-icon="classroom" aria-hidden="true"></i><span data-i18n="nav.school" data-i18n-html="nav.school"><span class="kelasku-wordmark">KelasKu</span></span></button>
+    <button type="button" class="nav nav-kaiwa-crown" data-view="chat" data-testid="nav-kaiwa" onclick="if(typeof state!=='undefined'&&state.view==='chat')return;openKawanBicaraCallModal()" aria-label="Kawan Bicara" data-i18n-aria-label="chat.nama">
+      <span class="kaiwa-crown-well" aria-hidden="true">
+        <span class="kaiwa-crown-dome">
+          <svg class="kaiwa-facetime-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="3" y="6.6" width="12.2" height="10.8" rx="2.9" fill="currentColor"/>
+            <path d="M16.4 10.25 19.85 7.9c.65-.44 1.45.02 1.45.8v6.6c0 .78-.8 1.24-1.45.8L16.4 13.75a1.1 1.1 0 0 1-.48-.91v-1.68c0-.37.18-.71.48-.91Z" fill="currentColor"/>
+          </svg>
+        </span>
+      </span>
+      <span class="kaiwa-crown-label" data-i18n="chat.nama">Kawan Bicara</span>
+    </button>
     <button type="button" class="nav" data-view="latihan" data-testid="nav-latihan" onclick="go('latihan')" aria-label="Latihan" data-i18n-aria-label="nav.practice-aria"><i class="fz-i" data-fz-icon="practice" aria-hidden="true"></i><span data-i18n="nav.practice">Latihan</span></button>
-    <button type="button" class="nav" data-view="progress" data-testid="nav-progress" onclick="go('progress')" aria-label="Progres" data-i18n-aria-label="nav.progress-aria"><i class="fz-i" data-fz-icon="progress" aria-hidden="true"></i><span data-i18n="nav.progress">Progres</span></button>
-    <button type="button" class="nav" data-view="online" data-testid="nav-profile" onclick="go('online')" aria-label="Profil" data-i18n-aria-label="nav.profile-aria"><i class="fz-i" data-fz-icon="profile" aria-hidden="true"></i><span data-i18n="nav.profile">Profil</span></button>
+    <button type="button" class="nav" data-view="scholarships" data-testid="nav-scholarships" onclick="go('scholarships')" aria-label="Beasiswa" data-i18n-aria-label="nav.scholarships-aria"><i class="fz-i" data-fz-icon="scholarship" aria-hidden="true"></i><span data-i18n="nav.scholarships">Beasiswa</span></button>
+    <button type="button" class="nav nav-desktop-only" data-view="progress" data-testid="nav-progress" onclick="go('progress')" aria-label="Progres" data-i18n-aria-label="nav.progress-aria"><i class="fz-i" data-fz-icon="progress" aria-hidden="true"></i><span data-i18n="nav.progress">Progres</span></button>
+    <button type="button" class="nav nav-desktop-only" data-view="online" data-testid="nav-profile" onclick="go('online')" aria-label="Profil" data-i18n-aria-label="nav.profile-aria"><i class="fz-i" data-fz-icon="profile" aria-hidden="true"></i><span data-i18n="nav.profile">Profil</span></button>
   </nav>
 
   <!-- OWNER: "Terlalu banyak script terpisah (30+ file JS) dimuat sinkron di <head>/<body>
@@ -1754,6 +1768,7 @@ html.fz-booting #globalSky {
        saat tombolnya benar-benar mau digambar di layar akun. Boot FIEZEL sudah pernah
        tertahan berkas pihak ketiga (catatan m025-84 di atas); jalur itu tidak dibuka lagi. -->
   <script defer src="./features/auth/fiezel-google.js"></script>
+  <script defer src="./features/auth/fiezel-google-gate.js"></script>
   <!-- m025-367: layar masuk wajib (Selamat datang · Masuk · Daftar). Hanya memasang
        FiezelAuthScreen; app.js yang memutuskan kapan ia tampil (sesudah splash, sebelum
        perkenalan), jadi berkas ini tidak menahan boot. -->
@@ -1883,6 +1898,7 @@ html.fz-booting #globalSky {
   <script defer src="./features/interactive-chat/fiezel-chat-voice.js"></script>
   <script defer src="./features/pte/fiezel-pte-engine.js"></script>
   <script defer src="./features/pte/fiezel-pte-ui.js"></script>
+  <script defer src="./features/scholarship-radar/fiezel-scholarship-radar.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./features/skills-evidence/fiezel-skills-evidence.js"></script>
   <script defer src="./features/academic-readiness/fiezel-academic-readiness.js"></script>

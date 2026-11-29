@@ -629,7 +629,7 @@ export const HomeRedesignView: React.FC<HomeRedesignViewProps> = ({
             className="w-14 h-14 cursor-pointer hover:scale-105 transition-transform"
           >
             <img
-              src="./assets/brand/mochi-mascot-idle.png"
+              src="./assets/brand/mochi-mascot-headset.png"
               alt="Mochi"
               className="w-full h-full object-contain"
             />
