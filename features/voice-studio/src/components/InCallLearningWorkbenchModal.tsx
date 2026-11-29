@@ -9,7 +9,7 @@ import {
 import { type PteDiagnosticSpeechResult } from '../lib/braincore';
 import { type SpeechAlignmentResult } from '../lib/speechAlignment';
 import { playFiezelSfx } from '../lib/sfx';
-import { wbPick } from '../lib/i18n';
+import { stretchAudioBufferPreservingPitch } from '../lib/wsolaTimeStretch';
 import { JapaneseRubyDisplay } from './JapaneseRubyDisplay';
 import { resolveUnifiedPronunciation, translateAndPhoneticizeLiveText } from '../lib/liveCallHelper';
 import { containsHanzi } from '../lib/mandarinPhonetics';
@@ -757,7 +757,7 @@ function getWorkbenchUiStrings(locale?: LearnerLocale) {
       closeTitle: 'ปิดและคุยต่อ',
       preparingTitle: 'Fiezel กำลังเตรียมบทเรียน...',
       preparingSub: 'กำลังเรียบเรียงคำอธิบายภาพและแบบฝึกหัดเฉพาะสำหรับคุณ',
-      keyPointLabel: '💡 จุดสำคัญ:',
+      keyPointLabel: 'จุดสำคัญ:',
       syntaxLabel: 'โครงสร้างประโยค',
       listenBtn: 'ฟังเสียง',
       modeChoice: 'เลือกคำตอบ',
@@ -792,7 +792,7 @@ function getWorkbenchUiStrings(locale?: LearnerLocale) {
       closeTitle: '閉じて会話を続ける',
       preparingTitle: 'Fiezelが教材を準備中...',
       preparingSub: 'あなたに合わせた解説と練習問題を準備しています',
-      keyPointLabel: '💡 ポイント:',
+      keyPointLabel: 'ポイント:',
       syntaxLabel: '文の組み立てパターン',
       listenBtn: '音声を聞く',
       modeChoice: '選択',
@@ -827,7 +827,7 @@ function getWorkbenchUiStrings(locale?: LearnerLocale) {
       closeTitle: '关闭并继续对话',
       preparingTitle: '正在准备学习白板...',
       preparingSub: '正在为你定制专属图解与巩固练习',
-      keyPointLabel: '💡 要点:',
+      keyPointLabel: '要点:',
       syntaxLabel: '句型结构',
       listenBtn: '听发音',
       modeChoice: '选择',
@@ -862,7 +862,7 @@ function getWorkbenchUiStrings(locale?: LearnerLocale) {
       closeTitle: 'Tutup & Lanjut Ngobrol',
       preparingTitle: 'Menyiapkan papan belajar...',
       preparingSub: 'Meracik penjelasan visual dan latihan khusus untukmu',
-      keyPointLabel: '💡 Intinya:',
+      keyPointLabel: 'Intinya:',
       syntaxLabel: 'Pola Susunan Kalimat',
       listenBtn: 'Dengarkan',
       modeChoice: 'Pilihan',
@@ -896,7 +896,7 @@ function getWorkbenchUiStrings(locale?: LearnerLocale) {
     closeTitle: 'Close & Continue Talking',
     preparingTitle: 'Preparing learning board...',
     preparingSub: 'Building visual explanations and tailored practice for you',
-    keyPointLabel: '💡 Key Point:',
+    keyPointLabel: 'Key Point:',
     syntaxLabel: 'Sentence Pattern',
     listenBtn: 'Listen',
     modeChoice: 'Choice',
@@ -1339,7 +1339,7 @@ export function deriveContextualPedagogicalBoard(
             id: 'custom_live_ra',
             category: prefCat || 'academic_science',
             categoryLabel: 'Live Practice',
-            categoryIcon: '📖',
+            categoryIcon: '',
             title:
               action?.topicTitle && action.topicTitle.length < 70
                 ? action.topicTitle
@@ -2246,7 +2246,7 @@ export const PteDescribeImageCanvas: React.FC<{
           <div className="w-full space-y-2 py-1">
             <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#FAF6EE] border border-[#EADBCE]">
               <span className="text-[10.5px] font-bold text-[#8C7760] flex items-center gap-1.5">
-                <span>🧭</span>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block shrink-0"><circle cx="12" cy="12" r="8.5"/><polygon points="15.8,8.2 13.5,13.5 8.2,15.8 10.5,10.5"/></svg>
                 <span>Arah Mata Angin: N (Utara) • S (Selatan) • E (Timur) • W (Barat)</span>
               </span>
               <span className="text-[9.5px] font-extrabold px-2 py-0.5 rounded-md bg-[#E6F4EA] text-[#1B5E34]">
@@ -2554,7 +2554,7 @@ export const PteReadAloudCanvas: React.FC<{
           id: 'custom_live_ra',
           category: 'academic_science',
           categoryLabel: 'Live Practice',
-          categoryIcon: '📖',
+          categoryIcon: '',
           title: data.title || 'Read Aloud Practice',
           passageText: data.passageText,
           chunkedSegments: data.chunkedSegments,
@@ -2670,10 +2670,10 @@ export const PteReadAloudCanvas: React.FC<{
   }, [isSpeakRunning, speakSeconds]);
 
   const CATEGORY_TABS: Array<{ key: 'all' | PteRaCategory; label: string; icon: string; count: number }> = [
-    { key: 'all', label: 'Semua Soal', icon: '📚', count: PTE_READ_ALOUD_BANK.length },
-    { key: 'cookery_hospitality', label: 'Cookery & Hospitality', icon: '🍳', count: getPteRaQuestionsByCategory('cookery_hospitality').length },
-    { key: 'australia_perth', label: 'Perth & WA Ecology', icon: '☀️', count: getPteRaQuestionsByCategory('australia_perth').length },
-    { key: 'academic_science', label: 'Academic & Science', icon: '🔬', count: getPteRaQuestionsByCategory('academic_science').length },
+    { key: 'all', label: 'Semua Soal', icon: '', count: PTE_READ_ALOUD_BANK.length },
+    { key: 'cookery_hospitality', label: 'Cookery & Hospitality', icon: '', count: getPteRaQuestionsByCategory('cookery_hospitality').length },
+    { key: 'australia_perth', label: 'Perth & WA Ecology', icon: '', count: getPteRaQuestionsByCategory('australia_perth').length },
+    { key: 'academic_science', label: 'Academic & Science', icon: '', count: getPteRaQuestionsByCategory('academic_science').length },
   ];
 
   return (
@@ -2688,7 +2688,7 @@ export const PteReadAloudCanvas: React.FC<{
                 : 'PTE Academic • Read Aloud'}
             </span>
             <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold">
-              🔥 {activeQuestion.examFrequency}
+              {activeQuestion.examFrequency}
             </span>
           </div>
           <span className="text-[10px] text-[#8C7760] font-semibold">
@@ -2762,7 +2762,7 @@ export const PteReadAloudCanvas: React.FC<{
               onClick={handleRandomQuestion}
               className="px-2.5 py-1 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-[10.5px] font-bold cursor-pointer active:scale-95 transition-all flex items-center gap-1"
             >
-              <span>🎲</span>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block shrink-0"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
               <span>Acak Soal Ujian Asli</span>
             </button>
           </div>
@@ -2850,7 +2850,7 @@ export const PteReadAloudCanvas: React.FC<{
                 onClick={() => onSpeakPreview(activeQuestion.passageText)}
                 className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF4E8] hover:bg-[#F3EBE0] text-[#5C4A38] text-[11px] font-bold cursor-pointer transition-colors active:scale-95"
               >
-                <span>🔊</span>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block shrink-0"><polygon points="5,9 9,9 14,5 14,19 9,15 5,15"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>
                 <span>
                   {isGeneralMode
                     ? 'Dengarkan Contoh Pengucapan'
@@ -2953,7 +2953,7 @@ export const PteReadAloudCanvas: React.FC<{
               {/* Pacing Speedometer Alert (khusus PTE) */}
               <div className="p-2 rounded-xl bg-[#FAF6EE] border border-[#EADBCE] flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-lg">⏱️</span>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block shrink-0"><circle cx="12" cy="13" r="7.5"/><path d="M10 3.5h4M12 3.5V6M12 9.5v3.8l2.4 1.6"/></svg>
                   <div>
                     <span className="text-xs font-bold text-[#231A12] block">{wbT(locale, 'Steady Pacing (120-140 WPM)', 'Pacing Konsisten (120 - 140 WPM)')}</span>
                     <span className="text-[9.5px] text-[#8C7760]">{wbT(locale, 'Take a short breath only at // breaks', 'Tarik nafas pendek hanya pada tanda jeda //')}</span>
@@ -2993,7 +2993,7 @@ export const PteReadAloudCanvas: React.FC<{
                       onClick={() => onSpeakPreview(p.word)}
                       className="mt-1 text-left text-[9.5px] font-bold text-[#B85D43] hover:underline cursor-pointer"
                     >
-                      {wbT(locale, '🔊 Preview word pronunciation', '🔊 Tes dengar suku kata')}
+                      {wbT(locale, 'Preview word pronunciation', 'Tes dengar suku kata')}
                     </button>
                   )}
                 </div>
@@ -3004,7 +3004,7 @@ export const PteReadAloudCanvas: React.FC<{
           {!isGeneralMode ? (
             <div className="p-3.5 rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] shadow-2xs space-y-2">
               <div className="flex items-center gap-1.5 pb-1 border-b border-[#DBEAFE]">
-                <span className="text-sm">💡</span>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block shrink-0"><path d="M9 15c-1.5-1.2-2.4-2.8-2.4-4.8a5.4 5.4 0 0 1 10.8 0c0 2-.9 3.6-2.4 4.8-.6.5-.9 1.2-.9 2H9.9c0-.8-.3-1.5-.9-2Z"/><path d="M9.6 19.5h4.8"/></svg>
                 <span className="text-xs font-extrabold text-[#1E40AF]">
                   {wbT(locale, 'PTE 42+ Read Aloud Tips & Strategy', 'Trik & Tips Rahasia Lulus PTE 42 Read Aloud')}
                 </span>
@@ -3012,20 +3012,20 @@ export const PteReadAloudCanvas: React.FC<{
 
               <div className="space-y-1.5 text-[10.5px] text-[#1E3A8A] leading-snug">
                 <div className="p-2 rounded-xl bg-[#DBEAFE]/40 border border-[#BFDBFE] flex flex-col gap-1">
-                  <span className="font-bold text-blue-700">{wbT(locale, '⚡ One-Sentence Hack:', '⚡ Trik 1-Kalimat APEUni (One-Sentence Hack):')}</span>
+                  <span className="font-bold text-blue-700">{wbT(locale, 'One-Sentence Hack:', 'Trik 1-Kalimat APEUni (One-Sentence Hack):')}</span>
                   <span>{activeQuestion.oneSentenceHack}</span>
                 </div>
                 <div className="p-2 rounded-xl bg-[#DBEAFE]/40 border border-[#BFDBFE] flex items-start gap-1.5">
-                  <span className="font-bold text-blue-700 shrink-0">🎯 Monotone Pitch:</span>
+                  <span className="font-bold text-blue-700 shrink-0">Monotone Pitch:</span>
                   <span>{wbT(locale, 'Hold a steady 135-145 Hz pitch for optimal fluency recognition.', 'Pertahankan nada datar 135-145 Hz. Pearson acoustic engine mendeteksi kelancaran konstan dengan skor kelancaran tertinggi.')}</span>
                 </div>
                 <div className="p-2 rounded-xl bg-[#DBEAFE]/40 border border-[#BFDBFE] flex items-start gap-1.5">
-                  <span className="font-bold text-blue-700 shrink-0">{wbT(locale, '💨 0.3s Pause:', '💨 Jeda 0.3 Detik:')}</span>
+                  <span className="font-bold text-blue-700 shrink-0">{wbT(locale, '0.3s Pause:', 'Jeda 0.3 Detik:')}</span>
                   <span>{wbT(locale, 'Take a brief breath at // breaks without audible sighing.', 'Ambil nafas pendek di tanda // tanpa menghela nafas keras di mikrofon.')}</span>
                 </div>
                 {activeQuestion.examinerTips && (
                   <div className="p-2 rounded-xl bg-white/70 border border-[#BFDBFE] flex items-start gap-1.5 text-[#1E3A8A]">
-                    <span className="font-bold text-amber-700 shrink-0">{wbT(locale, '📌 Examiner Tip:', '📌 Tips Penguji:')}</span>
+                    <span className="font-bold text-amber-700 shrink-0">{wbT(locale, 'Examiner Tip:', 'Tips Penguji:')}</span>
                     <span>{activeQuestion.examinerTips}</span>
                   </div>
                 )}
@@ -3034,7 +3034,7 @@ export const PteReadAloudCanvas: React.FC<{
           ) : (
             <div className="p-3.5 rounded-2xl bg-[#FFFDF8] border border-[#EADBCE] shadow-2xs space-y-2">
               <div className="flex items-center gap-1.5 pb-1 border-b border-[#F0E6D9]">
-                <span className="text-sm">📖</span>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block shrink-0"><path d="M12 6.6C10 4.9 7.6 4.2 3.6 4.2v13.2c4 0 6.4.7 8.4 2.4 2-1.7 4.4-2.4 8.4-2.4V4.2c-4 0-6.4.7-8.4 2.4Z"/><path d="M12 6.6v13.2"/></svg>
                 <span className="text-xs font-extrabold text-[#231A12]">
                   {wbT(locale, 'Read Aloud & AI Evaluation Guide', 'Panduan Baca Nyaring & Evaluasi AI')}
                 </span>
@@ -3088,7 +3088,7 @@ export const PteScorecardCanvas: React.FC<{
                 : 'bg-[#FEF2F2] text-[#DC2626]'
           }`}
         >
-          {!hasSample ? 'MENUNGGU SAMPEL SUARA' : data.passed ? '✓ TARGET TERCAPAI' : '⚠️ REMEDIAL WAJIB'}
+          {!hasSample ? 'MENUNGGU SAMPEL SUARA' : data.passed ? '✓ TARGET TERCAPAI' : '⚠ REMEDIAL WAJIB'}
         </span>
       </div>
 
@@ -3223,7 +3223,7 @@ export const PteScorecardCanvas: React.FC<{
                 onClick={() => onSpeakPreview && onSpeakPreview(word)}
                 className="px-2.5 py-1 rounded-xl bg-white border border-[#F87171] text-[#991B1B] text-xs font-bold flex items-center gap-1 cursor-pointer hover:bg-[#FEE2E2]"
               >
-                <span>🔊</span>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block shrink-0"><polygon points="5,9 9,9 14,5 14,19 9,15 5,15"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>
                 <span>{word}</span>
               </button>
             ))}
@@ -4098,7 +4098,15 @@ export const InCallLearningWorkbenchModal: React.FC<InCallLearningWorkbenchProps
       ) as typeof rawComponentUi;
 
   // Solvely-Parity Interactive Whiteboard Studio Controls
-  const [playbackSpeed, setPlaybackSpeed] = useState<0.75 | 1 | 1.25 | 1.5>(1);
+  const [playbackSpeed, setPlaybackSpeed] = useState<0.75 | 1 | 1.25 | 1.5>(() => {
+    try {
+      const saved = Number(window.localStorage.getItem('fz_voice_speech_rate'));
+      if (saved <= 0.82) return 0.75;
+      if (saved >= 1.4) return 1.5;
+      if (saved >= 1.15) return 1.25;
+    } catch {}
+    return 1;
+  });
   const [isWritingPlaying, setIsWritingPlaying] = useState<boolean>(true);
   const [replayNonce, setReplayNonce] = useState<number>(0);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
@@ -4791,17 +4799,16 @@ export const InCallLearningWorkbenchModal: React.FC<InCallLearningWorkbenchProps
     boardState?.summary,
   ]);
 
-  // Update active audio playback speed smoothly without resetting progress
+  // Update active audio playback speed smoothly without resetting progress (pitch-preserved via WSOLA / preservesPitch)
   useEffect(() => {
-    if (trackSourceNodeRef.current) {
-      try {
-        trackSourceNodeRef.current.playbackRate.value = playbackSpeed;
-      } catch {
-        // Ignore rate update error
-      }
-    }
+    try {
+      window.localStorage.setItem('fz_voice_speech_rate', String(playbackSpeed));
+    } catch {}
     if (lockstepAudioRef.current) {
       try {
+        (lockstepAudioRef.current as any).preservesPitch = true;
+        (lockstepAudioRef.current as any).webkitPreservesPitch = true;
+        (lockstepAudioRef.current as any).mozPreservesPitch = true;
         lockstepAudioRef.current.playbackRate = playbackSpeed;
       } catch {
         // Ignore rate update error
@@ -5699,11 +5706,18 @@ export const InCallLearningWorkbenchModal: React.FC<InCallLearningWorkbenchProps
           if (cancelled || lockstepSeqIdRef.current !== seqId) return;
           if (ctx.state === 'running') {
             setNeedsAudioUnlock(false);
-            const src = ctx.createBufferSource();
-            src.buffer = chunkRes.audioBuffer;
-            src.playbackRate.value = playbackSpeedRef.current;
-            src.connect(ctx.destination);
-            trackSourceNodeRef.current = src;
+            const rawChunkBuffer = chunkRes.audioBuffer;
+            const initialRate = playbackSpeedRef.current;
+            let activeSrc = ctx.createBufferSource();
+            activeSrc.buffer = stretchAudioBufferPreservingPitch(
+              ctx,
+              rawChunkBuffer,
+              initialRate,
+              seekInChunkSec
+            );
+            activeSrc.playbackRate.value = 1.0;
+            activeSrc.connect(ctx.destination);
+            trackSourceNodeRef.current = activeSrc;
 
             let settled = false;
             const completeBuffer = () => {
@@ -5711,7 +5725,7 @@ export const InCallLearningWorkbenchModal: React.FC<InCallLearningWorkbenchProps
               settled = true;
               advanceToNextOrDone();
             };
-            src.onended = completeBuffer;
+            activeSrc.onended = completeBuffer;
 
             onStopMainAudioRef.current?.();
             try {
@@ -5719,7 +5733,7 @@ export const InCallLearningWorkbenchModal: React.FC<InCallLearningWorkbenchProps
             } catch {
               // Ignore
             }
-            src.start(0, seekInChunkSec);
+            activeSrc.start(0);
             if (lastChunkEndedPerf > 0) {
               interChunkGapsMs.push(Math.round(performance.now() - lastChunkEndedPerf));
               lastChunkEndedPerf = 0;
@@ -5743,7 +5757,7 @@ export const InCallLearningWorkbenchModal: React.FC<InCallLearningWorkbenchProps
             );
             let anchorAudioSec = seekInChunkSec;
             let anchorCtxTime = ctx.currentTime;
-            let anchorRate = playbackSpeedRef.current;
+            let anchorRate = initialRate;
             // Latensi keluaran penuh (termasuk headset Bluetooth) agar papan mengikuti suara yang BENAR-BENAR terdengar,
             // dikurangi ~45 ms lead visual (seperti subtitle film yang muncul sepersekian detik sebelum diucapkan).
             const hwLatency = Math.min(
@@ -5757,13 +5771,33 @@ export const InCallLearningWorkbenchModal: React.FC<InCallLearningWorkbenchProps
               const currRate = playbackSpeedRef.current;
               const elapsedInAnchor = Math.max(0, nowCtx - anchorCtxTime);
               const currentAudioSec = anchorAudioSec + elapsedInAnchor * anchorRate;
-              if (Math.abs(currRate - anchorRate) > 0.001) {
+              if (Math.abs(currRate - anchorRate) > 0.01) {
                 anchorAudioSec = currentAudioSec;
                 anchorCtxTime = nowCtx;
                 anchorRate = currRate;
-                try {
-                  src.playbackRate.value = currRate;
-                } catch {}
+                if (currentAudioSec + 0.06 < rawChunkBuffer.duration) {
+                  try {
+                    const prevSrc = activeSrc;
+                    prevSrc.onended = null;
+                    try {
+                      prevSrc.stop();
+                      prevSrc.disconnect();
+                    } catch {}
+                    const nextSrc = ctx.createBufferSource();
+                    nextSrc.buffer = stretchAudioBufferPreservingPitch(
+                      ctx,
+                      rawChunkBuffer,
+                      currRate,
+                      currentAudioSec
+                    );
+                    nextSrc.playbackRate.value = 1.0;
+                    nextSrc.connect(ctx.destination);
+                    nextSrc.onended = completeBuffer;
+                    activeSrc = nextSrc;
+                    trackSourceNodeRef.current = nextSrc;
+                    nextSrc.start(0);
+                  } catch {}
+                }
               }
               const audibleSec = Math.max(0, currentAudioSec - outLatCompensation);
               const localRatio = computeLocalRatioFromAudible(audibleSec);
@@ -5788,6 +5822,9 @@ export const InCallLearningWorkbenchModal: React.FC<InCallLearningWorkbenchProps
         return;
       }
       const audio = new Audio(chunkRes.dataUrl);
+      (audio as any).preservesPitch = true;
+      (audio as any).webkitPreservesPitch = true;
+      (audio as any).mozPreservesPitch = true;
       audio.playbackRate = playbackSpeedRef.current;
       lockstepAudioRef.current = audio;
       try {
@@ -6403,7 +6440,7 @@ export const InCallLearningWorkbenchModal: React.FC<InCallLearningWorkbenchProps
         </div>
         {boardState?.patternFormula && (
           <div className="text-[10.5px] font-medium text-[#5C4A38] bg-[#FAF4E8] px-2.5 py-1.5 rounded-xl border border-[#F0E6D9] line-clamp-2">
-            💡 <span className="font-semibold">{boardState.patternFormula}</span>
+            <span className="font-semibold">{boardState.patternFormula}</span>
           </div>
         )}
       </aside>
@@ -8040,7 +8077,8 @@ export const InCallLearningWorkbenchModal: React.FC<InCallLearningWorkbenchProps
                             boardState?.patternFormula,
                             {
                               isQuizSuccess: true,
-                              misconceptionId: resolvedMisconceptionId,
+                              competencyId: ev.competencyId,
+                              misconceptionId: ev.misconceptionId || resolvedMisconceptionId,
                             }
                           );
                         }
@@ -8113,7 +8151,8 @@ export const InCallLearningWorkbenchModal: React.FC<InCallLearningWorkbenchProps
                               isQuizSuccess: false,
                               isQuizFailure: true,
                               trapWrongToken: ev.userAnswer,
-                              misconceptionId: resolvedMisconceptionId,
+                              competencyId: ev.competencyId,
+                              misconceptionId: ev.misconceptionId || resolvedMisconceptionId,
                             }
                           );
                         }

@@ -107,6 +107,9 @@
   function detectSession(host) {
     try {
       if (!host) return 'quiz';
+      if (host.closest && host.closest('.fiezel-ob')) {
+        return 'onboarding';
+      }
       if (host.closest('.writing-stage') ||
           host.closest('.writing-shell') ||
           host.classList.contains('writing-mascot') ||
@@ -176,22 +179,51 @@
       m.setAura(null);
       return;
     }
+    if (session === 'onboarding') {
+      var obBox = host.closest ? host.closest('[data-ob-mascot]') : null;
+      var obIntent = (obBox && obBox.getAttribute && obBox.getAttribute('data-ob-mascot-intent')) || 'greeting';
+      if (obIntent === 'curious') {
+        m.setAccessory('glasses');
+        m.setAura('blue');
+        m.setMood('dots');
+      } else if (obIntent === 'observing' || obIntent === 'listening') {
+        m.setAccessory('headset');
+        m.setAura('gold');
+        m.setMood('dots');
+      } else if (obIntent === 'encouraging' || obIntent === 'pointing' || obIntent === 'celebrating' || obIntent === 'proud') {
+        m.setAccessory('teacher');
+        m.setAura('gold');
+        m.setMood('happy');
+      } else {
+        m.setAccessory('teacher');
+        m.setAura('gold');
+        m.setMood('dots');
+      }
+      return;
+    }
     if (session === 'home') {
-      m.setAccessory('headset');
-      m.setAura('gold');
-      m.setMood('happy');
+      m.setAccessory(null);
+      m.setAura(null);
+      m.setFx(null);
+      m.setMood('dots');
+      m.retractHands();
+      m.autoExpressions = false;
     } else if (session === 'listening') {
       m.setAccessory('headset');
       m.setAura('blue');
+      m.autoExpressions = !strict;
     } else if (session === 'reading') {
       m.setAccessory('glasses');
       m.setAura(null);
+      m.autoExpressions = !strict;
     } else if (session === 'writing') {
       m.setAccessory('pencil');
       m.setAura(null);
+      m.autoExpressions = !strict;
     } else {
       m.setAccessory(null);
       m.setAura(null);
+      m.autoExpressions = !strict;
     }
   }
 
@@ -522,6 +554,16 @@
         case 'level-up':
         case 'completion':
         case 'lesson-complete':
+          if (detectSession(host) === 'home') {
+            m.setMood('dots');
+            m.setBadge(null);
+            m.setAura(null);
+            m.setFx(null);
+            m.retractHands();
+            m.autoExpressions = false;
+            m.triggerHop(0.14);
+            break;
+          }
           host.__mochiHoldUntil = Date.now() + 2500;
           m.setMood('happy');
           m.setAura('amber');
@@ -692,14 +734,15 @@
     } catch (_) {}
     var svg = host.querySelector ? host.querySelector('.fz-svg') : null;
     if (svg) {
-      svg.style.opacity = '';
-      svg.style.display = '';
+      svg.style.removeProperty('opacity');
+      svg.style.removeProperty('display');
+      svg.style.removeProperty('visibility');
     }
-    var fallbackImg = host.querySelector ? host.querySelector('.fz-vissol-mascot-img') : null;
-    if (fallbackImg && pool.failed) {
-      fallbackImg.style.opacity = '';
-      fallbackImg.style.display = '';
-      fallbackImg.style.visibility = '';
+    var fallbackImg = host.querySelector ? host.querySelector('.fz-vissol-mascot-img, .fz-vissol-mascot-fallback-svg') : null;
+    if (fallbackImg) {
+      fallbackImg.style.removeProperty('opacity');
+      fallbackImg.style.removeProperty('display');
+      fallbackImg.style.removeProperty('visibility');
     }
     if (pool.ro) {
       try { pool.ro.unobserve(host); } catch (_) {}
@@ -764,7 +807,7 @@
       svg.style.setProperty('display', 'none', 'important');
       svg.style.setProperty('visibility', 'hidden', 'important');
     }
-    var fallbackImg = host.querySelector('.fz-vissol-mascot-img');
+    var fallbackImg = host.querySelector('.fz-vissol-mascot-img, .fz-vissol-mascot-fallback-svg');
     if (fallbackImg) {
       fallbackImg.style.setProperty('opacity', '0', 'important');
       fallbackImg.style.setProperty('display', 'none', 'important');
@@ -782,10 +825,10 @@
       m.setBadge(null); // Purple badge GONE on mount/idle!
       m.setFx(null);
       m.retractHands();
-      if (targetSession !== 'home' && m.mood !== 'dots') m.setMood('dots');
+      if (m.mood !== 'dots') m.setMood('dots');
       applySessionAccessories(m, host);
       m.resume();
-      if (typeof m.triggerEarWiggle === 'function') m.triggerEarWiggle(1.1);
+      if (targetSession !== 'home' && typeof m.triggerEarWiggle === 'function') m.triggerEarWiggle(1.1);
     } catch (_) {}
 
     // Re-calibrate size after CSS modal/card pop animations settle (280ms) ONLY if box actually changed
@@ -836,6 +879,7 @@
   function isActiveStageHost(el) {
     if (!el || !el.closest) return false;
     return !!(
+      el.closest('.fiezel-ob') ||
       el.closest('.quiz-stage') ||
       el.closest('.quiz-shell') ||
       el.closest('.fsl-player') ||
@@ -888,6 +932,18 @@
     try {
       if (!motionAllowed()) {
         if (pool.mochi) destroyPool();
+        try {
+          var wraps = global.document.querySelectorAll('.fz-vissol-mascot-wrap');
+          for (var w = 0; w < wraps.length; w++) {
+            wraps[w].classList.remove('has-3d-mochi', 'mochi-active');
+            var img = wraps[w].querySelector('.fz-vissol-mascot-img');
+            if (img) {
+              img.style.removeProperty('display');
+              img.style.removeProperty('opacity');
+              img.style.removeProperty('visibility');
+            }
+          }
+        } catch (_) {}
         return;
       }
       if (!global.FiezelMochi) {

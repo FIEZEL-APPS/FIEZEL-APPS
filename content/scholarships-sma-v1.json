@@ -1,0 +1,1421 @@
+{
+  "protocol": "1.7",
+  "schema": "fiezel-scholarships-feed-v1",
+  "generatedAt": "2026-11-27T05:00:00.000Z",
+  "source": "offline_seed",
+  "lastSyncedAt": null,
+  "sources": [
+    {
+      "id": "src-puspresnas-ri",
+      "label": "Puspresnas & BIM Kemdiktisaintek RI",
+      "domain": "bim.kemdiktisaintek.go.id",
+      "url": "https://bim.kemdiktisaintek.go.id",
+      "defaultCountry": "RI",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-usembassy-id",
+      "label": "Kedutaan Besar AS Jakarta",
+      "domain": "id.usembassy.gov",
+      "url": "https://id.usembassy.gov/education-culture/exchange-programs/",
+      "defaultCountry": "US",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-bina-antarbudaya",
+      "label": "Yayasan Bina Antarbudaya (AFS & KL-YES)",
+      "domain": "bina-antarbudaya.or.id",
+      "url": "https://bina-antarbudaya.or.id",
+      "defaultCountry": "GLOBAL",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-embjapan-id",
+      "label": "Kedutaan Besar Jepang di Indonesia",
+      "domain": "id.emb-japan.go.jp",
+      "url": "https://www.id.emb-japan.go.jp/sch.html",
+      "defaultCountry": "JP",
+      "defaultTrack": "ja",
+      "builtIn": true
+    },
+    {
+      "id": "src-jst-sakura",
+      "label": "JST Sakura Science Japan",
+      "domain": "ssp.jst.go.jp",
+      "url": "https://ssp.jst.go.jp/EN/",
+      "defaultCountry": "JP",
+      "defaultTrack": "ja",
+      "builtIn": true
+    },
+    {
+      "id": "src-moe-sg",
+      "label": "Ministry of Education Singapore",
+      "domain": "moe.gov.sg",
+      "url": "https://www.moe.gov.sg/financial-matters/awards-scholarships/asean-scholarship/indonesia",
+      "defaultCountry": "SG",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-uwc-id",
+      "label": "UWC Indonesia National Committee",
+      "domain": "id.uwc.org",
+      "url": "https://www.id.uwc.org",
+      "defaultCountry": "GLOBAL",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-goethe-pasch",
+      "label": "Goethe-Institut Indonesien (PASCH)",
+      "domain": "goethe.de",
+      "url": "https://www.goethe.de/ins/id/id/spr/pas.html",
+      "defaultCountry": "DE",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-yygs-yale",
+      "label": "Yale Young Global Scholars (Yale Univ.)",
+      "domain": "globalscholars.yale.edu",
+      "url": "https://globalscholars.yale.edu",
+      "defaultCountry": "US",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-techgirls-us",
+      "label": "TechGirls · U.S. Department of State",
+      "domain": "techgirlsglobal.org",
+      "url": "https://techgirlsglobal.org",
+      "defaultCountry": "US",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-afs-global-stem",
+      "label": "AFS Global STEM Accelerators",
+      "domain": "afs.org",
+      "url": "https://afs.org/global-stem/",
+      "defaultCountry": "GLOBAL",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-british-council",
+      "label": "British Council Indonesia · Study UK",
+      "domain": "britishcouncil.id",
+      "url": "https://www.britishcouncil.id/en/study-uk",
+      "defaultCountry": "UK",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-garuda-s1",
+      "label": "Beasiswa Garuda Kemdiktisaintek RI (S1)",
+      "domain": "beasiswagaruda.kemdiktisaintek.go.id",
+      "url": "https://beasiswagaruda.kemdiktisaintek.go.id",
+      "defaultCountry": "RI",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-mitsui-bussan",
+      "label": "Mitsui-Bussan Scholarship Japan (S1)",
+      "domain": "mitsuibussan-sc.or.jp",
+      "url": "https://www.mitsuibussan-sc.or.jp",
+      "defaultCountry": "JP",
+      "defaultTrack": "ja",
+      "builtIn": true
+    },
+    {
+      "id": "src-nus-asean",
+      "label": "NUS Singapore · ASEAN Undergraduate (S1)",
+      "domain": "nus.edu.sg",
+      "url": "https://www.nus.edu.sg/oam/scholarships/freshmen-sprs/asean-undergraduate-scholarship",
+      "defaultCountry": "SG",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-turkiye-burslari",
+      "label": "Türkiye Bursları Pemerintah Turki (S1)",
+      "domain": "turkiyeburslari.gov.tr",
+      "url": "https://www.turkiyeburslari.gov.tr",
+      "defaultCountry": "TR",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-stipendium-hu",
+      "label": "Stipendium Hungaricum Hungaria (S1)",
+      "domain": "stipendiumhungaricum.hu",
+      "url": "https://stipendiumhungaricum.hu",
+      "defaultCountry": "HU",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-gks-korea",
+      "label": "Study in Korea · NIIED GKS-U (S1)",
+      "domain": "studyinkorea.go.kr",
+      "url": "https://www.studyinkorea.go.kr",
+      "defaultCountry": "KR",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-pearson-toronto",
+      "label": "University of Toronto · Pearson S1",
+      "domain": "future.utoronto.ca",
+      "url": "https://future.utoronto.ca/pearson/",
+      "defaultCountry": "CA",
+      "defaultTrack": "en",
+      "builtIn": true
+    },
+    {
+      "id": "src-campuschina",
+      "label": "Campus China · China Scholarship Council (CSC S1)",
+      "domain": "campuschina.org",
+      "url": "https://www.campuschina.org",
+      "defaultCountry": "CN",
+      "defaultTrack": "zh",
+      "builtIn": true
+    },
+    {
+      "id": "src-taiwan-moe",
+      "label": "MOE Taiwan Scholarship & Huayu · TETO",
+      "domain": "taiwanscholarship.moe.gov.tw",
+      "url": "https://taiwanscholarship.moe.gov.tw",
+      "defaultCountry": "TW",
+      "defaultTrack": "zh",
+      "builtIn": true
+    },
+    {
+      "id": "src-chinese-clec",
+      "label": "Chinese.cn · CLEC Chinese Bridge & Confucius",
+      "domain": "chinese.cn",
+      "url": "https://bridge.chinese.cn",
+      "defaultCountry": "CN",
+      "defaultTrack": "zh",
+      "builtIn": true
+    }
+  ],
+  "discoveredCount": 0,
+  "items": [
+    {
+      "id": "uwc-id",
+      "title": "United World Colleges (UWC) Scholarship",
+      "shortTitle": "UWC International IB",
+      "organizer": "UWC Indonesia National Committee",
+      "countryCode": "GLOBAL",
+      "degreeLevel": "sma",
+      "category": "boarding_ib",
+      "fundingType": "need_based_full",
+      "languageTrack": "en",
+      "secondaryTrack": null,
+      "targetGrades": [
+        10,
+        11
+      ],
+      "requiresGapYear": true,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 80,
+      "genderRule": "any",
+      "durationMonths": 24,
+      "officialUrl": "https://www.id.uwc.org",
+      "recommendedActions": [
+        "reading",
+        "writing",
+        "chat"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "closing_soon",
+        "cycleId": "2026-2026",
+        "openDate": "2026-11-01",
+        "closeDate": "2026-11-30",
+        "daysUntilOpen": 0,
+        "daysUntilClose": 4,
+        "closeYear": 2026
+      },
+      "birthBounds": {
+        "minBirthDate": "2008-07-01",
+        "maxBirthDate": "2011-07-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "pearson-toronto-s1",
+      "title": "Lester B. Pearson International Scholarship (Univ. of Toronto)",
+      "shortTitle": "Pearson S1 Kanada",
+      "organizer": "University of Toronto, Canada",
+      "countryCode": "CA",
+      "degreeLevel": "s1",
+      "category": "undergrad_full",
+      "fundingType": "fully_funded",
+      "languageTrack": "en",
+      "secondaryTrack": null,
+      "targetGrades": [
+        12
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": true,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 88,
+      "genderRule": "any",
+      "durationMonths": 48,
+      "officialUrl": "https://future.utoronto.ca/pearson/",
+      "recommendedActions": [
+        "writing",
+        "reading",
+        "chat"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "closing_soon",
+        "cycleId": "2026-2026",
+        "openDate": "2026-09-15",
+        "closeDate": "2026-11-30",
+        "daysUntilOpen": 0,
+        "daysUntilClose": 4,
+        "closeYear": 2026
+      },
+      "birthBounds": {
+        "minBirthDate": "2005-09-01",
+        "maxBirthDate": "2011-09-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "techgirls-usa",
+      "title": "TechGirls Summer Exchange Program (USA)",
+      "shortTitle": "TechGirls STEM USA",
+      "organizer": "U.S. Department of State & Legacy International",
+      "countryCode": "US",
+      "degreeLevel": "sma",
+      "category": "summer_program",
+      "fundingType": "fully_funded",
+      "languageTrack": "en",
+      "secondaryTrack": null,
+      "targetGrades": [
+        10,
+        11
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 80,
+      "genderRule": "female",
+      "durationMonths": 1,
+      "officialUrl": "https://techgirlsglobal.org",
+      "recommendedActions": [
+        "chat",
+        "writing",
+        "reading"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "open",
+        "cycleId": "2026-2026",
+        "openDate": "2026-10-15",
+        "closeDate": "2026-12-12",
+        "daysUntilOpen": 0,
+        "daysUntilClose": 16,
+        "closeYear": 2026
+      },
+      "birthBounds": {
+        "minBirthDate": "2010-07-10",
+        "maxBirthDate": "2012-07-10"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "yygs-yale",
+      "title": "Yale Young Global Scholars (YYGS)",
+      "shortTitle": "YYGS Yale University",
+      "organizer": "Yale University",
+      "countryCode": "US",
+      "degreeLevel": "sma",
+      "category": "summer_program",
+      "fundingType": "need_based_full",
+      "languageTrack": "en",
+      "secondaryTrack": null,
+      "targetGrades": [
+        10,
+        11
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 85,
+      "genderRule": "any",
+      "durationMonths": 0.5,
+      "officialUrl": "https://globalscholars.yale.edu",
+      "recommendedActions": [
+        "reading",
+        "writing",
+        "grammar"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "open",
+        "cycleId": "2026-2027",
+        "openDate": "2026-09-15",
+        "closeDate": "2027-01-10",
+        "daysUntilOpen": 0,
+        "daysUntilClose": 45,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2009-07-19",
+        "maxBirthDate": "2011-07-19"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "stipendium-hungaricum-s1",
+      "title": "Stipendium Hungaricum Bachelor Scholarship (Hungaria)",
+      "shortTitle": "Stipendium Hungaricum S1",
+      "organizer": "Tempus Public Foundation & Pemerintah Hungaria",
+      "countryCode": "HU",
+      "degreeLevel": "s1",
+      "category": "undergrad_full",
+      "fundingType": "fully_funded",
+      "languageTrack": "en",
+      "secondaryTrack": null,
+      "targetGrades": [
+        12
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": true,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 80,
+      "genderRule": "any",
+      "durationMonths": 42,
+      "officialUrl": "https://stipendiumhungaricum.hu",
+      "recommendedActions": [
+        "reading",
+        "grammar",
+        "writing"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "open",
+        "cycleId": "2026-2027",
+        "openDate": "2026-11-15",
+        "closeDate": "2027-01-15",
+        "daysUntilOpen": 0,
+        "daysUntilClose": 50,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2003-08-31",
+        "maxBirthDate": "2009-08-31"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "cgs-csc-s1",
+      "title": "Chinese Government Scholarship (CGS / CSC Type A — S1 Tiongkok)",
+      "shortTitle": "Beasiswa Pemerintah Tiongkok CSC S1",
+      "organizer": "China Scholarship Council (CSC) & Kedutaan Besar RRT",
+      "countryCode": "CN",
+      "degreeLevel": "s1",
+      "category": "undergrad_full",
+      "fundingType": "fully_funded",
+      "languageTrack": "zh",
+      "secondaryTrack": "en",
+      "targetGrades": [
+        12
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": true,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 80,
+      "genderRule": "any",
+      "durationMonths": 60,
+      "officialUrl": "https://www.campuschina.org",
+      "recommendedActions": [
+        "zh_pinyin",
+        "vocab",
+        "grammar"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "open",
+        "cycleId": "2026-2027",
+        "openDate": "2026-11-15",
+        "closeDate": "2027-02-15",
+        "daysUntilOpen": 0,
+        "daysUntilClose": 81,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2003-09-01",
+        "maxBirthDate": "2010-09-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "asean-nus-ntu-s1",
+      "title": "ASEAN Undergraduate Scholarship (NUS, NTU, SMU Singapore)",
+      "shortTitle": "ASEAN S1 NUS / NTU",
+      "organizer": "National University of Singapore (NUS) & NTU Singapore",
+      "countryCode": "SG",
+      "degreeLevel": "s1",
+      "category": "undergrad_full",
+      "fundingType": "fully_funded",
+      "languageTrack": "en",
+      "secondaryTrack": null,
+      "targetGrades": [
+        12
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 88,
+      "genderRule": "any",
+      "durationMonths": 48,
+      "officialUrl": "https://www.nus.edu.sg/oam/scholarships/freshmen-sprs/asean-undergraduate-scholarship",
+      "recommendedActions": [
+        "reading",
+        "writing",
+        "grammar"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "open",
+        "cycleId": "2026-2027",
+        "openDate": "2026-11-05",
+        "closeDate": "2027-02-26",
+        "daysUntilOpen": 0,
+        "daysUntilClose": 92,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2004-08-01",
+        "maxBirthDate": "2010-08-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "seaylp-usa",
+      "title": "Southeast Asia Youth Leadership Program (SEAYLP)",
+      "shortTitle": "SEAYLP Leadership USA",
+      "organizer": "U.S. Embassy Jakarta & Northern Illinois University",
+      "countryCode": "US",
+      "degreeLevel": "sma",
+      "category": "summer_program",
+      "fundingType": "fully_funded",
+      "languageTrack": "en",
+      "secondaryTrack": null,
+      "targetGrades": [
+        10,
+        11
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 80,
+      "genderRule": "any",
+      "durationMonths": 1,
+      "officialUrl": "https://id.usembassy.gov/education-culture/exchange-programs/",
+      "recommendedActions": [
+        "chat",
+        "speaking",
+        "writing"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "opening_soon",
+        "cycleId": "2026-2027",
+        "openDate": "2026-12-10",
+        "closeDate": "2027-01-25",
+        "daysUntilOpen": 13,
+        "daysUntilClose": 60,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2010-04-01",
+        "maxBirthDate": "2012-04-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "afs-stem-global",
+      "title": "AFS Global STEM Accelerators Scholarship",
+      "shortTitle": "AFS Global STEM",
+      "organizer": "AFS Intercultural Programs & University of Pennsylvania CSIS",
+      "countryCode": "GLOBAL",
+      "degreeLevel": "sma",
+      "category": "summer_program",
+      "fundingType": "fully_funded",
+      "languageTrack": "en",
+      "secondaryTrack": null,
+      "targetGrades": [
+        10,
+        11
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 80,
+      "genderRule": "female",
+      "durationMonths": 3,
+      "officialUrl": "https://afs.org/global-stem/",
+      "recommendedActions": [
+        "reading",
+        "writing",
+        "chat"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-01-10",
+        "closeDate": "2027-03-15",
+        "daysUntilOpen": 44,
+        "daysUntilClose": 109,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2010-06-01",
+        "maxBirthDate": "2012-06-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "turkiye-burslari-s1",
+      "title": "Türkiye Bursları Undergraduate Scholarship (Pemerintah Turki)",
+      "shortTitle": "Türkiye Bursları S1",
+      "organizer": "Presidency for Turks Abroad and Related Communities (YTB)",
+      "countryCode": "TR",
+      "degreeLevel": "s1",
+      "category": "undergrad_full",
+      "fundingType": "fully_funded",
+      "languageTrack": "en",
+      "secondaryTrack": null,
+      "targetGrades": [
+        12
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 75,
+      "genderRule": "any",
+      "durationMonths": 60,
+      "officialUrl": "https://www.turkiyeburslari.gov.tr",
+      "recommendedActions": [
+        "writing",
+        "chat",
+        "reading"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-01-10",
+        "closeDate": "2027-02-20",
+        "daysUntilOpen": 44,
+        "daysUntilClose": 86,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2007-09-01",
+        "maxBirthDate": "2011-09-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "sakura-science-jp",
+      "title": "JST Sakura Science High School Program (SSHP Jepang)",
+      "shortTitle": "Sakura Science Jepang",
+      "organizer": "Japan Science and Technology Agency (JST) & Kemendikdasmen",
+      "countryCode": "JP",
+      "degreeLevel": "sma",
+      "category": "summer_program",
+      "fundingType": "fully_funded",
+      "languageTrack": "ja",
+      "secondaryTrack": null,
+      "targetGrades": [
+        10,
+        11
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 85,
+      "genderRule": "any",
+      "durationMonths": 0.3,
+      "officialUrl": "https://ssp.jst.go.jp/EN/",
+      "recommendedActions": [
+        "kana",
+        "vocab",
+        "reading"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-01-15",
+        "closeDate": "2027-03-10",
+        "daysUntilOpen": 49,
+        "daysUntilClose": 104,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2009-05-01",
+        "maxBirthDate": "2012-05-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "pasch-goethe-de",
+      "title": "PASCH Jugendkurs Youth Summer Scholarship (Jerman)",
+      "shortTitle": "PASCH Jugendkurs Jerman",
+      "organizer": "Goethe-Institut Indonesien & Kementerian Luar Negeri Jerman",
+      "countryCode": "DE",
+      "degreeLevel": "sma",
+      "category": "summer_program",
+      "fundingType": "fully_funded",
+      "languageTrack": "en",
+      "secondaryTrack": null,
+      "targetGrades": [
+        10,
+        11
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 80,
+      "genderRule": "any",
+      "durationMonths": 0.75,
+      "officialUrl": "https://www.goethe.de/ins/id/id/spr/pas.html",
+      "recommendedActions": [
+        "reading",
+        "chat",
+        "writing"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-01-15",
+        "closeDate": "2027-03-05",
+        "daysUntilOpen": 49,
+        "daysUntilClose": 99,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2010-07-01",
+        "maxBirthDate": "2012-07-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "mitsui-bussan-s1",
+      "title": "Mitsui-Bussan Scholarship Program for Indonesia (S1 Jepang)",
+      "shortTitle": "Mitsui-Bussan S1 Jepang",
+      "organizer": "Mitsui & Co. Memorial Foundation & Kemendikdasmen",
+      "countryCode": "JP",
+      "degreeLevel": "s1",
+      "category": "undergrad_full",
+      "fundingType": "fully_funded",
+      "languageTrack": "ja",
+      "secondaryTrack": "en",
+      "targetGrades": [
+        12
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": true,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 85,
+      "genderRule": "any",
+      "durationMonths": 66,
+      "officialUrl": "https://www.mitsuibussan-sc.or.jp",
+      "recommendedActions": [
+        "reading",
+        "kana",
+        "vocab"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-01-15",
+        "closeDate": "2027-02-21",
+        "daysUntilOpen": 49,
+        "daysUntilClose": 87,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2008-04-01",
+        "maxBirthDate": "2010-04-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "asia-kakehashi",
+      "title": "Asia Kakehashi Project+ (MEXT High School Japan)",
+      "shortTitle": "Asia Kakehashi Jepang",
+      "organizer": "MEXT Jepang & Yayasan Bina Antarbudaya (AFS)",
+      "countryCode": "JP",
+      "degreeLevel": "sma",
+      "category": "exchange_semester",
+      "fundingType": "fully_funded",
+      "languageTrack": "ja",
+      "secondaryTrack": null,
+      "targetGrades": [
+        10,
+        11
+      ],
+      "requiresGapYear": true,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 80,
+      "genderRule": "any",
+      "durationMonths": 6,
+      "officialUrl": "https://bina-antarbudaya.or.id",
+      "recommendedActions": [
+        "kana",
+        "vocab",
+        "chat"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-02-01",
+        "closeDate": "2027-03-31",
+        "daysUntilOpen": 66,
+        "daysUntilClose": 125,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2009-08-01",
+        "maxBirthDate": "2012-08-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "moe-taiwan-s1",
+      "title": "MOE Taiwan Undergraduate Scholarship & Huayu Enrichment (Taiwan)",
+      "shortTitle": "MOE Taiwan S1",
+      "organizer": "Ministry of Education Taiwan & TETO Jakarta",
+      "countryCode": "TW",
+      "degreeLevel": "s1",
+      "category": "undergrad_full",
+      "fundingType": "fully_funded",
+      "languageTrack": "zh",
+      "secondaryTrack": "en",
+      "targetGrades": [
+        12
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": true,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 80,
+      "genderRule": "any",
+      "durationMonths": 48,
+      "officialUrl": "https://taiwanscholarship.moe.gov.tw",
+      "recommendedActions": [
+        "zh_pinyin",
+        "zh_stroke",
+        "vocab"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-02-01",
+        "closeDate": "2027-03-31",
+        "daysUntilOpen": 66,
+        "daysUntilClose": 125,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2003-09-01",
+        "maxBirthDate": "2009-09-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "garuda-bim-s1",
+      "title": "Beasiswa Garuda / BIM S1 Luar Negeri (Kemdiktisaintek & LPDP)",
+      "shortTitle": "Beasiswa Garuda S1 LN",
+      "organizer": "Kemdiktisaintek RI & Lembaga Pengelola Dana Pendidikan (LPDP)",
+      "countryCode": "RI",
+      "degreeLevel": "s1",
+      "category": "undergrad_full",
+      "fundingType": "fully_funded",
+      "languageTrack": "en",
+      "secondaryTrack": null,
+      "targetGrades": [
+        12
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": true,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 85,
+      "genderRule": "any",
+      "durationMonths": 48,
+      "officialUrl": "https://beasiswagaruda.kemdiktisaintek.go.id",
+      "recommendedActions": [
+        "reading",
+        "writing",
+        "grammar"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-02-10",
+        "closeDate": "2027-04-22",
+        "daysUntilOpen": 75,
+        "daysUntilClose": 147,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2005-09-01",
+        "maxBirthDate": "2011-09-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "asean-moe-sg",
+      "title": "ASEAN Scholarship for Indonesia (MOE Singapore)",
+      "shortTitle": "ASEAN Scholarship Singapura",
+      "organizer": "Ministry of Education (MOE) Singapore",
+      "countryCode": "SG",
+      "degreeLevel": "sma",
+      "category": "boarding_ib",
+      "fundingType": "fully_funded",
+      "languageTrack": "en",
+      "secondaryTrack": null,
+      "targetGrades": [
+        10
+      ],
+      "requiresGapYear": true,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 85,
+      "genderRule": "any",
+      "durationMonths": 24,
+      "officialUrl": "https://www.moe.gov.sg/financial-matters/awards-scholarships/asean-scholarship/indonesia",
+      "recommendedActions": [
+        "reading",
+        "grammar",
+        "writing"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-02-15",
+        "closeDate": "2027-04-25",
+        "daysUntilOpen": 80,
+        "daysUntilClose": 150,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2012-01-02",
+        "maxBirthDate": "2014-01-02"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "chinese-bridge-sma",
+      "title": "Chinese Bridge (Hanyuqiao) High School Summer Camp & Competition",
+      "shortTitle": "Chinese Bridge SMA Tiongkok",
+      "organizer": "Center for Language Education and Cooperation (CLEC) & Kedubes RRT",
+      "countryCode": "CN",
+      "degreeLevel": "sma",
+      "category": "summer_program",
+      "fundingType": "fully_funded",
+      "languageTrack": "zh",
+      "secondaryTrack": null,
+      "targetGrades": [
+        10,
+        11
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 80,
+      "genderRule": "any",
+      "durationMonths": 0.5,
+      "officialUrl": "https://bridge.chinese.cn",
+      "recommendedActions": [
+        "zh_pinyin",
+        "vocab",
+        "chat"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-03-01",
+        "closeDate": "2027-05-15",
+        "daysUntilOpen": 94,
+        "daysUntilClose": 170,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2008-07-01",
+        "maxBirthDate": "2013-07-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "cis-mandarin-s1",
+      "title": "International Chinese Language Teachers Scholarship (CIS / Confucius S1)",
+      "shortTitle": "Beasiswa Confucius CIS S1",
+      "organizer": "Center for Language Education and Cooperation (CLEC Tiongkok)",
+      "countryCode": "CN",
+      "degreeLevel": "s1",
+      "category": "undergrad_full",
+      "fundingType": "fully_funded",
+      "languageTrack": "zh",
+      "secondaryTrack": null,
+      "targetGrades": [
+        12
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 80,
+      "genderRule": "any",
+      "durationMonths": 48,
+      "officialUrl": "https://cis.chinese.cn",
+      "recommendedActions": [
+        "zh_pinyin",
+        "vocab",
+        "chat"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-03-01",
+        "closeDate": "2027-05-15",
+        "daysUntilOpen": 94,
+        "daysUntilClose": 170,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2002-09-01",
+        "maxBirthDate": "2011-09-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "mext-gakubu-s1",
+      "title": "MEXT Undergraduate Scholarship (Gakubu / Kosen / Senshu)",
+      "shortTitle": "MEXT S1 Jepang",
+      "organizer": "Kementerian Pendidikan Jepang (MEXT) & Kedutaan Besar Jepang",
+      "countryCode": "JP",
+      "degreeLevel": "s1",
+      "category": "undergrad_full",
+      "fundingType": "fully_funded",
+      "languageTrack": "ja",
+      "secondaryTrack": "en",
+      "targetGrades": [
+        12
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": true,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 82,
+      "genderRule": "any",
+      "durationMonths": 60,
+      "officialUrl": "https://www.id.emb-japan.go.jp/sch_gakubu.html",
+      "recommendedActions": [
+        "kana",
+        "vocab",
+        "reading"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-04-12",
+        "closeDate": "2027-05-18",
+        "daysUntilOpen": 136,
+        "daysUntilClose": 173,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2004-04-01",
+        "maxBirthDate": "2011-04-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "bim-persiapan",
+      "title": "Beasiswa Indonesia Maju (BIM) Persiapan S1 Luar Negeri",
+      "shortTitle": "BIM Persiapan S1 LN",
+      "organizer": "Puspresnas & Kemdiktisaintek RI",
+      "countryCode": "GLOBAL",
+      "degreeLevel": "s1_prep",
+      "category": "college_prep",
+      "fundingType": "fully_funded",
+      "languageTrack": "en",
+      "secondaryTrack": null,
+      "targetGrades": [
+        11
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 85,
+      "genderRule": "any",
+      "durationMonths": 18,
+      "officialUrl": "https://bim.kemdiktisaintek.go.id",
+      "recommendedActions": [
+        "reading",
+        "grammar",
+        "writing"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-05-01",
+        "closeDate": "2027-06-15",
+        "daysUntilOpen": 155,
+        "daysUntilClose": 201,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2008-09-01",
+        "maxBirthDate": "2013-09-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "kl-yes-flex",
+      "title": "KL-YES & FLEX Global Exchange (USA 1 Tahun)",
+      "shortTitle": "KL-YES / FLEX USA",
+      "organizer": "U.S. Department of State & Yayasan Bina Antarbudaya",
+      "countryCode": "US",
+      "degreeLevel": "sma",
+      "category": "exchange_year",
+      "fundingType": "fully_funded",
+      "languageTrack": "en",
+      "secondaryTrack": null,
+      "targetGrades": [
+        10,
+        11
+      ],
+      "requiresGapYear": true,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": true,
+      "noHomeschool": true,
+      "minGpa": 80,
+      "genderRule": "any",
+      "durationMonths": 10,
+      "officialUrl": "https://seleksibinaantarbudaya.or.id",
+      "recommendedActions": [
+        "chat",
+        "grammar",
+        "reading"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-08-25",
+        "closeDate": "2027-10-27",
+        "daysUntilOpen": 271,
+        "daysUntilClose": 335,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2011-01-15",
+        "maxBirthDate": "2012-08-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "jenesys-jp",
+      "title": "JENESYS High School Cultural Exchange (Jepang)",
+      "shortTitle": "JENESYS SMA Jepang",
+      "organizer": "Kementerian Luar Negeri Jepang (MOFA) & JICE",
+      "countryCode": "JP",
+      "degreeLevel": "sma",
+      "category": "summer_program",
+      "fundingType": "fully_funded",
+      "languageTrack": "ja",
+      "secondaryTrack": null,
+      "targetGrades": [
+        10,
+        11
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 80,
+      "genderRule": "any",
+      "durationMonths": 0.5,
+      "officialUrl": "https://www.id.emb-japan.go.jp/itprtop_id/index.html",
+      "recommendedActions": [
+        "kana",
+        "vocab",
+        "chat"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-09-01",
+        "closeDate": "2027-10-20",
+        "daysUntilOpen": 278,
+        "daysUntilClose": 328,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2009-11-01",
+        "maxBirthDate": "2012-11-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    },
+    {
+      "id": "gks-korea-s1",
+      "title": "Global Korea Scholarship Undergraduate / GKS-U (Korea Selatan)",
+      "shortTitle": "GKS-U S1 Korea Selatan",
+      "organizer": "National Institute for International Education (NIIED Korea)",
+      "countryCode": "KR",
+      "degreeLevel": "s1",
+      "category": "undergrad_full",
+      "fundingType": "fully_funded",
+      "languageTrack": "en",
+      "secondaryTrack": null,
+      "targetGrades": [
+        12
+      ],
+      "requiresGapYear": false,
+      "requiresLoa": false,
+      "writtenExam": false,
+      "schoolNomination": false,
+      "nonAcceleratedOnly": false,
+      "noHomeschool": false,
+      "minGpa": 80,
+      "genderRule": "any",
+      "durationMonths": 60,
+      "officialUrl": "https://www.studyinkorea.go.kr",
+      "recommendedActions": [
+        "writing",
+        "chat",
+        "reading"
+      ],
+      "isDiscovered": false,
+      "window": {
+        "status": "upcoming",
+        "cycleId": "2027-2027",
+        "openDate": "2027-09-10",
+        "closeDate": "2027-10-25",
+        "daysUntilOpen": 287,
+        "daysUntilClose": 333,
+        "closeYear": 2027
+      },
+      "birthBounds": {
+        "minBirthDate": "2004-03-01",
+        "maxBirthDate": "2011-03-01"
+      },
+      "verification": {
+        "status": "catalog_schedule",
+        "lastCheckedAt": null,
+        "contentHash": null,
+        "liveSignal": null
+      }
+    }
+  ]
+}

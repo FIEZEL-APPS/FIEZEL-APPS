@@ -22,8 +22,8 @@ const check=(ok,message)=>{if(!ok)failures.push(message)};
    hari ini: gerbang ini merah kalau tab kelima ditambahkan, dan itulah gunanya. Tab
    Vocab/Grammar/Reading yang hilang tidak kehilangan tujuannya - ketiganya hidup di
    dalam view `latihan`, dan rutenya tetap sah di VALID_VIEWS. */
-const navButtons=(html.match(/class="nav(?: active)?"/g)||[]).length;
-check(navButtons===5,'Bottom navigation must contain exactly five primary destinations (Practice / School / Home / Progress / Profile), found '+navButtons+'.');
+const navButtons=(html.match(/class="nav(?:\s+(?:active|nav-kaiwa-crown|nav-desktop-only))*"/g)||[]).length;
+check(navButtons===7,'Bottom navigation must contain seven primary destinations including center Kawan Bicara (Home / School / Kawan Bicara / Practice / Scholarships / Progress / Profile), found '+navButtons+'.');
 // m025-115: kroma inti pindah ke set ikon duotone milik FIEZEL sendiri
 // (features/ui/fiezel-icons.js), sesuai brief redesign OWNER bagian 4. Yang dijaga
 // pemeriksaan ini tidak berubah - ikon harus datang dari berkas LOKAL, bukan dari CDN -

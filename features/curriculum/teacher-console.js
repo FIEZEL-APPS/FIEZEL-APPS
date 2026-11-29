@@ -258,7 +258,7 @@
         '</label>' +
       '</div>' +
       '<div style="margin-top:20px;display:flex;flex-direction:column;gap:10px">' +
-        '<button class="btn primary" data-a="submit-welcome-class" data-testid="submit-welcome-btn">' + esc(t('kurikulum.welcome-submit', '🚀 Mulai Mengajar di Ruang Ini')) + '</button>' +
+        '<button class="btn primary" data-a="submit-welcome-class" data-testid="submit-welcome-btn">' + esc(t('kurikulum.welcome-submit', 'Mulai Mengajar di Ruang Ini')) + '</button>' +
         '<button class="btn ghost sm" data-a="bootstrap-demo-class" data-testid="bootstrap-demo-btn">' + esc(t('kurikulum.welcome-demo-btn', 'Atau Gunakan Kelas Contoh (Demo)')) + '</button>' +
       '</div>' +
       '</div>';
@@ -410,7 +410,7 @@
       kpi(t('kurikulum.kpi-perlu-remedial', 'Perlu Remedial / Bimbingan'), gap, 120) + kpi(t('kurikulum.kpi-rata-nilai', 'Rata-rata Nilai Kelas'), mastery == null ? '—' : mastery + '%', 180) +
       '</div>' +
       '<div class="card accent rise" style="--d:220ms" data-testid="recommendations">' +
-      '<p class="kicker">' + esc(t('kurikulum.recs-kicker', '💡 Rekomendasi Guru Hari Ini')) + '</p>' +
+      '<p class="kicker">' + esc(t('kurikulum.recs-kicker', 'Rekomendasi Guru Hari Ini')) + '</p>' +
       (S.recs ? (S.recs.length ? S.recs.map(function (r, i) {
         return '<div class="card tight" style="margin-top:12px" data-testid="rec-' + i + '">' +
           '<div class="row between"><b>' + esc(r.title) + '</b><span class="pill ' +
@@ -509,7 +509,7 @@
           '<td>' + r.students_needs_help + '</td>' +
           '<td><span class="pill ' + cls + '">' + esc(stText) + '</span><br><span class="muted" style="font-size:12px">' + esc(r.note) + '</span></td></tr>';
       }).join('') + '</tbody></table></div>' +
-      '<p class="muted" style="margin-top:12px;font-size:12.5px">💡 ' + t('kurikulum.petunjuk-klik-tp', 'Klik baris mana saja untuk melihat murid, detail miskonsepsi, dan langsung membuat rencana intervensi.') + '</p></div>';
+      '<p class="muted" style="margin-top:12px;font-size:12.5px">' + t('kurikulum.petunjuk-klik-tp', 'Klik baris mana saja untuk melihat murid, detail miskonsepsi, dan langsung membuat rencana intervensi.') + '</p></div>';
   }
 
   function openTpDetail(tpId) {
@@ -889,12 +889,12 @@
     if (!S.questions.length && !S.bankLoaded) { loadBank(); return head(t('kurikulum.bank-head-kicker', 'Bank Soal'), t('kurikulum.bank-head-memuat', 'Memuat…')); }
     return head(t('kurikulum.bank-head-kicker', 'Bank Soal'), t('kurikulum.bank-head-title', 'Gudang Soal & Kurasi Mandiri'), t('kurikulum.bank-head-sub', 'Kelola bank soal kurikulum, buat soal baru secara manual, atau impor dari file naskah.')) +
       '<div class="card ink" style="margin-bottom:18px;border-left:4px solid #38bdf8" data-testid="bank-guide-card">' +
-      '<p class="kicker" style="color:#38bdf8">' + esc(t('kurikulum.bank-guide-kicker', '💡 Petunjuk Guru')) + '</p>' +
+      '<p class="kicker" style="color:#38bdf8">' + esc(t('kurikulum.bank-guide-kicker', 'Petunjuk Guru')) + '</p>' +
       '<h3 style="margin:4px 0 8px">' + esc(t('kurikulum.bank-guide-title', 'Pusat Kurasi & Bank Soal')) + '</h3>' +
       '<p class="muted" style="margin:0 0 10px;font-size:13px;line-height:1.5">' +
       esc(t('kurikulum.bank-guide-desc', 'Seluruh kompetensi kurikulum sudah dilengkapi bank soal siap pakai. Jika Anda hanya ingin membuat kuis atau asesmen untuk kelas, Anda TIDAK PERLU menyusun soal manual di sini — cukup buka tab Asesmen dan gunakan Template Cepat 1-Klik.')) +
       '</p>' +
-      '<button class="btn sm primary" data-a="view" data-v="assessment" data-testid="bank-to-as-btn">' + esc(t('kurikulum.bank-to-assessment', '⚡ Buka Tab Asesmen (Buat Kuis 1-Klik)')) + '</button>' +
+      '<button class="btn sm primary" data-a="view" data-v="assessment" data-testid="bank-to-as-btn">' + esc(t('kurikulum.bank-to-assessment', 'Buka Tab Asesmen (Buat Kuis 1-Klik)')) + '</button>' +
       '</div>' +
 
       '<div class="grid g3">' +
@@ -993,7 +993,7 @@
       '<p style="margin:8px 0 4px"><b>' + esc(q.stem) + '</b></p>' +
       (q.options && q.options.length ? '<p class="muted mono" style="font-size:13px;line-height:1.6">' + q.options.map(function (o, i) { return String.fromCharCode(65 + i) + '. ' + esc(o); }).join('  ·  ') + ' <span style="color:var(--good, #10b981);font-weight:bold">→ Kunci: ' + esc(q.answer_key) + '</span></p>' : '') +
       '<p class="muted" style="font-size:13px">' + esc(q.competency_name || '') + (q.explanation ? ' · ' + esc(q.explanation.slice(0, 110)) : '') + '</p>' +
-      issues.map(function (i) { return '<div class="issue ' + i.level + '" style="font-size:12px;margin:6px 0;display:flex;align-items:center;gap:6px"><span>💡</span><span>' + esc(i.message) + '</span></div>'; }).join('') +
+      issues.map(function (i) { return '<div class="issue ' + i.level + '" style="font-size:12px;margin:6px 0;display:flex;align-items:center;gap:6px"><span></span><span>' + esc(i.message) + '</span></div>'; }).join('') +
       '<div class="row" style="margin-top:8px">' +
       (st !== 'PUBLISHED' ? '<button class="btn primary sm" data-a="q-review" data-q="' + esc(q.question_id) + '" data-act="publish" data-testid="publish-' + esc(q.question_id) + '">Terbitkan</button>' : '') +
       (st === 'DRAFT' || st === 'REVIEW' ? '<button class="btn sm" data-a="q-review" data-q="' + esc(q.question_id) + '" data-act="approve">Setujui</button>' : '') +
@@ -1051,9 +1051,9 @@
       '<div class="card tight ink" style="margin-bottom:14px" data-testid="blueprint-presets">' +
       '<p class="kicker">' + t('kurikulum.bp-preset-kicker', 'Template Blueprint Cepat') + '</p>' +
       '<div class="row">' +
-      '<button class="btn sm ghost" data-a="apply-bp-preset" data-preset="quiz" data-testid="preset-quiz">⚡ ' + t('kurikulum.preset-quiz-btn', 'Kuis Harian (5 Soal)') + '</button>' +
-      '<button class="btn sm ghost" data-a="apply-bp-preset" data-preset="weekly" data-testid="preset-weekly">📝 ' + t('kurikulum.preset-weekly-btn', 'Formatif Mingguan (10 Soal)') + '</button>' +
-      '<button class="btn sm ghost" data-a="apply-bp-preset" data-preset="summative" data-testid="preset-sum-btn">🏆 ' + t('kurikulum.preset-sum-btn', 'Sumatif Bab (20 Soal)') + '</button>' +
+      '<button class="btn sm ghost" data-a="apply-bp-preset" data-preset="quiz" data-testid="preset-quiz">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('bolt', 14) : '') + ' ' + t('kurikulum.preset-quiz-btn', 'Kuis Harian (5 Soal)') + '</button>' +
+      '<button class="btn sm ghost" data-a="apply-bp-preset" data-preset="weekly" data-testid="preset-weekly">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('edit', 14) : '') + ' ' + t('kurikulum.preset-weekly-btn', 'Formatif Mingguan (10 Soal)') + '</button>' +
+      '<button class="btn sm ghost" data-a="apply-bp-preset" data-preset="summative" data-testid="preset-sum-btn">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('trophy', 14) : '') + ' ' + t('kurikulum.preset-sum-btn', 'Sumatif Bab (20 Soal)') + '</button>' +
       '</div></div>' +
       '<label class="f">' + t('kurikulum.bp-title-label', 'Judul Asesmen') + '<input id="bpTitle" value="' + esc(defaultAssessTitle()) + '" data-testid="bp-title"></label>' +
       '<label class="f">' + t('kurikulum.bp-type-label', 'Jenis Asesmen') + '<select id="bpType" data-testid="bp-type">' +
@@ -1065,7 +1065,7 @@
           '<input type="number" value="' + r.count + '" data-a="bp-count" data-i="' + i + '" style="width:80px"></div>';
       }).join('') +
       '<button class="btn ghost sm" data-a="bp-add" data-testid="bp-add">+ Target TP</button>' +
-      '<details style="margin:16px 0;padding:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:8px"><summary style="cursor:pointer;font-size:12.5px;color:var(--text-muted);font-weight:600">⚙️ ' + t('kurikulum.bp-adv-toggle', 'Pengaturan Kesulitan & Soal Cerita (Opsional)') + '</summary>' +
+      '<details style="margin:16px 0;padding:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:8px"><summary style="cursor:pointer;font-size:12.5px;color:var(--text-muted);font-weight:600">' + t('kurikulum.bp-adv-toggle', 'Pengaturan Kesulitan & Soal Cerita (Opsional)') + '</summary>' +
       '<div style="margin-top:10px">' +
       '<p class="kicker">' + t('kurikulum.bp-cog-kicker', 'Distribusi kognitif (%)') + '</p><div class="row">' +
       COG_ITEMS.map(function (c) {
@@ -1074,7 +1074,7 @@
       '<label class="f">' + t('kurikulum.bp-transfer-label', 'Porsi Soal Transfer / Kontekstual (0.0 – 1.0, misal 0.2 = 20% soal situasi nyata)') + '<input id="bpTransfer" type="number" step="0.05" value="0.2" data-testid="bp-transfer"></label>' +
       '</div></details>' +
       '<div class="row"><button class="btn ghost sm" data-a="bp-check" data-testid="bp-check">' + t('kurikulum.bp-check-btn', 'Cek keseimbangan') + '</button>' +
-      '<button class="btn primary sm" data-a="bp-create" data-testid="bp-create">' + t('kurikulum.bp-create-btn', '🚀 Terbitkan Kuis untuk Murid') + '</button></div>' +
+      '<button class="btn primary sm" data-a="bp-create" data-testid="bp-create">' + t('kurikulum.bp-create-btn', 'Terbitkan Kuis untuk Murid') + '</button></div>' +
       (S.blueprintCheck ? '<div style="margin-top:12px" data-testid="bp-warnings">' +
         (S.blueprintCheck.warnings.length ? S.blueprintCheck.warnings.map(function (w) { return '<div class="issue ' + w.level + '">' + esc(w.message) + '</div>'; }).join('') : '<div class="issue info">' + t('kurikulum.bp-seimbang', 'Blueprint seimbang.') + '</div>') +
         '<p class="mono muted">' + esc(fmtAvailability(S.blueprintCheck.availability)) + '</p></div>' : '') +
@@ -1158,11 +1158,11 @@
         }).join('') + '</div>' +
         '<div class="card tight accent" style="margin-top:14px" data-testid="rapor-card">' +
         '<div class="row between"><div><p class="kicker">' + t('kurikulum.rapor-card-kicker', 'Catatan Capaian Kompetensi') + '</p><b>' + t('kurikulum.rapor-card-title', 'Draf Narasi e-Rapor Kemendikbud') + '</b></div>' +
-        '<button class="btn primary sm" data-a="copy-rapor" data-text="' + esc(raporNarrative) + '" data-testid="copy-rapor-btn">📋 ' + t('kurikulum.rapor-copy-btn', 'Salin Narasi') + '</button></div>' +
+        '<button class="btn primary sm" data-a="copy-rapor" data-text="' + esc(raporNarrative) + '" data-testid="copy-rapor-btn">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('clipboard', 14) : '') + ' ' + t('kurikulum.rapor-copy-btn', 'Salin Narasi') + '</button></div>' +
         '<p class="muted" style="margin-top:8px;font-size:13.5px;line-height:1.5">' + esc(raporNarrative) + '</p>' +
         '<div class="row rapor-no-print" style="margin-top:10px;gap:8px;flex-wrap:wrap">' +
-        '<button class="btn sm" data-a="rapor-png" data-testid="rapor-png-btn">🖼️ ' + t('kurikulum.rapor-png-btn', 'Unduh PNG') + '</button>' +
-        '<button class="btn sm ghost" data-a="rapor-print" data-testid="rapor-print-btn">🖨️ ' + t('kurikulum.rapor-print-btn', 'Cetak / PDF') + '</button></div></div>' +
+        '<button class="btn sm" data-a="rapor-png" data-testid="rapor-png-btn">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('image', 14) : '') + ' ' + t('kurikulum.rapor-png-btn', 'Unduh PNG') + '</button>' +
+        '<button class="btn sm ghost" data-a="rapor-print" data-testid="rapor-print-btn">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('printer', 14) : '') + ' ' + t('kurikulum.rapor-print-btn', 'Cetak / PDF') + '</button></div></div>' +
         (p.rows.length ? p.rows.map(function (r) {
           return '<div class="card tight" style="margin-top:10px"><div class="row between"><b>' + esc(r.tp_code || '-') + '</b><span class="pill mute">' + r.mastery_pct + '%</span></div>' +
             '<p class="muted">' + esc((r.tp_name || '').slice(0, 90)) + '</p>' +

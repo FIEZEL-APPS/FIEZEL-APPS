@@ -174,7 +174,8 @@ test('integration loads correction after Tutor v3 and preserves five primary des
   // Hari ini / Progres / Profil) - Pengaturan pindah ke topbar dan ke tab Profil. Angkanya
   // ikut naik ke 5; yang dijaga gerbang ini tetap sama: jumlah tab tidak boleh berubah
   // diam-diam.
-  assert.strictEqual((index.match(/class="nav(?: active)?"/g) || []).length, 5);
+  assert.strictEqual((index.match(/class="nav(?: active)?"/g) || []).length, 4);
+  assert.strictEqual((index.match(/class="nav(?:\s+[a-z0-9-]+)*"/g) || []).length, 7);
   assert.ok(index.includes('./features/tutor-classroom/fiezel-tutor-v3.js'));
   // m025-95: tambalan suara Indonesia dihapus; Classroom kini bicara Inggris bersubtitle.
   assert.ok(!index.includes('fiezel-tutor-indonesian-voice-fix.js'),

@@ -112,7 +112,7 @@
     'chat.quota.modal.badge': 'FIEZEL AI · JATAH HARIAN',
     'chat.quota.modal.title': 'Limit Harian AI Sudah Terpakai Penuh',
     'chat.quota.modal.desc': 'Latihanmu hebat hari ini! Jatah pesan AI gratis kamu sudah terpakai penuh untuk hari ini. AI partner belajarmu sedang istirahat sejenak dan akan aktif kembali {waktuReset}.',
-    'chat.quota.modal.help': '💡 Belajarmu tetap bisa lanjut! Latihan Soal, Kosakata Flashcard, Tata Bahasa, dan Pustaka tetap bisa kamu akses tanpa batas.',
+    'chat.quota.modal.help': 'Belajarmu tetap bisa lanjut! Latihan Soal, Kosakata Flashcard, Tata Bahasa, dan Pustaka tetap bisa kamu akses tanpa batas.',
     'chat.quota.modal.btn': 'Siap, Lanjut Belajar!',
     'chat.quota.lihat_detail': 'Lihat Detail'
   });

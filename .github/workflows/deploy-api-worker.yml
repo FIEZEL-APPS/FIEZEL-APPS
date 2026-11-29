@@ -48,6 +48,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
           CRON_TOKEN: ${{ secrets.FIEZEL_REMINDER_CRON_TOKEN }}
+          OWNER_ALERT_EMAIL: ${{ secrets.OWNER_ALERT_EMAIL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: |
           node --check index.js
           # wrangler.toml di repo SENGAJA template: database_id/namespace id asli tidak
@@ -148,6 +150,12 @@ jobs:
           fi
           if [ -n "$CRON_TOKEN" ]; then
             echo "$CRON_TOKEN" | npx --yes wrangler@3 secret put CRON_TOKEN || true
+          fi
+          if [ -n "$OWNER_ALERT_EMAIL" ]; then
+            printf '%s' "$OWNER_ALERT_EMAIL" | npx --yes wrangler@3 secret put OWNER_ALERT_EMAIL || true
+          fi
+          if [ -n "$RESEND_API_KEY" ]; then
+            printf '%s' "$RESEND_API_KEY" | npx --yes wrangler@3 secret put RESEND_API_KEY || true
           fi
 
       - name: Ringkasan

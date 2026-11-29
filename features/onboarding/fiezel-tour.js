@@ -235,18 +235,28 @@
   }
 
   var FALLBACK_TARGETS = {
-    '.learning-launcher': ['#heroCard', '.today-home-cockpit'],
-    '.bottomnav [data-view="latihan"]': ['.sidebar [data-view="latihan"]', '.quick-practice-section'],
-    '.bottomnav [data-view="progress"]': ['.sidebar [data-view="progress"]'],
-    '.home-level-context': ['#fzCourseSwitchBtn'],
-    '.topbar-actions [aria-label="Buka pengaturan"]': ['[data-testid="nav-profile"]', '.sidebar [data-view="profile"]']
+    '.learning-launcher': ['.fz-arah2-welcome', '.tactile-welcome-bar', '#heroCard', '.today-home-cockpit'],
+    '.bottomnav [data-view="latihan"]': ['[data-testid="nav-latihan"]', '.sidebar [data-view="latihan"]', '.quick-practice-section'],
+    '.bottomnav [data-view="progress"]': ['.fz-arah2-mini-bento[onclick*="progress"]', '#fzTopProgressBtn', '.sidebar [data-view="progress"]'],
+    '.topbar .notif-button': ['#fzNotifBtn', '[data-testid="topbar-notif-button"]'],
+    '.home-level-context': ['.fz-arah2-spec-key.is-level', '[onclick*="openLevelPanel"]', '#fzCourseSwitchBtn'],
+    '.topbar-actions [aria-label="Buka pengaturan"]': ['#topSettingsBtn', '[data-testid="topbar-settings-button"]', '[data-testid="nav-profile"]', '#fzTopAvatarBtn', '.sidebar [data-view="profile"]'],
+    '.topbar .brand-button': ['#topBrandWrap', '.topbar-brand-fiezel']
   };
 
   function hasBox(node) {
     if (!node) return false;
     var box = null;
     try { box = typeof node.getBoundingClientRect === 'function' ? node.getBoundingClientRect() : null; } catch (_) { box = null; }
-    return !box || (box.width > 0 && box.height > 0);
+    if (box && !(box.width > 0 && box.height > 0)) return false;
+    try {
+      var win = node.ownerDocument && node.ownerDocument.defaultView;
+      if (win && typeof win.getComputedStyle === 'function') {
+        var cs = win.getComputedStyle(node);
+        if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0)) return false;
+      }
+    } catch (_) {}
+    return true;
   }
 
   function findVisibleTarget(doc, selector, initialNode) {
@@ -318,11 +328,9 @@
     // belajarmu") membuat murid melihat dua jendela sekaligus. Ditunda TANPA markCompleted, sama
     // seperti pelajaran: tur berhak ditawarkan lagi saat layarnya sudah lapang.
     try {
-      var openDialog = doc.querySelector('.modal.show, .modal.open, [aria-modal="true"]:not(.fz-tour):not(.hidden):not([aria-hidden="true"])');
-      if (openDialog && doc.defaultView && typeof doc.defaultView.getComputedStyle === 'function') {
-        if (doc.defaultView.getComputedStyle(openDialog).display === 'none') openDialog = null;
-      }
-      if (opts.force !== true && openDialog) return { shown: false, reason: 'dialog_open' };
+      var openDialog = doc.querySelector('.modal.show, .modal.open, #modal:not(.hidden):not([hidden]), #welcome:not(.hidden):not([hidden]), #authGate:not(.hidden):not([hidden]), #fzRitual, #fzGemRewardModal, .fz-gem-reward-overlay, .fiezel-splash:not([hidden]), .fiezel-ob:not([hidden]), .fz-coach.is-open .fz-coach-panel');
+      if (openDialog && !hasBox(openDialog)) openDialog = null;
+      if (opts.ignoreDialogs !== true && openDialog) return { shown: false, reason: 'dialog_open' };
     } catch (_) {}
 
     var resolved = resolveSteps(target, Array.isArray(opts.steps) ? opts.steps : STEPS);
@@ -348,15 +356,37 @@
     //     jadi hilangnya jangkar = view berganti = tur ditutup, bukan dibiarkan bocor di
     //     atas layar lain.
     var paused = false;
+    var lockedScrollY = 0;
     var anchorSel = resolved[0] ? resolved[0].target : null;
     var contextTimer = null;
     var resumeTimer = null;
     var bodyObserver = null;
     var appObserver = null;
 
+    function clampNum(val, min, max) {
+      if (max < min) return min;
+      return val < min ? min : (val > max ? max : val);
+    }
+
+    function setScrollLockClass(active) {
+      try {
+        var rootEl = doc.documentElement;
+        var bodyEl = doc.body;
+        if (active) {
+          lockedScrollY = Number(target.scrollY || target.pageYOffset || 0);
+          if (rootEl && rootEl.classList && rootEl.classList.add) rootEl.classList.add('fz-tour-scroll-lock');
+          if (bodyEl && bodyEl.classList && bodyEl.classList.add) bodyEl.classList.add('fz-tour-scroll-lock');
+        } else {
+          if (rootEl && rootEl.classList && rootEl.classList.remove) rootEl.classList.remove('fz-tour-scroll-lock');
+          if (bodyEl && bodyEl.classList && bodyEl.classList.remove) bodyEl.classList.remove('fz-tour-scroll-lock');
+        }
+      } catch (_) {}
+    }
+
     function finish(via) {
       if (closed) return false;
       closed = true;
+      setScrollLockClass(false);
       markCompleted(target, via);
       detach();
       try { if (host.parentNode) host.parentNode.removeChild(host); } catch (_) {}
@@ -381,26 +411,16 @@
         index += 1; paint(); return;
       }
       var box = { top: 0, left: 0, width: 0, height: 0 };
-      // Guliran DIHITUNG SENDIRI, bukan diserahkan ke scrollIntoView, dan alasannya dua:
-      //
-      // 1. style.css:61 memasang html{scroll-behavior:smooth}, jadi scrollIntoView
-      //    menganimasikan gulirannya - sementara kotak target diukur beberapa baris di bawah
-      //    ini, sebelum animasi itu selesai. Sorotan lalu mendarat di posisi lama dan halaman
-      //    menggeser di bawahnya.
-      // 2. behavior:'instant' pun tidak selalu menggulir; saat diuji, target setinggi 636px di
-      //    y=2408 tetap tidak dibawa ke layar dan lubangnya digambar jauh di luar pandang.
-      //    Sorotan yang tidak terlihat lebih buruk daripada tidak ada sorotan sama sekali.
-      //
-      // Karena itu: hitung posisi absolut target, gulir ke sana tanpa animasi, LALU ukur.
-      // Target yang lebih tinggi dari layar disandarkan ke tepi atas, bukan dipusatkan -
-      // memusatkan yang kepanjangan justru membuang kepalanya keluar layar.
+      // Buka kunci scroll sesaat agar target yang di luar pandang bisa diposisikan secara instan,
+      // lalu kunci kembali rapat-rapat supaya murid tidak bisa menggeser/scroll halaman selama tur.
+      setScrollLockClass(false);
       try {
         var pre = node.getBoundingClientRect();
         var viewH = Number(target.innerHeight) || 0;
         var pageY = Number(target.scrollY || target.pageYOffset || 0);
-        if (viewH && (pre.top < 0 || pre.top + pre.height > viewH)) {
+        if (viewH && (pre.top < 72 || pre.top + pre.height > viewH - 84)) {
           var absTop = pre.top + pageY;
-          var wanted = pre.height >= viewH - 120 ? absTop - 72 : absTop - (viewH - pre.height) / 2;
+          var wanted = pre.height >= viewH - 160 ? absTop - 76 : absTop - (viewH - pre.height) / 2;
           wanted = Math.max(0, wanted);
           if (typeof target.scrollTo === 'function') {
             try { target.scrollTo({ top: wanted, behavior: 'instant' }); }
@@ -412,16 +432,23 @@
         var r = node.getBoundingClientRect();
         box = { top: r.top, left: r.left, width: r.width, height: r.height };
       } catch (_) {}
+      setScrollLockClass(true);
 
-      // Sorotan dibuat dengan box-shadow raksasa, bukan dengan empat panel peredup: satu
-      // elemen, satu lapis cat, dan lubangnya selalu pas mengikuti kotak targetnya.
-      var pad = 8;
+      var pad = 6;
+      var holeTop = Math.round(box.top - pad);
+      var holeLeft = Math.round(box.left - pad);
+      var holeW = Math.round(box.width + pad * 2);
+      var holeH = Math.round(box.height + pad * 2);
+      var holeRadius = holeH <= 56 ? 999 : 22;
       var isLast = index === resolved.length - 1;
       host.innerHTML =
-        '<div class="fz-tour-hole" style="top:' + (box.top - pad) + 'px;left:' + (box.left - pad)
-          + 'px;width:' + (box.width + pad * 2) + 'px;height:' + (box.height + pad * 2) + 'px"></div>'
+        '<div class="fz-tour-shield" data-tour-shield aria-hidden="true"></div>'
+        + '<div class="fz-tour-hole" style="top:' + holeTop + 'px;left:' + holeLeft
+          + 'px;width:' + holeW + 'px;height:' + holeH + 'px;border-radius:' + holeRadius + 'px"></div>'
         + '<div class="fz-tour-card" data-tour-card>'
-        + '<div class="fz-tour-dots">' + dots(resolved.length, index) + '</div>'
+        + '<span class="fz-tour-arrow" data-tour-arrow aria-hidden="true"></span>'
+        + '<div class="fz-tour-head"><div class="fz-tour-dots">' + dots(resolved.length, index) + '</div>'
+        + '<span class="fz-tour-step-pill">' + (index + 1) + ' / ' + resolved.length + '</span></div>'
         + '<h2>' + escapeHtml(current.title) + '</h2>'
         + '<p>' + escapeHtml(current.body) + '</p>'
         + '<div class="fz-tour-actions">'
@@ -429,14 +456,65 @@
         + '<button type="button" class="fz-tour-next" data-tour-next>' + escapeHtml(isLast ? T('tour.ready') : T('tour.next')) + '</button>'
         + '</div></div>';
 
-      // Kartu penjelasan diletakkan di paruh layar yang BERLAWANAN dengan target, supaya ia
-      // tidak pernah menutupi benda yang sedang ditunjuk.
+      // Penambatan presisi (pixel-tethered): kartu menempel langsung di dekat elemen yang disorot
+      // lengkap dengan panah penunjuk arah yang membidik tepat ke titik tengah elemen target.
       try {
         var viewportH = Number(target.innerHeight) || 0;
+        var viewportW = Number(target.innerWidth) || (doc.documentElement && doc.documentElement.clientWidth) || 0;
         var card = host.querySelector('[data-tour-card]');
         if (card && viewportH) {
           var targetBelowMiddle = (box.top + box.height / 2) > viewportH / 2;
           card.className = 'fz-tour-card ' + (targetBelowMiddle ? 'is-top' : 'is-bottom');
+          if (viewportW >= 300 && viewportH >= 300 && box.width > 0) {
+            var cardW = Math.min(368, viewportW - 32);
+            card.style.width = cardW + 'px';
+            card.style.maxWidth = cardW + 'px';
+            card.style.right = 'auto';
+            card.style.bottom = 'auto';
+            card.style.transform = 'none';
+            var measured = typeof card.getBoundingClientRect === 'function' ? card.getBoundingClientRect() : null;
+            var cardH = (measured && measured.height > 60) ? measured.height : 204;
+            var targetCx = box.left + box.width / 2;
+            var targetCy = box.top + box.height / 2;
+            var arrowDir = 'top';
+            var cardLeft = 16;
+            var cardTop = 16;
+            var arrowOffset = 32;
+
+            var isLeftSidebarTarget = viewportW >= 768 && box.left < 250 && box.width <= 245 && (holeLeft + holeW + 20 + cardW <= viewportW - 16);
+            if (isLeftSidebarTarget) {
+              arrowDir = 'left';
+              cardLeft = Math.round(holeLeft + holeW + 18);
+              cardTop = clampNum(Math.round(targetCy - cardH / 2), 16, viewportH - cardH - 16);
+              arrowOffset = clampNum(Math.round(targetCy - cardTop), 24, cardH - 24);
+            } else if ((viewportH - (holeTop + holeH)) >= cardH + 28) {
+              arrowDir = 'top';
+              cardTop = Math.round(holeTop + holeH + 16);
+              cardLeft = clampNum(Math.round(targetCx - cardW / 2), 16, viewportW - cardW - 16);
+              arrowOffset = clampNum(Math.round(targetCx - cardLeft), 26, cardW - 26);
+            } else if (holeTop >= cardH + 28) {
+              arrowDir = 'bottom';
+              cardTop = Math.round(holeTop - cardH - 16);
+              cardLeft = clampNum(Math.round(targetCx - cardW / 2), 16, viewportW - cardW - 16);
+              arrowOffset = clampNum(Math.round(targetCx - cardLeft), 26, cardW - 26);
+            } else {
+              arrowDir = targetBelowMiddle ? 'bottom' : 'top';
+              cardLeft = clampNum(Math.round(targetCx - cardW / 2), 16, viewportW - cardW - 16);
+              cardTop = targetBelowMiddle ? 16 : Math.max(16, Math.round(viewportH - cardH - 20));
+              arrowOffset = clampNum(Math.round(targetCx - cardLeft), 26, cardW - 26);
+            }
+
+            card.className = 'fz-tour-card is-anchored arrow-' + arrowDir;
+            card.style.left = cardLeft + 'px';
+            card.style.top = cardTop + 'px';
+            if (typeof card.setAttribute === 'function') {
+              card.setAttribute('data-arrow', arrowDir);
+              card.setAttribute('style',
+                'width:' + cardW + 'px;max-width:' + cardW + 'px;left:' + cardLeft + 'px;top:' + cardTop
+                + 'px;right:auto;bottom:auto;transform:none;--fz-tour-arrow-pos:' + arrowOffset + 'px;'
+              );
+            }
+          }
         }
       } catch (_) {}
 
@@ -462,6 +540,7 @@
     function pauseTour() {
       if (closed || paused) return;
       paused = true;
+      setScrollLockClass(false);
       // Inline, bukan kelas CSS: style.css milik agen lain, dan penundaan ini harus bekerja
       // apa pun isi stylesheet-nya.
       try { host.style.display = 'none'; } catch (_) {}
@@ -480,6 +559,7 @@
     function dismissQuietly(via) {
       if (closed) return;
       closed = true;
+      setScrollLockClass(false);
       detach();
       try { if (host.parentNode) host.parentNode.removeChild(host); } catch (_) {}
       if (typeof opts.onFinish === 'function') {
@@ -527,21 +607,61 @@
       try { if (event && typeof event.stopPropagation === 'function') event.stopPropagation(); } catch (_) {}
     }
 
-    // Sentuhan di mana pun pada lapisan gelap memajukan tur. Ini jalan keluar cadangan kalau
-    // tombolnya sendiri gagal terpasang - lapisan penuh layar tanpa cara maju adalah jebakan.
-    function onOverlayClick() { next(); }
+    function isInsideTourCard(event) {
+      try {
+        var t = event && event.target;
+        if (!t) return false;
+        if (typeof t.closest === 'function') return !!t.closest('[data-tour-card]');
+      } catch (_) {}
+      return false;
+    }
+
+    // Selama tur aktif, seluruh area di luar kartu dikunci rapat: tidak boleh klik tembus ke
+    // tombol/tab di bawahnya, tidak boleh menggeser halaman, dan tidak loncat sendiri saat tersentuh.
+    function onOverlayBlock(event) {
+      if (closed || paused) return;
+      if (isInsideTourCard(event)) return;
+      try { if (event && typeof event.preventDefault === 'function') event.preventDefault(); } catch (_) {}
+      stop(event);
+    }
+    function onScrollBlock(event) {
+      if (closed || paused) return;
+      try { if (event && typeof event.preventDefault === 'function') event.preventDefault(); } catch (_) {}
+      stop(event);
+    }
+    function onWindowScroll() {
+      if (closed || paused) return;
+      if (typeof target.scrollTo === 'function') {
+        try { target.scrollTo(0, lockedScrollY); } catch (_) {}
+      }
+    }
     function onKey(event) {
-      if (paused) return; /* I11: keyboard milik pelajaran selama tur tertunda */
+      if (closed || paused) return; /* I11: keyboard milik pelajaran selama tur tertunda */
       var key = event && event.key;
-      if (key === 'Escape') finish('escape');
-      else if (key === 'Enter' || key === ' ') next();
+      if (key === 'Escape') {
+        try { if (event.preventDefault) event.preventDefault(); } catch (_) {}
+        finish('escape');
+      } else if (key === 'Enter' || key === ' ') {
+        try { if (event.preventDefault) event.preventDefault(); } catch (_) {}
+        next();
+      } else if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'PageDown' || key === 'PageUp' || key === 'Home' || key === 'End') {
+        try { if (event.preventDefault) event.preventDefault(); } catch (_) {}
+        stop(event);
+      }
     }
     function onReflow() { if (!closed && !paused) paint(); }
 
     function detach() {
-      try { host.removeEventListener('click', onOverlayClick); } catch (_) {}
+      setScrollLockClass(false);
+      try { host.removeEventListener('click', onOverlayBlock, true); } catch (_) {}
+      try { host.removeEventListener('pointerdown', onOverlayBlock, true); } catch (_) {}
+      try { host.removeEventListener('touchstart', onOverlayBlock, true); } catch (_) {}
+      try { if (target.removeEventListener) target.removeEventListener('wheel', onScrollBlock, { capture: true }); } catch (_) {}
+      try { if (target.removeEventListener) target.removeEventListener('touchmove', onScrollBlock, { capture: true }); } catch (_) {}
+      try { if (target.removeEventListener) target.removeEventListener('scroll', onWindowScroll, true); } catch (_) {}
       try { if (target.removeEventListener) target.removeEventListener('resize', onReflow); } catch (_) {}
       try { if (target.removeEventListener) target.removeEventListener('orientationchange', onReflow); } catch (_) {}
+      try { if (doc.removeEventListener) doc.removeEventListener('keydown', onKey, true); } catch (_) {}
       try { if (doc.removeEventListener) doc.removeEventListener('keydown', onKey); } catch (_) {}
       try { if (bodyObserver) bodyObserver.disconnect(); } catch (_) {}
       try { if (appObserver) appObserver.disconnect(); } catch (_) {}
@@ -549,7 +669,12 @@
       try { if (resumeTimer) clearTimeout(resumeTimer); } catch (_) {}
     }
 
-    try { host.addEventListener('click', onOverlayClick); } catch (_) {}
+    try { host.addEventListener('click', onOverlayBlock, true); } catch (_) {}
+    try { host.addEventListener('pointerdown', onOverlayBlock, true); } catch (_) {}
+    try { host.addEventListener('touchstart', onOverlayBlock, { passive: false, capture: true }); } catch (_) {}
+    try { if (target.addEventListener) target.addEventListener('wheel', onScrollBlock, { passive: false, capture: true }); } catch (_) {}
+    try { if (target.addEventListener) target.addEventListener('touchmove', onScrollBlock, { passive: false, capture: true }); } catch (_) {}
+    try { if (target.addEventListener) target.addEventListener('scroll', onWindowScroll, true); } catch (_) {}
     try { if (target.addEventListener) target.addEventListener('resize', onReflow); } catch (_) {}
     try { if (target.addEventListener) target.addEventListener('orientationchange', onReflow); } catch (_) {}
     try { doc.addEventListener('keydown', onKey); } catch (_) {}
@@ -580,8 +705,8 @@
       }
     } catch (_) { bodyObserver = null; appObserver = null; }
 
-    paint();
     try { doc.body.appendChild(host); } catch (_) { detach(); return { shown: false, reason: 'append_failed' }; }
+    paint();
 
     return {
       shown: true,

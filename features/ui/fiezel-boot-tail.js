@@ -191,10 +191,17 @@
             try {
               var stage = self.FiezelStage;
               var inChatOrWb = !!(
-                (document.body && document.body.classList && document.body.classList.contains('fz-view-chat')) ||
-                (typeof document.getElementById === 'function' && document.getElementById('fzMitraKaiwaStudioFrame'))
+                (document.body && document.body.classList && (
+                  document.body.classList.contains('fz-view-chat') ||
+                  document.body.classList.contains('fz-stage-quiz') ||
+                  document.body.classList.contains('fz-lesson-mode')
+                )) ||
+                (typeof document.getElementById === 'function' && document.getElementById('fzMitraKaiwaStudioFrame')) ||
+                (typeof document.querySelector === 'function' && document.querySelector('#app .quiz-shell, #app .grammar-lesson-page, #app .writing-stage, #modal.show'))
               );
-              var inLesson = inChatOrWb || !!(stage && typeof stage.lessonMode === 'function' && stage.lessonMode() === true);
+              var inLesson = inChatOrWb ||
+                !!(stage && typeof stage.isInteractiveActive === 'function' && stage.isInteractiveActive() === true) ||
+                !!(stage && typeof stage.lessonMode === 'function' && stage.lessonMode() === true);
               var healedKey = 'fiezel-healed-rev';
               var alreadyHealed = sessionStorage.getItem(healedKey) === activeRev;
               if (!inLesson && !alreadyHealed) {

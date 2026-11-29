@@ -23,7 +23,7 @@ button, a, [role="button"], .launch-card, .quiz-option, .choice-btn, .token-chip
   }
   html:not(.fz-booting),
   html:not(.fz-booting) body {
-    background: #FFF9EE !important;
+    background: var(--bg-canvas, #F4F3EF) !important;
   }
   html.fz-booting,
   html.fz-booting body {
@@ -45,9 +45,7 @@ button, a, [role="button"], .launch-card, .quiz-option, .choice-btn, .token-chip
   /* Inner view content below topbar gets comfortable screen padding */
   .app > *:not(#app):not(.topbar):not(#globalSky):not(.notification-panel):not(.auth-panel):not(.modal-panel):not(.listening-modal):not(.quiz-shell),
   #appInner,
-  .home-today,
-  .section-head,
-  .quick-practice-section {
+  .section-head {
     padding-left: 16px !important;
     padding-right: 16px !important;
     box-sizing: border-box !important;
@@ -103,11 +101,12 @@ button, a, [role="button"], .launch-card, .quiz-option, .choice-btn, .token-chip
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05) !important;
-    padding: max(10px, env(safe-area-inset-top, 10px)) 16px 10px 16px !important;
-    display: grid !important;
-    grid-template-columns: auto 1fr auto !important;
+    padding: max(10px, env(safe-area-inset-top, 10px)) 14px 10px 14px !important;
+    display: flex !important;
+    flex-direction: row !important;
     align-items: center !important;
-    gap: 12px !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
     z-index: 1000 !important;
     box-sizing: border-box !important;
   }
@@ -179,224 +178,7 @@ html body.fz-lang-ja .topbar {
   filter: drop-shadow(0 2px 8px rgba(255, 217, 79, 0.35)) !important;
 }
 
-/* 3. Bottom Navigation Bar: Butter Yellow & Glossy Stay-Fixed Dock */
-nav.bottomnav,
-.bottomnav,
-html body nav.bottomnav,
-html body.fz-lang-ja nav.bottomnav,
-html body.fz-lux nav.bottomnav,
-html.fiezel-ui-v6 body.fz-lux .bottomnav {
-  position: fixed !important;
-  top: auto !important;
-  bottom: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  transform: none !important;
-  margin: 0 !important;
-  border-radius: 0 !important;
-  border: none !important;
-  border-top: 1.5px solid rgba(255, 255, 255, 0.95) !important;
-  background: linear-gradient(180deg, #FFFDF0 0%, #FEF08A 100%) !important;
-  box-shadow: inset 0 1.5px 2px #FFFFFF, inset 0 -2px 3px rgba(217, 119, 6, 0.12), 0 -4px 20px rgba(180, 83, 9, 0.10) !important;
-  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
-  height: calc(62px + env(safe-area-inset-bottom, 0px)) !important;
-  min-height: calc(62px + env(safe-area-inset-bottom, 0px)) !important;
-  max-height: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-around !important;
-  gap: 2px !important;
-  z-index: 1000 !important;
-  box-sizing: border-box !important;
-  overflow: visible !important;
-}
-
-/* Sliding Liquid Pill Indicator */
-.nav-active-pill,
-#navActivePill {
-  position: absolute !important;
-  top: 6px !important;
-  height: 50px !important;
-  border-radius: 9999px !important;
-  background: linear-gradient(180deg, #FFFFFF 0%, #FEF08A 65%, #FDE047 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.95) !important;
-  box-shadow: inset 0 2px 3px #FFFFFF, inset 0 -1.5px 2px rgba(217, 119, 6, 0.3), 0 4px 12px rgba(217, 119, 6, 0.22) !important;
-  pointer-events: none !important;
-  z-index: 1 !important;
-  box-sizing: border-box !important;
-  transition: transform 0.32s cubic-bezier(0.25, 1, 0.5, 1), width 0.28s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s ease !important;
-  will-change: transform, width !important;
-  left: 0;
-  width: 0;
-  opacity: 0;
-}
-
-nav.bottomnav .nav,
-.bottomnav .nav,
-html body.fz-lang-ja nav.bottomnav .nav {
-  position: relative !important;
-  z-index: 2 !important;
-  flex: 1 1 0 !important;
-  min-width: 0 !important;
-  width: auto !important;
-  height: 100% !important;
-  min-height: 48px !important;
-  padding: 4px 1px !important;
-  margin: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 2px !important;
-  background: transparent !important;
-  border: none !important;
-  border-radius: 9999px !important;
-  transform: none !important;
-  box-shadow: none !important;
-  color: #78350F !important;
-  cursor: pointer !important;
-  outline: none !important;
-  transition: color 0.18s ease, transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-  box-sizing: border-box !important;
-  overflow: visible !important;
-}
-
-nav.bottomnav .nav:hover,
-.bottomnav .nav:hover {
-  color: #78350F !important;
-  background: transparent !important;
-}
-
-nav.bottomnav .nav:active,
-.bottomnav .nav:active {
-  transform: scale(0.92) !important;
-  background: transparent !important;
-}
-
-nav.bottomnav .nav.active,
-.bottomnav .nav.active,
-html body.fz-lang-ja nav.bottomnav .nav.active {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  border-radius: 9999px !important;
-  color: #78350F !important;
-  font-weight: 800 !important;
-  transform: none !important;
-}
-
-nav.bottomnav .nav .fz-i,
-.bottomnav .nav .fz-i,
-html body.fz-lang-ja nav.bottomnav .nav .fz-i {
-  width: 22px !important;
-  height: 22px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  --fz-i-fill: transparent !important;
-  --fz-i-line: #78350F !important;
-  opacity: 0.70 !important;
-  filter: none !important;
-  transition: filter 0.2s ease, transform 0.15s ease, opacity 0.18s ease !important;
-}
-
-nav.bottomnav .nav svg,
-.bottomnav .nav svg,
-html body.fz-lang-ja nav.bottomnav .nav svg {
-  width: 20px !important;
-  height: 20px !important;
-  stroke: #78350F !important;
-  stroke-width: 1.8 !important;
-  fill: none !important;
-  opacity: 0.70 !important;
-}
-
-nav.bottomnav .nav.active .fz-i,
-.bottomnav .nav.active .fz-i,
-html body.fz-lang-ja nav.bottomnav .nav.active .fz-i {
-  --fz-i-fill: #FEF08A !important;
-  --fz-i-line: #92400E !important;
-  opacity: 1 !important;
-  filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.8)) !important;
-}
-
-nav.bottomnav .nav.active svg,
-.bottomnav .nav.active svg,
-html body.fz-lang-ja nav.bottomnav .nav.active svg {
-  stroke: #92400E !important;
-  stroke-width: 2.2 !important;
-  opacity: 1 !important;
-  filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.8)) !important;
-}
-
-nav.bottomnav .nav span,
-.bottomnav .nav span,
-html body.fz-lang-ja nav.bottomnav .nav span {
-  font-size: 10px !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.01em !important;
-  line-height: 1.25 !important;
-  color: #78350F !important;
-  opacity: 0.75 !important;
-  margin-top: 1px !important;
-  overflow: visible !important;
-  white-space: nowrap !important;
-  text-align: center !important;
-  transition: color 0.18s ease, transform 0.18s ease, opacity 0.18s ease !important;
-}
-
-nav.bottomnav .nav.active span,
-.bottomnav .nav.active span,
-html body.fz-lang-ja nav.bottomnav .nav.active span {
-  color: #78350F !important;
-  opacity: 1 !important;
-  font-weight: 800 !important;
-  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.8) !important;
-}
-
-/* KelasKu signature Emerald Green active state inside capsule */
-nav.bottomnav .nav[data-view="classroom"].active,
-.bottomnav .nav[data-view="classroom"].active,
-html body.fz-lang-ja nav.bottomnav .nav[data-view="classroom"].active {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  color: #065F46 !important;
-}
-
-nav.bottomnav .nav[data-view="classroom"].active .fz-i,
-.bottomnav .nav[data-view="classroom"].active .fz-i,
-html body.fz-lang-ja nav.bottomnav .nav[data-view="classroom"].active .fz-i {
-  --fz-i-fill: #A7F3D0 !important;
-  --fz-i-line: #047857 !important;
-  opacity: 1 !important;
-  filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.8)) !important;
-}
-
-nav.bottomnav .nav[data-view="classroom"].active svg,
-.bottomnav .nav[data-view="classroom"].active svg,
-html body.fz-lang-ja nav.bottomnav .nav[data-view="classroom"].active svg {
-  stroke: #047857 !important;
-  stroke-width: 2.2 !important;
-  opacity: 1 !important;
-  filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.8)) !important;
-}
-
-nav.bottomnav .nav[data-view="classroom"].active span,
-.bottomnav .nav[data-view="classroom"].active span,
-nav.bottomnav .nav[data-view="classroom"].active .kelasku-wordmark,
-.bottomnav .nav[data-view="classroom"].active .kelasku-wordmark,
-html body.fz-lang-ja nav.bottomnav .nav[data-view="classroom"].active span {
-  color: #065F46 !important;
-  opacity: 1 !important;
-  font-weight: 800 !important;
-  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.8) !important;
-}
+/* 3. Bottom Navigation Bar: Consolidated into fiezel-tactile-clay.css (Obsidian Notch Island V10) */
 
 /* ==========================================================================
    FIEZEL "HARI INI" REDESIGN — Live Dark Theme, Minimalist Icons, App-First
@@ -2718,109 +2500,111 @@ span.ch-badge,
   display: none !important;
 }
 
-/* 4. MODALS, SHEETS & NOTIFICATION GATE (Rich Dark Theme, Zero White-on-White) */
+/* 4. MODALS, SHEETS & NOTIFICATION GATE (Warm Daylight Ivory Tactile Clay — AAA Contrast) */
 body.fz-lux .welcome-panel,
 body.fz-lux .modal-panel,
 body.fz-lux .notification-panel,
 .welcome-panel,
 .modal-panel,
 .notification-panel {
-  background: #14141E !important;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
-  color: #F8FAFC !important;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75) !important;
+  background: #FAF9F6 !important;
+  border: 1.5px solid rgba(22, 22, 24, 0.10) !important;
+  color: #161618 !important;
+  box-shadow: 0 22px 54px -12px rgba(22, 22, 24, 0.26), 0 4px 0 #DFDCD3 !important;
 }
 
 .welcome-mark,
 .modal-mark {
-  color: #FFE02E !important;
+  color: #B45309 !important;
   font-weight: 800 !important;
 }
 
 .welcome-panel h1, .welcome-panel h2, .welcome-panel h3,
 .modal-panel h1, .modal-panel h2, .modal-panel h3,
 .notification-panel h1, .notification-panel h2, .notification-panel h3 {
-  color: #FFFFFF !important;
+  color: #161618 !important;
   font-weight: 800 !important;
 }
 
 .welcome-panel p,
 .modal-panel p,
 .notification-panel p {
-  color: #CBD5E1 !important;
-  line-height: 1.6 !important;
+  color: #4B5563 !important;
+  line-height: 1.55 !important;
 }
 
 .notification-requirement {
-  background: #1E1E2C !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  color: #E2E8F0 !important;
+  background: #FFFFFF !important;
+  border: 1.5px solid #E5E3DC !important;
+  color: #161618 !important;
 }
 
 .notification-requirement span {
-  color: #E2E8F0 !important;
+  color: #161618 !important;
   font-weight: 600 !important;
 }
 
 .notification-requirement svg {
-  color: #FFE02E !important;
+  color: #D97706 !important;
 }
 
 .notification-status {
-  background: #1E1E2C !important;
-  color: #94A3B8 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #F4F3EF !important;
+  color: #57534E !important;
+  border: 1px solid #DFDCD3 !important;
   font-weight: 700 !important;
 }
 
 .notification-status.success {
-  background: rgba(16, 185, 129, 0.15) !important;
-  color: #34D399 !important;
+  background: #ECFDF5 !important;
+  color: #065F46 !important;
 }
 
 .notification-help {
-  color: #94A3B8 !important;
+  color: #57534E !important;
   font-weight: 500 !important;
 }
 
 .welcome-panel .text-button,
 .modal-panel .text-button,
 .notification-panel .text-button {
-  color: #94A3B8 !important;
+  color: #57534E !important;
   font-weight: 700 !important;
 }
 
 .welcome-panel .text-button:hover,
 .welcome-panel .text-button:active,
+.modal-panel .text-button:hover,
+.modal-panel .text-button:active,
 .notification-panel .text-button:hover,
 .notification-panel .text-button:active {
-  color: #FFFFFF !important;
+  color: #161618 !important;
 }
 
-/* Settings Modal & Rows */
+/* Settings Modal & Rows (Warm Daylight Tactile) */
 .setting-row {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-bottom: 1px solid rgba(22, 22, 24, 0.08) !important;
 }
 
 .setting-row b {
-  color: #FFFFFF !important;
+  color: #161618 !important;
   font-weight: 700 !important;
 }
 
 .setting-row small {
-  color: #94A3B8 !important;
+  color: #57534E !important;
 }
 
 .setting-icon {
-  background: #202032 !important;
-  color: #FFE02E !important;
+  background: #FEF3C7 !important;
+  color: #B45309 !important;
 }
 
 .setting-row select,
 .setting-row input:not([type="checkbox"]) {
-  background: #202032 !important;
-  color: #FFFFFF !important;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  background: #FFFFFF !important;
+  color: #161618 !important;
+  border: 1.5px solid #CBD5E1 !important;
 }
 
 /* Listening Modal High Contrast & Complete Close Isolation */
@@ -2841,35 +2625,154 @@ body.fz-lux .notification-panel,
   background: #FAF6EF !important;
 }
 
+.listening-modal-box h1,
+.listening-modal-box h2,
+.listening-modal-box h3,
+.listening-modal-box h4,
 .listening-modal-box b,
 .listening-modal-box strong {
-  color: #241A11 !important;
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
 }
 
 .listening-modal-box p,
-.listening-modal-box span:not(.jlpt-speaker-chip):not(.jlpt-speaker-chip *):not(.jlpt-speaker-dot) {
-  color: #382E25 !important;
+.listening-modal-box span:not(.jlpt-speaker-chip):not(.jlpt-speaker-chip *):not(.jlpt-speaker-dot):not(.jlpt-opt-badge):not(.jlpt-fb-badge):not(.jlpt-play-icon):not(.jlpt-key-badge):not(.jlpt-status-badge) {
+  color: #1E293B !important;
 }
 
-/* 5. PRODUCT TOUR (High Contrast Dark Bubble) */
+/* 5. PRODUCT TOUR (Precision Tethered Spotlight, Hard Scroll & Interaction Lock) */
+html.fz-tour-scroll-lock,
+html.fz-tour-scroll-lock body,
+body.fz-tour-scroll-lock {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  touch-action: none !important;
+}
+
+.fz-tour {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147481800 !important;
+  pointer-events: auto !important;
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+.fz-tour-shield {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1 !important;
+  background: transparent !important;
+  pointer-events: auto !important;
+  touch-action: none !important;
+  cursor: default !important;
+}
+
+.fz-tour-hole {
+  position: fixed !important;
+  z-index: 2 !important;
+  pointer-events: none !important;
+  box-shadow:
+    0 0 0 9999px rgba(14, 13, 18, 0.72),
+    0 0 0 2.5px #FFE02E,
+    0 0 0 6px rgba(255, 224, 46, 0.24) !important;
+  transition:
+    top 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.22s ease !important;
+}
+
 .fz-tour-card {
-  background: #181824 !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  position: fixed !important;
+  z-index: 3 !important;
+  pointer-events: auto !important;
+  background: #16161E !important;
+  border: 1.5px solid rgba(255, 224, 46, 0.34) !important;
+  border-radius: 20px !important;
+  padding: 18px 20px 16px !important;
   color: #FFFFFF !important;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8) !important;
+  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.06) inset !important;
+  box-sizing: border-box !important;
+}
+
+.fz-tour-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  margin-bottom: 10px !important;
+}
+
+.fz-tour-step-pill {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  color: #FFE02E !important;
+  background: rgba(255, 224, 46, 0.14) !important;
+  border: 1px solid rgba(255, 224, 46, 0.32) !important;
+  padding: 2px 9px !important;
+  border-radius: 999px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.fz-tour-arrow {
+  display: none;
+  position: absolute !important;
+  width: 14px !important;
+  height: 14px !important;
+  background: #16161E !important;
+  pointer-events: none !important;
+}
+
+.fz-tour-card.is-anchored .fz-tour-arrow {
+  display: block !important;
+}
+
+.fz-tour-card.arrow-top .fz-tour-arrow {
+  top: -8px !important;
+  left: calc(var(--fz-tour-arrow-pos, 32px) - 7px) !important;
+  transform: rotate(45deg) !important;
+  border-top: 1.5px solid rgba(255, 224, 46, 0.38) !important;
+  border-left: 1.5px solid rgba(255, 224, 46, 0.38) !important;
+}
+
+.fz-tour-card.arrow-bottom .fz-tour-arrow {
+  bottom: -8px !important;
+  left: calc(var(--fz-tour-arrow-pos, 32px) - 7px) !important;
+  transform: rotate(45deg) !important;
+  border-bottom: 1.5px solid rgba(255, 224, 46, 0.38) !important;
+  border-right: 1.5px solid rgba(255, 224, 46, 0.38) !important;
+}
+
+.fz-tour-card.arrow-left .fz-tour-arrow {
+  left: -8px !important;
+  top: calc(var(--fz-tour-arrow-pos, 32px) - 7px) !important;
+  transform: rotate(45deg) !important;
+  border-bottom: 1.5px solid rgba(255, 224, 46, 0.38) !important;
+  border-left: 1.5px solid rgba(255, 224, 46, 0.38) !important;
 }
 
 .fz-tour-card h2 {
   color: #FFFFFF !important;
+  font-size: 1.06rem !important;
   font-weight: 800 !important;
+  margin: 0 0 6px 0 !important;
+  line-height: 1.28 !important;
 }
 
 .fz-tour-card p {
-  color: #CBD5E1 !important;
+  color: #E2E8F0 !important;
+  font-size: 0.875rem !important;
+  line-height: 1.55 !important;
+  margin: 0 !important;
 }
 
 .fz-tour-dot {
-  background: rgba(255, 255, 255, 0.2) !important;
+  background: rgba(255, 255, 255, 0.22) !important;
 }
 
 .fz-tour-dot.is-active {
@@ -2877,22 +2780,27 @@ body.fz-lux .notification-panel,
 }
 
 .fz-tour-skip {
-  background: transparent !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  color: #94A3B8 !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 12px !important;
+  color: #CBD5E1 !important;
   font-weight: 700 !important;
+  padding: 9px 15px !important;
 }
 
 .fz-tour-skip:hover {
   color: #FFFFFF !important;
-  border-color: rgba(255, 255, 255, 0.4) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
 }
 
 .fz-tour-next {
   background: #FFE02E !important;
   border: none !important;
+  border-radius: 12px !important;
   color: #0A0A0E !important;
   font-weight: 800 !important;
+  padding: 10px 20px !important;
+  box-shadow: 0 3px 0 #CA8A04 !important;
 }
 
 /* 6. ONBOARDING SHEETS (Daylight Porcelain & Travertine High-Contrast Mobile Theme) */
@@ -3277,12 +3185,27 @@ button.level-card .level-num,
   cursor: pointer !important;
 }
 
-/* Furigana Ruby Pronunciation High Contrast */
+/* Furigana Ruby Pronunciation High Contrast:
+   Deep crimson (#9F1239, >=7.0:1) on light porcelain surfaces; luminous amber (#FCD34D) only on dark surfaces. */
 ruby rt,
 .ja-word rt,
 .furigana {
-  color: #FBBF24 !important;
-  font-weight: 600 !important;
+  color: #9F1239 !important;
+  -webkit-text-fill-color: #9F1239 !important;
+  font-weight: 700 !important;
+}
+.vocab-focus ruby rt,
+.ja-kotoba-word ruby rt {
+  font-size: clamp(12px, 0.44em, 16px) !important;
+  line-height: 1.05 !important;
+}
+body.theme-dark ruby rt,
+body.theme-dark .ja-word rt,
+body.theme-dark .furigana,
+#feedback:not(.feedback-sheet) ruby rt,
+#feedback:not(.feedback-sheet) .ja-word rt {
+  color: #FCD34D !important;
+  -webkit-text-fill-color: #FCD34D !important;
 }
 
 /* Level scope note badge */
@@ -3611,18 +3534,19 @@ html body #tutorStuck:active {
 }
 .jlpt-tab-chip.active,
 .jlpt-sheet-tab-btn.active {
-  background: #241A11 !important;
-  color: #FFD94F !important;
+  background: #0F172A !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
   font-weight: 800 !important;
-  border-color: #18110A !important;
+  border-color: #0F172A !important;
 }
 .jlpt-sheet-tab-count {
-  background: rgba(36, 26, 17, 0.08) !important;
+  background: rgba(15, 23, 42, 0.08) !important;
   color: #1E293B !important;
 }
 .jlpt-sheet-tab-btn.active .jlpt-sheet-tab-count {
-  background: #FFD94F !important;
-  color: #101018 !important;
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #FFFFFF !important;
 }
 
 /* JLPT Sheet Naskah Tab */
@@ -3781,8 +3705,11 @@ fiezel-mascot:has(canvas) .fz-svg,
   pointer-events: none !important;
 }
 
-/* Instant 0ms & Reduced-Motion Official Daifuku Mochi Fallback in Onboarding */
-.fiezel-ob-mascot:not(:has(.fz-mochi-viewport canvas)) {
+/* Instant 0ms & Reduced-Motion Official Daifuku Mochi Fallback in Onboarding & Quiz Slots */
+.fiezel-ob-mascot:not(:has(.fz-mochi-viewport canvas)),
+.fz-paw-side fiezel-mascot:not(:has(.fz-mochi-viewport canvas)),
+.fz-paw-above fiezel-mascot:not(:has(.fz-mochi-viewport canvas)) {
+  display: block !important;
   background: url('../../assets/brand/mochi-mascot-headset.png') center / contain no-repeat !important;
 }
 
@@ -4049,24 +3976,21 @@ body.fz-stage-quiz .quiz-shell > .card,
   }
 }
 
-/* Desktop Side Mascot Column in Quiz Shell (>=980px) */
-@media (min-width: 980px) {
-  .quiz-shell .fz-paw-side {
+/* Tablet & Desktop Separate Mochi Stage Column in Quiz Shell (>=768px) */
+@media (min-width: 768px) {
+  .quiz-shell.has-paw-side > .fz-paw-side {
     display: flex !important;
     visibility: visible !important;
     opacity: 1 !important;
-    width: clamp(148px, 16vw, 192px) !important;
-    min-height: 148px !important;
     overflow: visible !important;
     pointer-events: auto !important;
   }
-  .quiz-shell .fz-paw-side fiezel-mascot {
+  .quiz-shell.has-paw-side > .fz-paw-side fiezel-mascot {
     display: block !important;
     visibility: visible !important;
     opacity: 1 !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-height: 148px !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
     overflow: visible !important;
     pointer-events: auto !important;
   }
@@ -4154,7 +4078,8 @@ body.fz-stage-quiz .quiz-shell > .card,
    AUDIT FIX 2: PREVENT BOOT SPLASH CANVAS LEAK WITHOUT KILLING FADE-OUT
    ========================================================================== */
 html:not(.fz-booting) .fiezel-splash:not(.is-leaving) .fz-splash-canvas,
-html:not(.fz-booting) #fiezelBootSplash:not(.is-leaving) {
+#fiezelBootSplash.dismissed,
+#fiezelBootSplash[data-fiezel-boot-claimed="disposed"] {
   display: none !important;
   pointer-events: none !important;
   visibility: hidden !important;
@@ -4170,106 +4095,131 @@ html:not(.fz-booting) #fiezelBootSplash:not(.is-leaving) {
 .fsl-card,
 article.fsl-card,
 .fsl-shell .fsl-card,
-.fsl-card-listening {
-  background: #FFFDF9 !important;
-  border: 1.5px solid #E8DFD3 !important;
-  border-radius: 20px !important;
-  color: #241A11 !important;
-  box-shadow: 0 4px 20px rgba(36, 26, 17, 0.06) !important;
+.fsl-card-listening,
+.fsl-card-speaking {
+  background: #FFFFFF !important;
+  border: 1.5px solid #EAE2D6 !important;
+  border-radius: 24px !important;
+  color: #0F172A !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05), 0 2px 0 #EAE2D6 !important;
 }
 .fsl-card h1,
 .fsl-card h2,
 .fsl-card h3,
 .fsl-head h1,
-.fsl-card-listening h2 {
+.fsl-card-listening h2,
+.fsl-card-speaking h2 {
   color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
   font-weight: 800 !important;
 }
 .fsl-card p,
 .fsl-head p,
-.fsl-card span:not(.fsl-kicker):not(.fsl-gem-mark) {
+.fsl-card span:not(.fsl-kicker):not(.fsl-gem-mark):not(.fsl-option-badge):not(.fsl-play-icon):not(.fsl-play-label):not(.fsl-hero-replays) {
   color: #475569 !important;
 }
 .fsl-card .fsl-kicker,
 .fsl-kicker {
-  color: #D97706 !important;
+  color: #0284C7 !important;
   font-weight: 800 !important;
 }
 .fsl-card button.fsl-primary,
 .fsl-primary,
-.fsl-actions button.fsl-primary,
-[data-next] {
-  background: #FFE02E !important;
-  color: #101018 !important;
+.fsl-actions button.fsl-primary {
+  background: #0F172A !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
   font-weight: 800 !important;
-  border: 1.5px solid #241A11 !important;
-  border-radius: 999px !important;
-  box-shadow: 0 4px 0 #241A11 !important;
+  border: 1.5px solid #0F172A !important;
+  border-radius: 16px !important;
+  box-shadow: 0 3px 0 #334155 !important;
 }
-.fsl-card button:not(.fsl-primary):not(.fsl-exit-btn):not(.fsl-option),
-.fsl-actions button:not(.fsl-primary):not(.fsl-exit-btn):not(.fsl-option) {
-  background: #FAF6EF !important;
-  color: #382E25 !important;
-  border: 1.5px solid #E8DFD3 !important;
+.fsl-card button.fsl-primary *,
+.fsl-primary * {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+[data-next],
+.fsl-actions button[data-next] {
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%) !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  font-weight: 800 !important;
+  border: none !important;
   border-radius: 999px !important;
-  box-shadow: 0 2px 0 #D8CEBF !important;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28) !important;
+}
+.fsl-card button:not(.fsl-primary):not(.fsl-exit-btn):not(.fsl-option):not(.fsl-gem-toggle),
+.fsl-actions button:not(.fsl-primary):not(.fsl-exit-btn):not(.fsl-option):not(.fsl-gem-toggle) {
+  background: #F8FAFC !important;
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+  border: 1.5px solid #CBD5E1 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 2px 0 #E2E8F0 !important;
+  font-weight: 700 !important;
 }
 .fsl-player {
-  background: #FAF6EF !important;
-  border: 1.5px solid #E8DFD3 !important;
-  border-radius: 16px !important;
+  background: #F8FAFC !important;
+  border: 1.5px solid #E2E8F0 !important;
+  border-radius: 18px !important;
 }
 .fsl-player .fsl-replays {
   color: #64748B !important;
 }
 .fsl-player .fsl-wave {
-  color: #D97706 !important;
+  color: #0284C7 !important;
 }
 .fsl-gem-chip {
-  background: #FAF6EF !important;
-  border: 1.5px solid #E8DFD3 !important;
-  color: #241A11 !important;
+  background: #F0F9FF !important;
+  border: 1.5px solid #BAE6FD !important;
+  color: #0F172A !important;
+}
+.fsl-gem-chip .fsl-gem-mark {
+  color: #0284C7 !important;
 }
 .fsl-gem-chip b {
-  color: #D97706 !important;
+  color: #0369A1 !important;
 }
 .fsl-gem-chip small {
-  color: #64748B !important;
+  color: #475569 !important;
 }
 .fsl-gem-toggle {
-  background: #FAF6EF !important;
-  border: 1.5px solid #E8DFD3 !important;
-  color: #382E25 !important;
+  background: #F8FAFC !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #0F172A !important;
 }
 .fsl-gem-toggle[aria-pressed="true"] {
-  background: #FFF3DC !important;
-  border-color: #D97706 !important;
-  color: #78350F !important;
+  background: #EFF6FF !important;
+  border-color: #3B82F6 !important;
+  color: #1D4ED8 !important;
 }
 .fsl-gem-empty {
-  background: #FAF6EF !important;
-  border: 1px dashed #D8CEBF !important;
+  background: #F8FAFC !important;
+  border: 1px dashed #CBD5E1 !important;
   color: #64748B !important;
 }
 .fsl-gem-empty b {
-  color: #241A11 !important;
+  color: #0F172A !important;
 }
 .fsl-status,
 .fsl-feedback {
-  background: #FAF6EF !important;
-  border: 1.5px solid #E8DFD3 !important;
-  color: #241A11 !important;
-  box-shadow: 0 3px 0 #D8CEBF !important;
+  background: #F8FAFC !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #0F172A !important;
+  box-shadow: none !important;
+  border-radius: 16px !important;
 }
 .fsl-option {
   background: #FFFFFF !important;
-  border: 1.5px solid #E8DFD3 !important;
+  border: 1.5px solid #E2E8F0 !important;
   color: #0F172A !important;
-  box-shadow: 0 2px 0 #D8CEBF !important;
+  box-shadow: 0 3px 0 #E2E8F0 !important;
+  border-radius: 16px !important;
 }
 .fsl-option:hover:not(:disabled) {
-  background: #FFFDF8 !important;
-  border-color: #D6CBC0 !important;
+  background: #F8FAFC !important;
+  border-color: #94A3B8 !important;
 }
 .fsl-option.is-correct {
   background: #F0FDF4 !important;
@@ -4283,51 +4233,70 @@ article.fsl-card,
 }
 .fsl-work:disabled .fsl-input,
 .fsl-work:disabled .fsl-option {
-  background: #FAF6EF !important;
+  background: #F8FAFC !important;
   color: #94A3B8 !important;
-  border-color: #E8DFD3 !important;
+  border-color: #E2E8F0 !important;
   box-shadow: none !important;
 }
 .fsl-input {
+  width: 100% !important;
+  min-height: 52px !important;
+  padding: 14px 18px !important;
+  font-size: 16px !important;
   background: #FFFFFF !important;
   border: 1.5px solid #CBD5E1 !important;
   color: #0F172A !important;
-  border-radius: 12px !important;
+  border-radius: 16px !important;
+  box-sizing: border-box !important;
 }
 .fsl-prompt {
-  color: #241A11 !important;
+  color: #0F172A !important;
 }
 .fsl-transcript {
-  background: #101018 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  color: #CBD5E1 !important;
+  background: #0F172A !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #F8FAFC !important;
 }
 
 /* ==========================================================================
    AUDIT FIX 4: WRITING VIEW DARK THEME & ZERO MASCOT
    ========================================================================== */
 .skill-page-hero,
-.skill-writing,
-.skill-help-panel {
+.skill-writing {
   background: #181826 !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-radius: 20px !important;
   color: #FFFFFF !important;
+}
+.skill-help-panel {
+  background: #FFFFFF !important;
+  border: none !important;
+  border-radius: 22px !important;
+  color: #0F172A !important;
+  position: relative !important;
 }
 html body:not(.fz-teacher-mode) #app .skill-page-hero h1,
 html body:not(.fz-teacher-mode) #app .skill-writing h1,
 .skill-page-hero h1,
 .skill-writing h1,
 .skill-page-hero h2,
-.skill-page-hero h3,
-.skill-help-panel h2 {
+.skill-page-hero h3 {
   color: #FFFFFF !important;
   -webkit-text-fill-color: #FFFFFF !important;
   font-weight: 800 !important;
 }
-.skill-page-hero p,
-.skill-help-panel p {
+.skill-help-panel h1,
+.skill-help-panel h2,
+.skill-help-panel h3 {
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+  font-weight: 800 !important;
+}
+.skill-page-hero p {
   color: #CBD5E1 !important;
+}
+.skill-help-panel p {
+  color: #475569 !important;
 }
 .skill-page-hero .skill-badge {
   background: rgba(255, 224, 46, 0.15) !important;
@@ -5170,17 +5139,19 @@ html, body {
   overscroll-behavior-y: none !important;
 }
 
-html.fz-app-open #fiezelBootSplash:not(.is-leaving),
-body.fz-app-open #fiezelBootSplash:not(.is-leaving),
-#fiezelBootSplash.dismissed {
+#fiezelBootSplash.dismissed,
+#fiezelBootSplash[data-fiezel-boot-claimed="disposed"] {
   display: none !important;
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
 }
 
-/* Instant 0ms & Reduced-Motion Official Daifuku Mochi Fallback in Onboarding */
-.fiezel-ob-mascot:not(:has(.fz-mochi-viewport canvas)) {
+/* Instant 0ms & Reduced-Motion Official Daifuku Mochi Fallback in Onboarding & Quiz Slots */
+.fiezel-ob-mascot:not(:has(.fz-mochi-viewport canvas)),
+.fz-paw-side fiezel-mascot:not(:has(.fz-mochi-viewport canvas)),
+.fz-paw-above fiezel-mascot:not(:has(.fz-mochi-viewport canvas)) {
+  display: block !important;
   background: url('../../assets/brand/mochi-mascot-headset.png') center / contain no-repeat !important;
 }
 
@@ -5268,8 +5239,6 @@ body.fz-lesson-mode .skills-page {
 }
 
 /* Remove any nested padding-bottom on child wrappers */
-.home-today .today-home-cockpit,
-.today-home-cockpit,
 .ch-student,
 .classroom-shell,
 .learner-flow-shell,
@@ -6044,6 +6013,7 @@ html body:not(.fz-teacher-mode) .card-flashcard h3.flash-meaning {
 .skill-page-hero.skill-writing,
 .skill-page-hero,
 .skill-writing {
+  background-color: #0F101A !important;
   background: linear-gradient(145deg, #181926 0%, #0F101A 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-radius: 24px !important;

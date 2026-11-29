@@ -341,7 +341,7 @@
       var isActive = p.id === activeId ? ' is-active' : '';
       var ariaChecked = p.id === activeId ? 'true' : 'false';
       return '<button type="button" class="fzc-call-persona-btn' + isActive + '" data-persona="' + esc(p.id) + '" role="radio" aria-checked="' + ariaChecked + '" title="' + esc(p.label + ' (' + p.voice + ')') + '">' +
-        '<span class="fzc-persona-icon" aria-hidden="true">' + (p.gender === 'female' ? '👩‍🏫' : '👨‍🏫') + '</span> ' +
+        '<span class="fzc-persona-icon" aria-hidden="true">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('scholarship', 16) : '') + '</span> ' +
         '<span class="fzc-persona-name">' + esc(p.shortName || p.label) + '</span>' +
         '</button>';
     }).join('');
@@ -1342,7 +1342,7 @@
             var feedbackText = (isTh ? diag.pedagogicalFeedbackTh : diag.pedagogicalFeedbackId) || diag.pedagogicalFeedbackId || diag.pedagogicalFeedbackTh || t('call_diag_success_msg', 'Pola tata bahasa dan intonasi kalimat sudah tepat.');
             diagContainer.innerHTML = (
               '<div class="fzc-call-diag-card is-success">' +
-              '  <div class="fzc-call-diag-tag">✨ ' + esc(t('call_diag_tag_success', 'Tata Bahasa Tepat')) + '</div>' +
+              '  <div class="fzc-call-diag-tag">' + esc(t('call_diag_tag_success', 'Tata Bahasa Tepat')) + '</div>' +
               '  <div class="fzc-call-diag-input">"' + esc(diag.userExactTranscript || '') + '"</div>' +
               '  <div class="fzc-call-diag-why">' + esc(feedbackText) + '</div>' +
               '</div>'
@@ -1358,7 +1358,7 @@
         if (state.isMeasureExam) {
           sampleContainer.innerHTML = (
             '<div class="fzc-call-exam-pure-note">' +
-            '  🎯 ' + esc(t('call_exam_pure_note', 'Mode Ujian Aktif: Petunjuk & contoh kalimat disembunyikan untuk kalibrasi IRT objektif.')) +
+            '  ' + esc(t('call_exam_pure_note', 'Mode Ujian Aktif: Petunjuk & contoh kalimat disembunyikan untuk kalibrasi IRT objektif.')) +
             '</div>'
           );
         } else if (state.scenario && Array.isArray(state.scenario.sampleUtterances) && state.scenario.sampleUtterances.length > 0) {
@@ -1374,10 +1374,10 @@
             var meaning = (isTh && item.meaningTh ? item.meaningTh : item.meaningId) || '';
 
             var badgeText = item.intent === 'accurate'
-              ? (isTh ? '🌟 รูปแบบที่แนะนำ (แม่นยำ)' : '🌟 Sasaran Akurat')
+              ? (isTh ? 'รูปแบบที่แนะนำ (แม่นยำ)' : 'Sasaran Akurat')
               : item.intent === 'misconception'
                 ? (isTh ? '⚠️ ทดสอบความเข้าใจผิด' : '⚠️ Uji Miskonsepsi')
-                : (isTh ? '🔄 รูปแบบประโยคสั้น' : '🔄 Kalimat Sederhana');
+                : (isTh ? 'รูปแบบประโยคสั้น' : 'Kalimat Sederhana');
 
             var cardContent =
               '<div class="fzc-call-sample-top">' +
@@ -1385,10 +1385,10 @@
               '  <span class="fzc-call-sample-title">' + esc(label) + '</span>' +
               '</div>' +
               '<div class="fzc-call-sample-text">"' + esc(item.text) + '"</div>' +
-              (pron ? '<div class="fzc-call-sample-pron"><span class="fzc-call-sample-icon">🗣️</span> <span class="fzc-call-sample-pron-body">' + esc(t('call_sample_pron_label', 'Cara baca:')) + ' ' + esc(pron) + '</span></div>' : '') +
+              (pron ? '<div class="fzc-call-sample-pron"><span class="fzc-call-sample-icon">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('speaking', 14) : '') + '</span> <span class="fzc-call-sample-pron-body">' + esc(t('call_sample_pron_label', 'Cara baca:')) + ' ' + esc(pron) + '</span></div>' : '') +
               (meaning ? '<div class="fzc-call-sample-meaning"><span class="fzc-call-sample-icon">🇮🇩</span> <span class="fzc-call-sample-meaning-body">' + esc(meaning) + '</span></div>' : '') +
               '<div class="fzc-call-sample-actions">' +
-              '  <span class="fzc-call-sample-btn-action">🗣️ ' + esc(t('call_btn_speak_sample', 'Ketuk untuk Ucapkan Ini')) + '</span>' +
+              '  <span class="fzc-call-sample-btn-action">' + esc(t('call_btn_speak_sample', 'Ketuk untuk Ucapkan Ini')) + '</span>' +
               '</div>';
 
             return '<button type="button" class="fzc-call-sample-chip ' + intentCls + '" data-idx="' + idx + '" data-text="' + esc(item.text) + '">' +
@@ -1399,8 +1399,8 @@
           sampleContainer.innerHTML = (
             '<div class="fzc-call-sample-wrap">' +
             '  <div class="fzc-call-sample-header">' +
-            '    <div class="fzc-call-sample-label">💡 ' + esc(t('call_sample_chips_label', 'Contoh Ucapan (Ketuk untuk Uji):')) + '</div>' +
-            '    <a href="' + esc(studioUrl) + '" target="_blank" class="fzc-call-studio-link" title="' + esc(t('call_title_studio', 'Buka AI Voice Studio')) + '">' + esc(t('call_btn_studio_full', '⚡ Studio Lengkap')) + '</a>' +
+            '    <div class="fzc-call-sample-label">' + esc(t('call_sample_chips_label', 'Contoh Ucapan (Ketuk untuk Uji):')) + '</div>' +
+            '    <a href="' + esc(studioUrl) + '" target="_blank" class="fzc-call-studio-link" title="' + esc(t('call_title_studio', 'Buka AI Voice Studio')) + '">' + esc(t('call_btn_studio_full', 'Studio Lengkap')) + '</a>' +
             '  </div>' +
             '  <div class="fzc-call-sample-chips">' + chipsHtml + '</div>' +
             '</div>'
@@ -1518,7 +1518,7 @@
         if (isStandalone) {
           helpContentHtml = (
             '<div class="fzc-mic-modal-help fzc-mic-modal-help-ios">' +
-            '  <strong>📱 ' + esc(t('mic_modal_ios_pwa_title', 'Panduan Izin Mikrofon (PWA iPhone):')) + '</strong>' +
+            '  <strong>' + esc(t('mic_modal_ios_pwa_title', 'Panduan Izin Mikrofon (PWA iPhone):')) + '</strong>' +
             '  <div class="fzc-ios-help-step">' +
             '    <span class="fzc-step-num">1</span>' +
             '    <span>' + esc(t('mic_modal_ios_pwa_step1', 'Ketuk tombol Aktifkan Mikrofon Sekarang di bawah. Jika iPhone memunculkan dialog sistem, pilih Izinkan (Allow).')) + '</span>' +
@@ -1540,7 +1540,7 @@
         } else {
           helpContentHtml = (
             '<div class="fzc-mic-modal-help fzc-mic-modal-help-ios">' +
-            '  <strong>📱 ' + esc(t('mic_modal_ios_safari_title', 'Panduan Izin Mikrofon di Safari iPhone:')) + '</strong>' +
+            '  <strong>' + esc(t('mic_modal_ios_safari_title', 'Panduan Izin Mikrofon di Safari iPhone:')) + '</strong>' +
             '  <div class="fzc-ios-help-step">' +
             '    <span class="fzc-step-num">1</span>' +
             '    <span>' + esc(t('mic_modal_ios_step1', 'Ketuk tombol di bawah, lalu pilih Izinkan saat sistem iOS meminta akses.')) + '</span>' +
@@ -1555,8 +1555,8 @@
       } else {
         helpContentHtml = (
           '<div class="fzc-mic-modal-help">' +
-          '  <strong>💡 ' + esc(t('mic_modal_help_title', 'Jika izin tidak muncul atau terblokir:')) + '</strong><br>' +
-          '  ' + esc(t('mic_modal_help_body', 'Ketuk ikon gembok 🔒 atau setelan di bilah alamat browser kamu, pilih "Izin Situs", lalu ubah Mikrofon menjadi "Izinkan" (Allow).')) +
+          '  <strong>' + esc(t('mic_modal_help_title', 'Jika izin tidak muncul atau terblokir:')) + '</strong><br>' +
+          '  ' + esc(t('mic_modal_help_body', 'Ketuk ikon gembok atau setelan di bilah alamat browser kamu, pilih "Izin Situs", lalu ubah Mikrofon menjadi "Izinkan" (Allow).')) +
           '</div>'
         );
       }
@@ -2063,7 +2063,7 @@
         var isTh = (root.FiezelI18n && typeof root.FiezelI18n.getLocale === 'function' && root.FiezelI18n.getLocale() === 'th');
         scenarioMetaHtml = '<div class="fzc-call-scenario-meta">' +
           '<div class="fzc-call-scenario-badge ' + badgeCls + '">' +
-          (state.isMeasureExam ? '🎯 ' : '💬 ') + esc(badgeText) +
+          (state.isMeasureExam ? ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('target', 14) : '') + ' ' : ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('grammar', 14) : '') + ' ') + esc(badgeText) +
           '</div>' +
           '<div class="fzc-call-scenario-title">' + esc((isTh ? sc.titleTh : sc.titleId) || sc.titleId || sc.titleTh || sc.title || '') + '</div>' +
           '</div>';
@@ -2083,7 +2083,7 @@
 
         prereqDrawerHtml = '<div class="fzc-call-prereq-overlay" id="fzcCallPrereqOverlay">' +
           '<div class="fzc-call-prereq-card">' +
-          '<div class="fzc-call-prereq-badge">🔒 ' + esc(t('call_prereq_badge', 'Prasyarat Kosa Kata')) + '</div>' +
+          '<div class="fzc-call-prereq-badge">' + esc(t('call_prereq_badge', 'Prasyarat Kosa Kata')) + '</div>' +
           '<div class="fzc-call-prereq-title">' + esc(t('call_prereq_title', 'Kuasai Kosa Kata Sebelum Mulai')) + '</div>' +
           '<div class="fzc-call-prereq-desc">' + esc(t('call_prereq_desc', 'Pahami kosa kata kunci berikut agar percakapan telepon mengalir lancar:')) + '</div>' +
           '<div class="fzc-call-prereq-list">' + listHtml + '</div>' +

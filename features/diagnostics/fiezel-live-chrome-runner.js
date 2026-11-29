@@ -237,7 +237,7 @@
           pattern: 'recurrent_misconception',
           targetSuccess: 0.80,
           hash: 'Seq #5',
-          alert: '📚 Miskonsepsi Terdeteksi! Perancah naik ke worked-example.',
+          alert: 'Miskonsepsi Terdeteksi! Perancah naik ke worked-example.',
           keepAlert: true
         });
       }
@@ -255,7 +255,7 @@
             pattern: 'cognitive_struggle',
             targetSuccess: params['difficulty.targetSuccess'],
             hash: 'Seq #6',
-            alert: '🛑 REGRESI TERDETEKSI: rekomendasi rollback dicatat di jejak; parameter tidak digeser.',
+            alert: 'REGRESI TERDETEKSI: rekomendasi rollback dicatat di jejak; parameter tidak digeser.',
             alertType: 'rollback',
             keepAlert: true
           });
@@ -270,10 +270,10 @@
         var v = root.FiezelDecisionTrace ? root.FiezelDecisionTrace.verifyLedger() : { ok: true, length: 7 };
         updateHUD({
           learner: '<strong>UJI REALTIME SELESAI</strong><br><span style="color:#059669;font-weight:700;">Semua Skenario Kognitif Terbukti Hidup!</span>',
-          presence: 'CELEBRATING 🎉',
+          presence: 'CELEBRATING ',
           pattern: 'mastery_milestone',
           hash: 'Chain: ' + v.length + ' blok · 100% VALID',
-          alert: '✅ AUDIT INTEGRITAS KRIPTOGRAFIS: ' + (v.ok ? 'SUKSES LENGKAP' : 'GAGAL')
+          alert: 'AUDIT INTEGRITAS KRIPTOGRAFIS: ' + (v.ok ? 'SUKSES LENGKAP' : 'GAGAL')
         });
       }
     }
@@ -343,7 +343,7 @@
     currentScriptStep = 0;
     var btn = root.document.getElementById('hud-btn-start');
     if (btn) {
-      btn.textContent = 'Menjalankan... ⏳';
+      btn.textContent = 'Menjalankan... ';
       btn.style.background = '#6B7280';
     }
 

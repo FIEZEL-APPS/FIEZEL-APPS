@@ -110,7 +110,7 @@ class FiezelUIManager {
 
   createEmptyState(options = {}) {
     const {
-      icon = '📚',
+      icon = (typeof FiezelIcons !== 'undefined' && FiezelIcons.inline ? FiezelIcons.inline('library', 32) : ''),
       title = FZ_UI_T('ui.empty-title'),
       description = FZ_UI_T('ui.empty-desc'),
       actionText = FZ_UI_T('ui.empty-action'),

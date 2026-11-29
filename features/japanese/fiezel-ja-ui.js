@@ -403,7 +403,7 @@
   }
   function kanaViewBody() {
     /* Kana tidak punya furigana; di tabel ini hanya romaji yang bisa disembunyikan. */
-    return kakijunBannerMarkup() + togglesMarkup('romaji') + kanaChartMarkup();
+    return kakijunBannerMarkup() + visualDojoBannerMarkup() + togglesMarkup('romaji') + kanaChartMarkup();
   }
 
   /* ---------- Kartu Renshū: kana (aktif) + "Segera hadir" ---------- */
@@ -508,8 +508,10 @@
   var PUNCT = {
     '。': '.', '、': ',', '！': '!', '？': '?',
     '「': '"', '」': '"', '『': '"', '』': '"',
-    '・': ' ', '　': ' ', '～': '~', '（': '(', '）': ')',
-    '(': '(', ')': ')'
+    '・': ' ', '　': ' ', '～': '~', '〜': '~', '（': '(', '）': ')',
+    '(': '(', ')': ')', '/': '/', '／': '/',
+    '→': '->', '←': '<-', '…': '...', '‥': '..',
+    '—': '-', '―': '-', '–': '-'
   };
   var PARTICLES = {
     'は': 'wa', 'へ': 'e', 'を': 'o', 'が': 'ga',
@@ -517,8 +519,9 @@
     'の': 'no', 'や': 'ya', 'か': 'ka', 'ね': 'ne', 'よ': 'yo',
     'から': 'kara', 'まで': 'made'
   };
-  var JA_RUN_RE = /[0-9぀-ヿ㐀-䶿一-鿿々　-〿！-／：-？～\s_()（）]+/g;
-  var HAS_JA_RE = /[0-9぀-ヿ㐀-䶿一-鿿]/;
+  var JA_RUN_RE = /[0-9０-９Ａ-Ｚａ-ｚ぀-ヿ㐀-䶿一-鿿々　-〿！-／：-？～/→←…‥—―–\s_()（）]+/g;
+  var HAS_JA_RE = /[぀-ヿ㐀-䶿一-鿿々]/;
+  var INVISIBLE_WM_RE = /[\u200B-\u200D\uFEFF\uFE00-\uFE0F]+/g;
 
   function toHiragana(text) {
     return String(text).replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
@@ -650,6 +653,11 @@
   function tokenize(run, lex) {
     var tokens = [], i = 0;
     while (i < run.length) {
+      if (run[i] === '\n') {
+        tokens.push({ text: '\n', newline: true, space: true, romaji: ' ' });
+        i += 1;
+        continue;
+      }
       if (/\s/.test(run[i])) {
         tokens.push({ text: ' ', space: true, romaji: ' ' });
         i += 1;
@@ -721,13 +729,16 @@
         i += 1;
         continue;
       }
-      if (/[0-9]/.test(c)) {
-        var numStr = '';
-        while (i < run.length && /[0-9]/.test(run[i])) {
-          numStr += run[i];
+      if (/[0-9０-９Ａ-Ｚａ-ｚ]/.test(c)) {
+        var numStr = '', romStr = '';
+        while (i < run.length && /[0-9０-９Ａ-Ｚａ-ｚ]/.test(run[i])) {
+          var ch = run[i];
+          var code = ch.charCodeAt(0);
+          numStr += ch;
+          romStr += (code >= 0xFF10 && code <= 0xFF5A) ? String.fromCharCode(code - 0xFEE0) : ch;
           i += 1;
         }
-        tokens.push({ text: numStr, romaji: numStr });
+        tokens.push({ text: numStr, romaji: romStr.toLowerCase(), alnum: true });
         continue;
       }
       if (PUNCT[c] !== undefined) {
@@ -753,15 +764,56 @@
     }
     return tokens;
   }
+  var JA_SCRIPT_RE = /[぀-ヿ㐀-䶿一-鿿々ー。、！？「」『』（）]/;
+  var OPEN_BRACKET_RE = /^[「『（(]$/;
+  var NO_LEADING_BREAK_RE = /^[ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶー々ゝゞヽヾ。、！？）」』】〕〉》)/／]/;
+  var AUX_SUFFIX_RE = /^(?:ます|ました|ません|ませんでした|ましょう|です|でした|でしょう|だ|だった|ない|なかった|たい|たかった|て|で|た|だ|ば|たら|なら|れる|られる|せる|させる|よう|そう|すぎる|やすい|にくい|ながら)/;
+
+  function findNextVisibleToken(tokens, startIdx) {
+    for (var k = startIdx; k < tokens.length; k++) {
+      if (!tokens[k].space) return tokens[k];
+    }
+    return null;
+  }
+
   function annotateRun(run, lex) {
     var tokens = tokenize(run, lex), html = '', parts = [], complete = true;
-    tokens.forEach(function (tk) {
-      if (tk.blank) {
-        html += '<span class="ja-blank">______</span>';
-      } else if (tk.ruby && tk.kana) {
-        html += rubyHtml(tk.text, tk.kana) + esc(tk.tail || '');
+    var prevVis = null;
+    tokens.forEach(function (tk, idx) {
+      if (tk.newline) {
+        html += '<br>';
+      } else if (tk.space) {
+        var nextVis = findNextVisibleToken(tokens, idx + 1);
+        if (!prevVis || !nextVis || prevVis.blank || nextVis.blank) {
+          // Hilangkan spasi mentah di tepi kalimat & sekitar blank (.ja-blank punya margin simetris)
+        } else if (JA_SCRIPT_RE.test(prevVis.text) && JA_SCRIPT_RE.test(nextVis.text)) {
+          // Hapus wakachigaki (spasi ASCII buatan antar-kata Jepang) agar kalimat menyatu alami,
+          // sambil menaruh <wbr> tepat di batas bunsetsu supaya tidak pernah patah di tengah kata!
+          if (!OPEN_BRACKET_RE.test(prevVis.text) && !NO_LEADING_BREAK_RE.test(nextVis.text)) {
+            html += '<wbr>';
+          }
+        } else {
+          html += ' ';
+        }
       } else {
-        html += esc(tk.text);
+        // Sisipkan <wbr> bunsetsu alami pada teks Jepang tanpa spasi (sesudah partikel / tanda baca tutup)
+        if (prevVis && !prevVis.blank && !tk.blank && !tk.punct && !tk.particle &&
+            !OPEN_BRACKET_RE.test(prevVis.text) &&
+            !NO_LEADING_BREAK_RE.test(tk.text) &&
+            !AUX_SUFFIX_RE.test(tk.text) &&
+            html.slice(-5) !== '<wbr>' && html.slice(-4) !== '<br>' && html.slice(-1) !== ' ') {
+          if (prevVis.particle || prevVis.punct) {
+            html += '<wbr>';
+          }
+        }
+        if (tk.blank) {
+          html += '<span class="ja-blank">______</span>';
+        } else if (tk.ruby && tk.kana) {
+          html += rubyHtml(tk.text, tk.kana) + esc(tk.tail || '');
+        } else {
+          html += esc(tk.text);
+        }
+        prevVis = tk;
       }
 
       var tkRoma = tk.romaji;
@@ -806,20 +858,23 @@
   }
   /** Versi murni (tanpa DOM) dari anotasi satu teks - dipakai annotate() dan gerbang uji. */
   function annotateText(value, pool) {
+    var rawStr = String(value == null ? '' : value);
+    var wmMatches = rawStr.match(INVISIBLE_WM_RE);
+    var wmSuffix = wmMatches ? wmMatches.join('') : '';
+    var cleanValue = wmMatches ? rawStr.replace(INVISIBLE_WM_RE, '') : rawStr;
     var lex = buildLexicon(pool), html = '', last = 0;
-    String(value).replace(JA_RUN_RE, function (run, offset) {
-      html += esc(value.slice(last, offset));
+    cleanValue.replace(JA_RUN_RE, function (run, offset) {
+      html += esc(cleanValue.slice(last, offset));
       html += HAS_JA_RE.test(run) ? annotateRun(run, lex) : esc(run);
       last = offset + run.length;
       return run;
     });
-    return html + esc(String(value).slice(last));
+    return html + esc(cleanValue.slice(last)) + wmSuffix;
   }
-  var SKIP_SELECTOR = 'ruby,rt,script,style,textarea,input,.ja-run,.ja-word,.ja-word-wrap,.ja-display,.ja-romaji,[data-ja-annotated],#fzMochiCardToggle,#fzMochiThoughtBubble,#fzMochiVoiceUnder';
+  var SKIP_SELECTOR = 'ruby,rt,script,style,textarea,input,.ja-run,.ja-word,.ja-word-wrap,.ja-display,.ja-romaji,[data-ja-annotated],.quiz-topbar,#quizTopbarGem,#fzMochiCardToggle,#fzMochiThoughtBubble,#fzMochiVoiceUnder';
   /** Anotasi semua teks Jepang di dalam `el` (sekali; node yang sudah dianotasi dilewati). */
   function annotate(el, pool) {
     if (!el || !root.document || typeof root.document.createTreeWalker !== 'function') return 0;
-    var lex = buildLexicon(pool);
     var walker = root.document.createTreeWalker(el, 4 /* NodeFilter.SHOW_TEXT */, null);
     var targets = [], node;
     while ((node = walker.nextNode())) {
@@ -838,9 +893,9 @@
     return targets.length;
   }
 
-  /* ---------- Pengamat: setiap soal, jawaban, dan pembahasan di layar kuis ---------- */
-  var ZONES = '.quiz-shell,.flash-face,.passage,#quizPassage,.passage-reading,.card-reading';
-  var observer = null, pending = false, lexiconSource = null;
+  /* ---------- Pengamat: setiap soal, jawaban, bacaan, contoh, dan pembahasan ---------- */
+  var ZONES = '.quiz-shell,.flash-face,.passage,#quizPassage,.passage-reading,.card-reading,.grammar-lesson-page,.flash-example-en';
+  var observer = null, observedEl = null, pending = false, lexiconSource = null;
   function scan(appEl) {
     if (!appEl) { pending = false; return; }
     try {
@@ -871,7 +926,15 @@
   function observe(appEl, source) {
     lexiconSource = source;
     if (!appEl || typeof root.MutationObserver !== 'function') return false;
+    if (observer && observedEl === appEl) {
+      if (!pending) {
+        pending = true;
+        Promise.resolve().then(function () { scan(appEl); });
+      }
+      return true;
+    }
     if (observer) observer.disconnect();
+    observedEl = appEl;
     observer = new root.MutationObserver(function () {
       if (pending) return;
       pending = true;
@@ -884,6 +947,7 @@
   function unobserve() {
     if (observer) observer.disconnect();
     observer = null;
+    observedEl = null;
   }
 
   function jlptLabel(level) {
@@ -941,6 +1005,367 @@
     };
   }
 
+  /* ---------- Dojo Visual Interaktif Bahasa Jepang (Partikel Vektor, Roda Gojūon, Pitch Accent & Radikal) ---------- */
+  var _jaDojoState = {
+    tab: 'particle', // particle | conj | pitch
+    pKey: 'ni',      // ni | de | wo | wa_ga
+    verbIdx: 0,      // 0..3
+    formKey: 'masu', // masu | nai | te | pot
+    pitchIdx: 0,     // 0..4
+    radIdx: 0,       // 0..3
+    quizPicked: null
+  };
+
+  function pickM(en, id, th) {
+    try {
+      if (typeof root.FiezelLocPick === 'function') return root.FiezelLocPick(en, id, th);
+      var l = (root.FiezelI18n && typeof root.FiezelI18n.getLocale === 'function' && root.FiezelI18n.getLocale()) || 'id';
+      if (l === 'id') return id;
+      if (l === 'th' && th) return th;
+      return en;
+    } catch (_) { return id; }
+  }
+
+  function playJaSpeechSample(text) {
+    try {
+      var clean = String(text || '').trim();
+      if (!clean) return;
+      if (root.FiezelVoiceSay && typeof root.FiezelVoiceSay.say === 'function') {
+        var r = root.FiezelVoiceSay.say(clean, { locale: 'ja-JP', speed: 0.9, contentType: 'sentence' });
+        if (r && typeof r.catch === 'function') r.catch(function () {});
+        return;
+      }
+      if (root.speechSynthesis) {
+        root.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = 'ja-JP';
+        u.rate = 0.9;
+        root.speechSynthesis.speak(u);
+      }
+    } catch (_) {}
+  }
+
+  function playJaPitchContour(patternArr, wordText) {
+    try {
+      var AudioCtx = root.AudioContext || root.webkitAudioContext;
+      if (AudioCtx) {
+        var ctx = root.__fiezelSharedAudioContext;
+        if (!ctx || ctx.state === 'closed') {
+          ctx = new AudioCtx();
+          root.__fiezelSharedAudioContext = ctx;
+        }
+        if (ctx.state === 'suspended') { try { ctx.resume(); } catch (_) {} }
+        var now = ctx.currentTime;
+        (patternArr || [1, 0]).forEach(function (isHigh, idx) {
+          var osc = ctx.createOscillator();
+          var g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(isHigh ? 330 : 205, now + idx * 0.19);
+          g.gain.setValueAtTime(0.001, now + idx * 0.19);
+          g.gain.linearRampToValueAtTime(0.18, now + idx * 0.19 + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.19 + 0.17);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now + idx * 0.19);
+          osc.stop(now + idx * 0.19 + 0.18);
+        });
+      }
+    } catch (_) {}
+    if (wordText) {
+      setTimeout(function () { playJaSpeechSample(wordText); }, 360);
+    }
+  }
+
+  function recordJaDojoMastery(isOk, skillId, errCode) {
+    try {
+      if (typeof root.updateMastery === 'function') {
+        root.updateMastery('grammar', skillId, Boolean(isOk), 3200);
+      }
+      if (typeof root.bktRecord === 'function') {
+        root.bktRecord({ lessonSkill: skillId, skill: skillId }, Boolean(isOk), 0.85, 1.0);
+      }
+      if (!isOk && typeof root.misconceptionLedgerRecord === 'function') {
+        root.misconceptionLedgerRecord(
+          'ja_visual_dojo',
+          { id: 'jd_' + skillId, type: 'grammar', skill: skillId, lessonSkill: skillId },
+          { misconception: errCode || 'ja_particle_or_pitch_gap', timing: 'normal' },
+          false
+        );
+      }
+    } catch (_) {}
+  }
+
+  function visualDojoCardMarkup() {
+    if (isExamModeActive()) return '';
+    var title = pickM('Visual Grammar & Pitch Dojo', 'Dojo Visual Partikel & Pitch', 'โดโจภาพอนุภาคและระดับเสียง');
+    var note = pickM('に vs で · Gojūon Verb Gear · Tokyo Pitch', 'に vs で · Roda Konjugasi · Pitch Accent', 'に vs で · กงล้อผันกริยา · ระดับเสียงโตเกียว');
+    return '<button type="button" class="launch-card ja-visual-dojo-card" data-testid="ja-visual-dojo-card" onclick="FiezelJaUi.openVisualDojoModal(\'particle\')" aria-label="' + esc(title) + '">'
+      + '<span class="launch-icon ja-glyph" lang="ja" aria-hidden="true">道</span>'
+      + '<span><small>' + esc(note) + '</small><b>' + esc(title) + '</b></span>'
+      + '<i data-lucide="arrow-up-right"></i></button>';
+  }
+
+  function visualDojoBannerMarkup() {
+    if (isExamModeActive()) return '';
+    return '<div class="ja-dojo-strip" data-testid="ja-kana-dojo-strip">'
+      + '<div class="ja-dojo-strip-info">'
+      + '<span class="ja-dojo-pill">VISUAL DOJO</span>'
+      + '<strong>' + esc(pickM('Explore Particle Vectors, Verb Wheel & Pitch Contour', 'Simulasi Vektor Partikel, Roda Konjugasi & Pitch Accent', 'จำลองเวกเตอร์คำช่วย กงล้อผันกริยา และระดับเสียง')) + '</strong>'
+      + '</div>'
+      + '<div class="ja-dojo-strip-btns">'
+      + '<button type="button" class="ja-dojo-mini-btn" onclick="FiezelJaUi.openVisualDojoModal(\'particle\')">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('target', 13) : '') + ' に vs で</button>'
+      + '<button type="button" class="ja-dojo-mini-btn" onclick="FiezelJaUi.openVisualDojoModal(\'conj\')">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('settings', 13) : '') + ' 五段・一段</button>'
+      + '<button type="button" class="ja-dojo-mini-btn" onclick="FiezelJaUi.openVisualDojoModal(\'pitch\')">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('listening', 13) : '') + ' 高低 Pitch</button>'
+      + '</div></div>';
+  }
+
+  function buildJaDojoHtml(embedded) {
+    var st = _jaDojoState;
+    var tab = st.tab || 'particle';
+    var tabs = [
+      { id: 'particle', icon: 'target', label: pickM('Particle Vectors (に·で·を)', 'Vektor Partikel (に·で·を)', 'เวกเตอร์คำช่วย (に·で·を)') },
+      { id: 'conj', icon: 'settings', label: pickM('Gojūon Verb Gear', 'Roda Konjugasi Gojūon', 'กงล้อผันกริยา Gojūon') },
+      { id: 'pitch', icon: 'listening', label: pickM('Pitch & Kanji Radicals', 'Pitch Accent & Radikal', 'ระดับเสียงและรากคันจิ') }
+    ];
+    var tabsHtml = '<div class="ja-dojo-tabs">' + tabs.map(function (tb) {
+      var on = tb.id === tab;
+      return '<button type="button" class="ja-dojo-tab' + (on ? ' is-active' : '') + '" onclick="FiezelJaUi.setVisualDojoState({tab:\'' + tb.id + '\',quizPicked:null})">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('' + tb.icon + '', 14) : '') + ' ' + esc(tb.label) + '</button>';
+    }).join('') + '</div>';
+
+    var bodyHtml = '';
+    var quizCfg = null;
+
+    if (tab === 'particle') {
+      var pMap = {
+        ni: {
+          title: 'に (ni) — ' + pickM('Target Arrow & Existence Point', 'Panah Tujuan & Titik Keberadaan', 'ลูกศรเป้าหมายและจุดดำรงอยู่'),
+          jp: '駅 に 行きます。 / 部屋 に 猫 が います。',
+          ro: 'Eki ni ikimasu. / Heya ni neko ga imasu.',
+          tr: pickM('Moves toward a destination (駅) OR marks static existence (います/あります).', 'Menunjuk titik tujuan gerak (駅) ATAU titik diam keberadaan (います/あります).', 'ชี้จุดหมายปลายทาง (駅) หรือจุดที่มีอยู่ (います/あります)'),
+          svg: '<svg viewBox="0 0 360 96" class="ja-dojo-svg"><circle cx="58" cy="48" r="16" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/><text x="58" y="52" text-anchor="middle" font-size="12" font-weight="800" fill="#1E3A8A">私</text><line x1="82" y1="48" x2="218" y2="48" stroke="#8C2233" stroke-width="3.5"/><polygon points="226,48 212,40 212,56" fill="#8C2233"/><text x="152" y="36" text-anchor="middle" font-size="13" font-weight="800" fill="#8C2233">── に (Target) ──▶</text><rect x="234" y="24" width="96" height="48" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><text x="282" y="47" text-anchor="middle" font-size="14" font-weight="800" fill="#92400E">駅 (Eki)</text><text x="282" y="63" text-anchor="middle" font-size="10" font-weight="700" fill="#78350F">TARGET</text></svg>'
+        },
+        de: {
+          title: 'で (de) — ' + pickM('Active Action Arena & Tool', 'Arena Aktivitas & Alat Kerja', 'ขอบเขตการกระทำและเครื่องมือ'),
+          jp: '図書館 で 本 を 読みます。',
+          ro: 'Toshokan de hon o yomimasu.',
+          tr: pickM('Draws an arena boundary where an active verb takes place (studying, eating, working).', 'Membingkai arena tempat aksi berlangsung aktif (belajar, makan, bekerja).', 'กำหนดขอบเขตสถานที่ที่เกิดการกระทำ (เรียน กิน ทำงาน)'),
+          svg: '<svg viewBox="0 0 360 96" class="ja-dojo-svg"><rect x="46" y="14" width="268" height="68" rx="16" fill="rgba(16,185,129,0.12)" stroke="#059669" stroke-width="2.2" stroke-dasharray="6 4"/><text x="180" y="34" text-anchor="middle" font-size="12" font-weight="800" fill="#065F46">図書館 で (Active Arena)</text><text x="180" y="58" text-anchor="middle" font-size="14" font-weight="800" fill="#0F172A">本 を 読みます</text><text x="180" y="74" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">ACTION BOUNDARY</text></svg>'
+        },
+        wo: {
+          title: 'を (o) — ' + pickM('Direct Object Impact', 'Sasaran Langsung Kata Kerja', 'กรรมตรงของการกระทำ'),
+          jp: 'コーヒー を 飲みます。',
+          ro: 'Koohii o nomimasu.',
+          tr: pickM('Connects a transitive action verb directly to the object affected.', 'Menghubungkan kata kerja transitif langsung ke objek yang dikenai tindakan.', 'เชื่อมกริยาสกรรมเข้ากับกรรมตรง'),
+          svg: '<svg viewBox="0 0 360 96" class="ja-dojo-svg"><rect x="34" y="26" width="112" height="44" rx="10" fill="#FCE7F3" stroke="#DB2777" stroke-width="2"/><text x="90" y="53" text-anchor="middle" font-size="13" font-weight="800" fill="#9D174D">コーヒー を</text><line x1="154" y1="48" x2="212" y2="48" stroke="#DB2777" stroke-width="3"/><polygon points="220,48 208,41 208,55" fill="#DB2777"/><rect x="226" y="26" width="104" height="44" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/><text x="278" y="53" text-anchor="middle" font-size="13" font-weight="800" fill="#5B21B6">飲みます</text></svg>'
+        },
+        wa_ga: {
+          title: 'は vs が — ' + pickM('Topic Spotlight vs New Subject Focus', 'Sorotan Topik (は) vs Subjek Spesifik (が)', 'หัวข้อ (は) เทียบกับประธานเน้นเฉพาะ (が)'),
+          jp: '私 は 学生 です。 / 誰 が 来ましたか？',
+          ro: 'Watashi wa gakusei desu. / Dare ga kimashita ka?',
+          tr: pickM('は sets the broad stage topic (spotlight on comment); が pinpoints the exact subject!', 'は membuka panggung topik umum; が menunjuk subjek spesifik/baru (termasuk kata tanya 誰が)!', 'は เปิดหัวข้อกว้าง ส่วน が ชี้ชัดตัวประธาน'),
+          svg: '<svg viewBox="0 0 360 96" class="ja-dojo-svg"><rect x="20" y="20" width="150" height="56" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/><text x="95" y="43" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">A は [ B です ]</text><text x="95" y="62" text-anchor="middle" font-size="10" font-weight="700" fill="#78350F">TOPIC ➔ B</text><rect x="190" y="20" width="150" height="56" rx="12" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/><text x="265" y="43" text-anchor="middle" font-size="12" font-weight="800" fill="#1E40AF">[ A が ] 来ました</text><text x="265" y="62" text-anchor="middle" font-size="10" font-weight="700" fill="#1E3A8A">FOCUS ➔ A!</text></svg>'
+        }
+      };
+      var pm = pMap[st.pKey] || pMap.ni;
+      bodyHtml = '<div class="ja-dojo-chips">'
+        + [['ni', 'に Target'], ['de', 'で Arena'], ['wo', 'を Object'], ['wa_ga', 'は vs が']].map(function (c) {
+            return '<button type="button" class="ja-dojo-chip' + (st.pKey === c[0] ? ' is-on' : '') + '" onclick="FiezelJaUi.setVisualDojoState({pKey:\'' + c[0] + '\'})">' + esc(c[1]) + '</button>';
+          }).join('')
+        + '</div>'
+        + '<div class="ja-dojo-stage">' + pm.svg + '</div>'
+        + '<div class="ja-dojo-readout"><div><div class="ja-dojo-jp">' + esc(pm.jp) + '</div><div class="ja-dojo-ro">' + esc(pm.ro) + '</div><div class="ja-dojo-tr">' + esc(pm.tr) + '</div></div>'
+        + '<button type="button" class="ja-dojo-audio" onclick="FiezelJaUi.speakDojoSample(\'' + esc(pm.jp.split('/')[0]) + '\')">🔊</button></div>';
+
+      quizCfg = {
+        skill: 'ja_particle_ni_de',
+        q: pickM('Particle Check: "カフェ ___ 友だちと 話します" (chatting actively at a cafe):', 'Uji Partikel: "カフェ ___ 友だちと 話します" (mengobrol aktif di kafe):', 'ทดสอบคำช่วย: "カフェ ___ 友だちと 話します" (คุยกับเพื่อนที่คาเฟ่):'),
+        opts: [
+          { txt: 'で (de)', ok: true, msg: pickM('Correct! Active chatting happens inside the cafe arena -> で.', 'Tepat! Mengobrol adalah aksi aktif di dalam arena kafe ➔ wajib で.', 'ถูกต้อง! การพูดคุยเป็นกิจกรรมในสถานที่ จึงใช้ で') },
+          { txt: 'に (ni)', ok: false, code: 'ERR_JA_NI_FOR_ACTION_PLACE', msg: pickM('Careful: に marks destination or static existence (います/あります), not active chatting.', 'Hati-hati: に untuk tujuan gerak atau keberadaan diam (います/あります), bukan aksi mengobrol.', 'ระวัง: に ใช้บอกจุดหมายหรือการมีอยู่ ไม่ใช่สถานที่ทำกิจกรรม') },
+          { txt: 'を (o)', ok: false, code: 'ERR_JA_WO_FOR_PLACE', msg: pickM('を marks a direct object, whereas カフェ here is the location of speaking.', 'を menandai objek sasaran, sedangkan カフェ di sini adalah lokasi mengobrol.', 'を ใช้ชี้กรรมตรง ไม่ใช่สถานที่ทำกิจกรรม') }
+        ]
+      };
+    } else if (tab === 'conj') {
+      var verbs = [
+        { dict: '書く', ro: 'kaku', grp: '五段 (Godan -ku)', rows: ['か (ka)', 'き (ki)', 'く (ku)', 'け (ke)', 'こ (ko)'], forms: { masu: ['書きます', 'kakimasu', 1], nai: ['書かない', 'kakanai', 0], te: ['書いて', 'kaite (い-onbin)', 1], pot: ['書ける', 'kakeru', 3] } },
+        { dict: '飲む', ro: 'nomu', grp: '五段 (Godan -mu)', rows: ['ま (ma)', 'み (mi)', 'む (mu)', 'め (me)', 'も (mo)'], forms: { masu: ['飲みます', 'nomimasu', 1], nai: ['飲まない', 'nomanai', 0], te: ['飲んで', 'nonde (ん-onbin)', 1], pot: ['飲める', 'nomeru', 3] } },
+        { dict: '話す', ro: 'hanasu', grp: '五段 (Godan -su)', rows: ['さ (sa)', 'し (shi)', 'す (su)', 'せ (se)', 'そ (so)'], forms: { masu: ['話します', 'hanashimasu', 1], nai: ['話さない', 'hanasanai', 0], te: ['話して', 'hanashite', 1], pot: ['話せる', 'hanaseru', 3] } },
+        { dict: '食べる', ro: 'taberu', grp: '一段 (Ichidan -ru)', rows: ['—', '食べ (stem)', '食べる', '食べられ', '食べよ'], forms: { masu: ['食べます', 'tabemasu', 1], nai: ['食べない', 'tabenai', 1], te: ['食べて', 'tabete', 1], pot: ['食べられる', 'taberareru', 3] } }
+      ];
+      var vb = verbs[st.verbIdx || 0] || verbs[0];
+      var fk = st.formKey || 'masu';
+      var fm = vb.forms[fk] || vb.forms.masu;
+      var activeRow = fm[2];
+      var ladderSvg = '<svg viewBox="0 0 360 92" class="ja-dojo-svg">'
+        + ['あ-dan', 'い-dan', 'う-dan', 'え-dan', 'お-dan'].map(function (dan, idx) {
+            var x = 18 + idx * 67;
+            var isTarget = idx === activeRow;
+            var isBase = idx === 2;
+            return '<rect x="' + x + '" y="18" width="58" height="54" rx="10" fill="' + (isTarget ? '#8C2233' : (isBase ? '#FEF3C7' : '#F8FAFC')) + '" stroke="' + (isTarget ? '#8C2233' : (isBase ? '#D97706' : '#CBD5E1')) + '" stroke-width="1.8"/>'
+              + '<text x="' + (x + 29) + '" y="41" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + (isTarget ? '#FFFFFF' : '#0F172A') + '">' + esc(vb.rows[idx]) + '</text>'
+              + '<text x="' + (x + 29) + '" y="61" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + (isTarget ? '#FDE68A' : '#64748B') + '">' + dan + '</text>';
+          }).join('')
+        + '</svg>';
+
+      bodyHtml = '<div class="ja-dojo-chips">'
+        + verbs.map(function (v, vi) {
+            return '<button type="button" class="ja-dojo-chip' + ((st.verbIdx || 0) === vi ? ' is-on' : '') + '" onclick="FiezelJaUi.setVisualDojoState({verbIdx:' + vi + '})">' + esc(v.dict + ' (' + v.ro + ')') + '</button>';
+          }).join('')
+        + '</div>'
+        + '<div class="ja-dojo-chips">'
+        + [['masu', 'ます Polite'], ['nai', 'ない Negative'], ['te', 'て形 Connect'], ['pot', '可能 Potential']].map(function (f) {
+            return '<button type="button" class="ja-dojo-chip' + (fk === f[0] ? ' is-on' : '') + '" onclick="FiezelJaUi.setVisualDojoState({formKey:\'' + f[0] + '\'})">' + esc(f[1]) + '</button>';
+          }).join('')
+        + '</div>'
+        + '<div class="ja-dojo-stage">' + ladderSvg + '</div>'
+        + '<div class="ja-dojo-readout"><div><div class="ja-dojo-jp">' + esc(vb.dict + ' ➔ ' + fm[0]) + '</div><div class="ja-dojo-ro">' + esc(vb.grp + ' · ' + fm[1]) + '</div></div>'
+        + '<button type="button" class="ja-dojo-audio" onclick="FiezelJaUi.speakDojoSample(\'' + esc(fm[0]) + '\')">🔊</button></div>';
+
+      quizCfg = {
+        skill: 'ja_verb_te_form',
+        q: pickM('Gojūon Gear Check: What is the て-form (te-form) of 飲む (nomu - to drink)?', 'Uji Roda Konjugasi: Bentuk て (te-form) yang tepat dari 飲む (nomu) adalah...', 'ทดสอบการผันกริยา: รูป て (te-form) ของ 飲む (nomu) คือข้อใด?'),
+        opts: [
+          { txt: '飲んで (nonde)', ok: true, msg: pickM('Exact! Godan verbs ending in む/ぶ/ぬ shift via hatsuonbin to んで (飲んで).', 'Tepat! Akhiran む・ぶ・ぬ pada Godan mengalami bunyi sengau んで ➔ 飲んで.', 'ถูกต้อง! กริยาลงท้าย む/ぶ/ぬ ผันเป็น んで (飲んで)') },
+          { txt: '飲みて (nomite)', ok: false, code: 'ERR_JA_GODAN_TE_NO_ONBIN', msg: pickM('飲み is the ます-stem, but て-form triggers sound euphony (む ➔ んで).', '飲み adalah batang ます, tetapi bentuk て wajib mengalami peluluhan bunyi む ➔ んで.', '飲みใช้กับ ます แต่รูป て ต้องผันเสียงเป็น んで') },
+          { txt: '飲って (notte)', ok: false, code: 'ERR_JA_WRONG_SOKUONBIN', msg: pickM('って is for う・つ・る endings; for む use んで (飲んで).', 'って dipakai untuk akhiran う・つ・る; untuk む gunakan んで (飲んで).', 'って ใช้กับ う・つ・る ส่วน む ต้องใช้ んで') }
+        ]
+      };
+    } else {
+      var pitches = [
+        { hz: '箸 (はし)', mean: pickM('Chopsticks · Atamadaka [1] H-L-L', 'Sumpit · Atamadaka [1] Tinggi-Turun', 'ตะเกียบ · สูง-ต่ำ'), moras: ['は', 'し', 'が'], pat: [1, 0, 0], say: 'はし' },
+        { hz: '橋 (はし)', mean: pickM('Bridge · Odaka [2] L-H-L (drops at particle)', 'Jembatan · Odaka [2] Naik lalu Turun di Partikel', 'สะพาน · ต่ำ-สูง-ตกที่คำช่วย'), moras: ['は', 'し', 'が'], pat: [0, 1, 0], say: 'はし' },
+        { hz: '端 (はし)', mean: pickM('Edge · Heiban [0] L-H-H (stays flat high)', 'Tepian · Heiban [0] Naik & Datar di Partikel', 'ขอบ · ต่ำ-สูงต่อเนื่อง'), moras: ['は', 'し', 'が'], pat: [0, 1, 1], say: 'はし' },
+        { hz: '雨 (あめ)', mean: pickM('Rain · Atamadaka [1] H-L', 'Hujan · Atamadaka [1] Tinggi-Rendah', 'ฝน · สูง-ต่ำ'), moras: ['あ', 'め', 'が'], pat: [1, 0, 0], say: 'あめ' },
+        { hz: '飴 (あめ)', mean: pickM('Candy · Heiban [0] L-H-H', 'Permen · Heiban [0] Rendah-Tinggi Datar', 'ลูกอม · ต่ำ-สูงคงที่'), moras: ['あ', 'め', 'が'], pat: [0, 1, 1], say: 'あめ' }
+      ];
+      var rads = [
+        { left: '亻', right: '木', out: '休', reading: 'やすむ (yasumu)', mean: pickM('Rest (person + tree)', 'Istirahat (orang + pohon)', 'พักผ่อน (คน + ต้นไม้)') },
+        { left: '日', right: '月', out: '明', reading: 'あかるい (akarui)', mean: pickM('Bright (sun + moon)', 'Terang / Cerah (matahari + bulan)', 'สว่าง (อาทิตย์ + จันทร์)') },
+        { left: '女', right: '子', out: '好', reading: 'すき (suki)', mean: pickM('Fond / Like (mother + child)', 'Suka / Sayang (ibu + anak)', 'ชอบ (แม่ + ลูก)') },
+        { left: '言', right: '舌', out: '話', reading: 'はなす (hanasu)', mean: pickM('Speak (words + tongue)', 'Berbicara (kata + lidah)', 'พูดคุย (คำพูด + ลิ้น)') }
+      ];
+      var pt = pitches[st.pitchIdx || 0] || pitches[0];
+      var rd = rads[st.radIdx || 0] || rads[0];
+      var pts = pt.pat.map(function (h, i) { return (78 + i * 102) + ',' + (h ? 26 : 66); });
+      var pitchSvg = '<svg viewBox="0 0 360 96" class="ja-dojo-svg">'
+        + '<line x1="36" y1="26" x2="324" y2="26" stroke="#E2E8F0" stroke-dasharray="4 4"/>'
+        + '<line x1="36" y1="66" x2="324" y2="66" stroke="#E2E8F0" stroke-dasharray="4 4"/>'
+        + '<text x="16" y="30" font-size="9.5" font-weight="800" fill="#8C2233">高 H</text>'
+        + '<text x="16" y="70" font-size="9.5" font-weight="800" fill="#0369A1">低 L</text>'
+        + '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#8C2233" stroke-width="3.5" stroke-linecap="round"/>'
+        + pt.moras.map(function (m, i) {
+            var cx = 78 + i * 102;
+            var cy = pt.pat[i] ? 26 : 66;
+            var isParticle = i === 2;
+            return '<circle cx="' + cx + '" cy="' + cy + '" r="10" fill="' + (isParticle ? '#FFFFFF' : '#8C2233') + '" stroke="#8C2233" stroke-width="2.5"/>'
+              + '<text x="' + cx + '" y="88" text-anchor="middle" font-size="13" font-weight="800" fill="' + (isParticle ? '#64748B' : '#0F172A') + '">' + m + (isParticle ? ' (+ga)' : '') + '</text>';
+          }).join('')
+        + '</svg>';
+
+      bodyHtml = '<div class="ja-dojo-chips">'
+        + pitches.map(function (p, pi) {
+            return '<button type="button" class="ja-dojo-chip' + ((st.pitchIdx || 0) === pi ? ' is-on' : '') + '" onclick="FiezelJaUi.setVisualDojoState({pitchIdx:' + pi + '})">' + esc(p.hz) + '</button>';
+          }).join('')
+        + '</div>'
+        + '<div class="ja-dojo-stage">' + pitchSvg + '</div>'
+        + '<div class="ja-dojo-readout"><div><div class="ja-dojo-jp">' + esc(pt.hz) + '</div><div class="ja-dojo-tr">' + esc(pt.mean) + '</div></div>'
+        + '<button type="button" class="ja-dojo-audio" onclick="FiezelJaUi.playPitchDemo(' + (st.pitchIdx || 0) + ')">' + esc(pickM('♪ Pitch + Audio', '🎵 Kontur + Lafal', '🎵 โน้ต + เสียง')) + '</button></div>'
+        + '<div class="ja-dojo-rad-box">'
+        + '<div class="ja-dojo-chips">'
+        + rads.map(function (r, ri) {
+            return '<button type="button" class="ja-dojo-chip' + ((st.radIdx || 0) === ri ? ' is-on' : '') + '" onclick="FiezelJaUi.setVisualDojoState({radIdx:' + ri + '})">' + esc(r.out) + '</button>';
+          }).join('')
+        + '</div>'
+        + '<div class="ja-dojo-rad-formula"><span>' + esc(rd.left) + '</span><b>+</b><span>' + esc(rd.right) + '</span><b>=</b><strong class="ja-dojo-rad-kanji">' + esc(rd.out) + '</strong><small>' + esc(rd.reading + ' · ' + rd.mean) + '</small></div>'
+        + '</div>';
+
+      quizCfg = {
+        skill: 'ja_kanji_pitch_radicals',
+        q: pickM('Kanji Anatomy Check: Combining 亻 (person) + 木 (tree) creates which Kanji?', 'Uji Anatomi Kanji: Penggabungan radikal 亻 (orang) + 木 (pohon) membentuk huruf...', 'ทดสอบรากคันจิ: 亻 (คน) + 木 (ต้นไม้) รวมเป็นอักษรใด?'),
+        opts: [
+          { txt: '休 (yasumu)', ok: true, msg: pickM('Correct! A person (亻) leaning beside a tree (木) means to rest (休).', 'Tepat! Orang (亻) bersandar di pohon (木) melambangkan beristirahat (休).', 'ถูกต้อง! คน (亻) พิงต้นไม้ (木) หมายถึงพักผ่อน (休)') },
+          { txt: '明 (akarui)', ok: false, code: 'ERR_JA_RADICAL_MEI', msg: pickM('明 is formed from 日 (sun) + 月 (moon), not person + tree.', '明 dibentuk dari 日 (matahari) + 月 (bulan), bukan orang + pohon.', '明 มาจาก 日 (อาทิตย์) + 月 (จันทร์)') },
+          { txt: '体 (karada)', ok: false, code: 'ERR_JA_RADICAL_KARADA', msg: pickM('体 uses 本 (root/origin, with a bottom stroke), whereas 亻 + 木 without stroke is 休.', '体 memakai 本 (akar, ada garis bawah), sedangkan 亻 + 木 murni adalah 休.', '体 ใช้ 本 ซึ่งมีขีดล่าง ส่วน 亻 + 木 คือ 休') }
+        ]
+      };
+    }
+
+    var pickedIdx = typeof st.quizPicked === 'number' ? st.quizPicked : -1;
+    var pickedOpt = (quizCfg && pickedIdx >= 0) ? quizCfg.opts[pickedIdx] : null;
+    var quizHtml = quizCfg
+      ? '<div class="ja-dojo-quiz">'
+        + '<div class="ja-dojo-quiz-q">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('target', 14) : '') + ' ' + esc(quizCfg.q) + '</div>'
+        + '<div class="ja-dojo-quiz-opts">'
+        + quizCfg.opts.map(function (o, oi) {
+            var cls = 'ja-dojo-quiz-btn';
+            if (pickedIdx === oi) cls += o.ok ? ' is-ok' : ' is-err';
+            return '<button type="button" class="' + cls + '" onclick="FiezelJaUi.answerVisualDojoQuiz(' + oi + ')">' + esc(o.txt) + '</button>';
+          }).join('')
+        + '</div>'
+        + (pickedOpt ? '<div class="ja-dojo-quiz-fb ' + (pickedOpt.ok ? 'is-ok' : 'is-err') + '">' + (pickedOpt.ok ? '✓ ' : '✗ ') + esc(pickedOpt.msg) + '</div>' : '')
+        + '</div>'
+      : '';
+
+    return '<div class="ja-dojo-shell' + (embedded ? ' is-embedded' : '') + '" data-testid="ja-visual-dojo-lab">'
+      + '<div class="ja-dojo-head"><span class="ja-dojo-pill">NIHONGO INTERACTIVE DOJO</span><h3>' + esc(pickM('Japanese Interactive Visual Lab', 'Dojo Visual Interaktif Jepang', 'ห้องทดลองภาพภาษาญี่ปุ่น')) + '</h3></div>'
+      + tabsHtml
+      + bodyHtml
+      + quizHtml
+      + '</div>';
+  }
+
+  function renderInlineLessonDojo(skill) {
+    if (isExamModeActive()) return '';
+    var s = String(skill || '').toLowerCase();
+    if (/te_form|masu|nai|verb|conjugat|godan|ichidan|potential/.test(s)) _jaDojoState.tab = 'conj';
+    else if (/kanji|pitch|pronun/.test(s)) _jaDojoState.tab = 'pitch';
+    else _jaDojoState.tab = 'particle';
+    _jaDojoState.quizPicked = null;
+    return '<div id="fzJaInlineDojoMount" style="margin-top:12px;">' + buildJaDojoHtml(true) + '</div>';
+  }
+
+  function setVisualDojoState(patch) {
+    if (patch && typeof patch === 'object') {
+      Object.keys(patch).forEach(function (k) { _jaDojoState[k] = patch[k]; });
+    }
+    if (root.document) {
+      var m1 = root.document.getElementById('fzJaDojoModalMount');
+      if (m1) m1.innerHTML = buildJaDojoHtml(false);
+      var m2 = root.document.getElementById('fzJaInlineDojoMount');
+      if (m2) m2.innerHTML = buildJaDojoHtml(true);
+    }
+  }
+
+  function playPitchDemo(idx) {
+    var pats = [[1, 0, 0], [0, 1, 0], [0, 1, 1], [1, 0, 0], [0, 1, 1]];
+    var words = ['はし', 'はしが', 'はしが', 'あめ', 'あめが'];
+    playJaPitchContour(pats[idx] || [1, 0, 0], words[idx] || 'はし');
+  }
+
+  function answerVisualDojoQuiz(optIdx) {
+    var tab = _jaDojoState.tab || 'particle';
+    var map = {
+      particle: ['ja_particle_ni_de', [true, false, false], ['', 'ERR_JA_NI_FOR_ACTION_PLACE', 'ERR_JA_WO_FOR_PLACE']],
+      conj: ['ja_verb_te_form', [true, false, false], ['', 'ERR_JA_GODAN_TE_NO_ONBIN', 'ERR_JA_WRONG_SOKUONBIN']],
+      pitch: ['ja_kanji_pitch_radicals', [true, false, false], ['', 'ERR_JA_RADICAL_MEI', 'ERR_JA_RADICAL_KARADA']]
+    };
+    var cfg = map[tab] || map.particle;
+    _jaDojoState.quizPicked = optIdx;
+    recordJaDojoMastery(Boolean(cfg[1][optIdx]), cfg[0], cfg[2][optIdx]);
+    setVisualDojoState({});
+  }
+
+  function openVisualDojoModal(initialTab) {
+    if (isExamModeActive()) return;
+    if (initialTab) _jaDojoState.tab = initialTab;
+    _jaDojoState.quizPicked = null;
+    var html = '<div class="skill-help-panel" style="max-width:560px;margin:0 auto;">'
+      + '<button type="button" class="modal-close-corner" onclick="closeModal()" aria-label="Close"><i data-lucide="x"></i></button>'
+      + '<div id="fzJaDojoModalMount">' + buildJaDojoHtml(false) + '</div>'
+      + '</div>';
+    if (typeof root.openModal === 'function') root.openModal(html);
+  }
+
   root.FiezelJaUi = {
     readPrefs: readPrefs,
     applyPrefs: applyPrefs,
@@ -958,6 +1383,14 @@
     kanaChartMarkup: kanaChartMarkup,
     kanaViewBody: kanaViewBody,
     kanaCardMarkup: kanaCardMarkup,
+    visualDojoCardMarkup: visualDojoCardMarkup,
+    visualDojoBannerMarkup: visualDojoBannerMarkup,
+    openVisualDojoModal: openVisualDojoModal,
+    setVisualDojoState: setVisualDojoState,
+    renderInlineLessonDojo: renderInlineLessonDojo,
+    speakDojoSample: playJaSpeechSample,
+    playPitchDemo: playPitchDemo,
+    answerVisualDojoQuiz: answerVisualDojoQuiz,
     chokaiCardMarkup: chokaiCardMarkup,
     kanjiCardMarkup: kanjiCardMarkup,
     moshiCardMarkup: moshiCardMarkup,

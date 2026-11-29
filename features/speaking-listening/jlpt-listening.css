@@ -8,7 +8,11 @@
 .jlpt-bubble-ja,
 .jlpt-ruby {
   font-family: var(--fz-font-ja);
-  font-feature-settings: "palt" 1;
+  font-feature-settings: "palt" 0, "kern" 0 !important;
+  letter-spacing: 0.02em !important;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-break: strict;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -2044,81 +2048,193 @@
   }
 }
 
-/* Desktop Split-Screen Layout (1025px+) */
-@media (min-width: 1025px) {
+/* Tablet & Desktop Two-Stage Studio Separation (769px+) */
+@media (max-width: 768px) {
+  .jlpt-stage-panel,
+  .jlpt-work-panel {
+    display: contents !important;
+  }
+  .jlpt-stage-triggers {
+    order: 6 !important;
+    width: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+    margin-top: 6px !important;
+  }
+}
+
+@media (min-width: 769px) {
+  #listeningPanelModal.listening-modal,
   .listening-modal {
-    padding: 30px !important;
-    background: rgba(36, 26, 17, 0.55) !important;
-    backdrop-filter: blur(10px) !important;
+    padding: 0 !important;
+    background: var(--bg-canvas, #FAF9F6) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    display: flex !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+  }
+  #listeningPanelModal .listening-modal-box,
+  .listening-modal-box {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: var(--bg-canvas, #FAF9F6) !important;
+  }
+  .listening-topbar {
+    min-height: 64px !important;
+    background: var(--bg-canvas, #FAF9F6) !important;
+    border-bottom: 1px solid rgba(22, 22, 24, 0.08) !important;
+    padding: 0 clamp(20px, 3vw, 36px) !important;
+  }
+  .jlpt-controls-bar {
+    max-width: min(1260px, 94vw) !important;
+    width: 100% !important;
+    margin: 12px auto 0 !important;
+    padding: 4px 0 !important;
+    background: transparent !important;
+    border-bottom: none !important;
+    min-height: 38px !important;
+    height: auto !important;
+    flex-shrink: 0 !important;
+  }
+  .listening-body {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    padding: 12px clamp(20px, 3vw, 36px) 28px !important;
+    gap: 14px !important;
+    background: transparent !important;
+    overflow-y: auto !important;
+  }
+  .jlpt-mobile-card {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: min(1260px, 94vw) !important;
+    display: grid !important;
+    grid-template-columns: clamp(316px, 28vw, 376px) minmax(0, 1fr) !important;
+    column-gap: clamp(22px, 2.4vw, 32px) !important;
+    row-gap: 0 !important;
+    min-height: clamp(460px, 64svh, 580px) !important;
+    align-items: stretch !important;
+  }
+  @media (min-width: 1024px) {
+    .jlpt-mobile-card {
+      grid-template-columns: clamp(336px, 28vw, 384px) minmax(0, 1fr) !important;
+      column-gap: clamp(24px, 2.5vw, 32px) !important;
+    }
+  }
+  /* Stage 1 (Left): Dedicated 3D Mochi + Audio Studio Card */
+  .jlpt-stage-panel {
+    grid-column: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: space-between !important;
+    gap: 14px !important;
+    padding: 28px 24px !important;
+    background: radial-gradient(circle at 50% 34%, #FAF7F0 0%, #FFFFFF 76%) !important;
+    border: 1.5px solid #E8DFD1 !important;
+    border-radius: 28px !important;
+    box-shadow: 0 14px 40px rgba(22, 22, 24, 0.055), 0 2px 6px rgba(22, 22, 24, 0.02) !important;
+    box-sizing: border-box !important;
+  }
+  /* Stage 2 (Right): Dedicated Question + 4 Options Card */
+  .jlpt-work-panel {
+    grid-column: 2 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    gap: 18px !important;
+    padding: clamp(28px, 3vw, 38px) clamp(28px, 3.2vw, 42px) !important;
+    background: #FFFFFF !important;
+    border: 1.5px solid #E8DFD1 !important;
+    border-radius: 28px !important;
+    box-shadow: 0 14px 40px rgba(22, 22, 24, 0.055), 0 2px 6px rgba(22, 22, 24, 0.02) !important;
+    box-sizing: border-box !important;
+  }
+  .jlpt-mascot-slot {
+    width: 100% !important;
+    height: clamp(216px, 21vw, 256px) !important;
+    min-height: 216px !important;
+    max-height: 264px !important;
+    margin: 0 auto !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
   }
-  .listening-modal-box {
-    width: min(1040px, 88vw) !important;
-    max-width: 1040px !important;
-    max-height: min(800px, 88vh) !important;
-    border-radius: 28px !important;
-    border: 1.5px solid var(--line, #E8DFD3) !important;
-    box-shadow: 0 28px 56px rgba(36, 26, 17, 0.28) !important;
-    background: #FFFDF9 !important;
+  .jlpt-mascot-slot .jlpt-mascot,
+  .jlpt-mascot-slot fiezel-mascot {
+    width: clamp(224px, 22vw, 264px) !important;
+    height: clamp(216px, 21vw, 256px) !important;
+    max-width: 268px !important;
+    margin: 0 auto !important;
   }
-  .listening-head {
-    min-height: 42px !important;
-    padding: 8px 16px !important;
+  .jlpt-audio-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    position: relative !important;
+    z-index: 5 !important;
   }
-  .listening-body {
-    padding: 10px 20px 14px !important;
+  .jlpt-audio-row .jlpt-primary-play-btn {
+    flex: 1 1 100% !important;
+    min-height: 48px !important;
+    height: 48px !important;
+  }
+  .jlpt-audio-row .jlpt-jees-chip,
+  .jlpt-audio-row .jlpt-speed-chip {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    min-height: 38px !important;
+    height: 38px !important;
+  }
+  .jlpt-situation-chip {
+    margin: 0 !important;
+  }
+  .jlpt-stage-triggers {
+    display: flex !important;
+    justify-content: stretch !important;
+    margin-top: auto !important;
+  }
+  .jlpt-stage-triggers .jlpt-sheet-trigger-btn {
+    width: 100% !important;
+  }
+  .jlpt-question-block {
+    margin: 0 !important;
+    padding: 16px 20px !important;
+    background: #F8FAFC !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 18px !important;
+    position: relative !important;
+    z-index: 5 !important;
+  }
+  .jlpt-options-list {
+    display: flex !important;
+    flex-direction: column !important;
     gap: 10px !important;
-  }
-  .jlpt-mobile-card {
-    padding: 20px 28px !important;
-    gap: 16px !important;
-    display: grid !important;
-    grid-template-columns: 300px minmax(0, 1fr) !important;
-    column-gap: 28px !important;
-    row-gap: 14px !important;
-    align-items: start !important;
+    margin: 0 !important;
+    position: relative !important;
+    z-index: 5 !important;
   }
   .jlpt-opt-btn,
   .jlpt-option-btn {
     min-height: 54px !important;
     padding: 12px 20px !important;
     border-radius: 16px !important;
-  }
-  .jlpt-mascot-slot {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    height: 160px !important;
-    min-height: 140px !important;
-    margin: 0 !important;
-  }
-  .jlpt-audio-row {
-    grid-column: 1 !important;
-    grid-row: 2 !important;
-    margin: 0 !important;
-    position: relative !important;
-    z-index: 5 !important;
-  }
-  .jlpt-situation-chip {
-    grid-column: 1 !important;
-    grid-row: 3 !important;
-    margin: 0 !important;
-  }
-  .jlpt-question-block {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    position: relative !important;
-    z-index: 5 !important;
-  }
-  .jlpt-options-list {
-    grid-column: 2 !important;
-    grid-row: 2 / span 2 !important;
-    margin: 0 !important;
-    position: relative !important;
-    z-index: 5 !important;
   }
   .jlpt-swipe-hint {
     display: none !important;
@@ -2934,12 +3050,115 @@
 }
 
 .jlpt-ruby rt {
-  font-size: clamp(9px, 0.62em, 11px) !important;
-  font-weight: 700 !important;
-  color: #475569 !important;
-  line-height: 1 !important;
-  letter-spacing: -0.01em !important;
+  font-size: max(0.56em, 10.5px) !important;
+  font-weight: 800 !important;
+  color: #9F1239 !important;
+  -webkit-text-fill-color: #9F1239 !important;
+  line-height: 1.05 !important;
+  letter-spacing: 0.01em !important;
   user-select: none !important;
   pointer-events: none !important;
   transition: opacity 0.15s ease !important;
+}
+
+/* High-Contrast Daylight Ink & Clean Inline Icon Precision */
+#listeningPanelModal .jlpt-question-ja,
+#listeningPanelModal .jlpt-question-ja *:not(rt) {
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+}
+#listeningPanelModal .jlpt-question-ja {
+  font-size: clamp(16.5px, 1.5vw, 19px) !important;
+  font-weight: 800 !important;
+  line-height: 1.95 !important;
+  margin: 0 !important;
+}
+#listeningPanelModal .jlpt-opt-ja,
+#listeningPanelModal .jlpt-opt-ja *:not(rt),
+#listeningPanelModal .jlpt-bubble-ja,
+#listeningPanelModal .jlpt-bubble-ja *:not(rt),
+.jlpt-sheet-container .jlpt-bubble-ja,
+.jlpt-sheet-container .jlpt-bubble-ja *:not(rt) {
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+  font-feature-settings: "palt" 0, "kern" 0 !important;
+  letter-spacing: 0.02em !important;
+  word-break: keep-all !important;
+  overflow-wrap: anywhere !important;
+  line-break: strict !important;
+}
+#listeningPanelModal .jlpt-opt-ja,
+.jlpt-sheet-container .jlpt-bubble-ja {
+  line-height: 1.9 !important;
+}
+#listeningPanelModal .jlpt-sheet-title,
+.jlpt-sheet-container .jlpt-sheet-title {
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+}
+#listeningPanelModal .jlpt-opt-badge {
+  background: #0F172A !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  border: none !important;
+}
+#listeningPanelModal .jlpt-opt-btn.correct .jlpt-opt-badge {
+  background: #059669 !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+#listeningPanelModal .jlpt-opt-btn.wrong .jlpt-opt-badge {
+  background: #E11D48 !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+#listeningPanelModal .jlpt-exam-mode-icon,
+#listeningPanelModal .jlpt-exam-mode-icon .fz-i,
+#listeningPanelModal .jlpt-tab-chip .fz-i,
+.jlpt-sheet-tabs .jlpt-tab-chip .fz-i {
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px !important;
+  min-height: 14px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: inherit !important;
+}
+#listeningPanelModal .jlpt-exam-mode-icon svg,
+#listeningPanelModal .jlpt-tab-chip .fz-i svg,
+.jlpt-sheet-tabs .jlpt-tab-chip .fz-i svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+#listeningPanelModal .jlpt-exam-mode-btn:not(.active) .jlpt-exam-mode-icon svg * {
+  stroke: #475569 !important;
+}
+.jlpt-line-speak-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  background: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #0F172A !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05) !important;
+  cursor: pointer !important;
+}
+.jlpt-line-speak-btn:hover {
+  background: #F1F5F9 !important;
+  border-color: #94A3B8 !important;
 }

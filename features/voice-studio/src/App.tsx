@@ -31,6 +31,13 @@ import {
   TurnDiagnosis,
   VoiceUiAction,
 } from './types/voiceCall';
+import { isMathOrScienceIpaQuery } from './lib/stemIpaPrecisionRouter';
+import { isLanguageInteractiveQuery } from './lib/languagePrecisionRouter';
+import {
+  clampSpeechRate,
+  stretchAudioBufferPreservingPitch,
+  timeStretchPcmWsola,
+} from './lib/wsolaTimeStretch';
 import {
   abilityThetaFromMastery,
   brainSyncFlush,
@@ -544,7 +551,14 @@ export default function App() {
   const aiPlayoutTailTimerRef = useRef<number | null>(null);
   const [showHint, setShowHint] = useState<boolean>(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
-  const [speechRate, setSpeechRate] = useState<number>(0.88);
+  const [speechRate, setSpeechRate] = useState<number>(() => {
+    try {
+      const saved = Number(window.localStorage.getItem('fz_voice_speech_rate'));
+      if (Number.isFinite(saved) && saved >= 0.65 && saved <= 1.5) return saved;
+    } catch {}
+    return 1.0;
+  });
+  const speechRateRef = useRef<number>(speechRate);
 
   const isLiveConnectingRef = useRef<boolean>(false);
   const connectSeqRef = useRef<number>(0);
@@ -793,6 +807,8 @@ export default function App() {
   const [isUserSpeakingLive, setIsUserSpeakingLive] = useState<boolean>(false);
   const isUserSpeakingLiveRef = useRef<boolean>(false);
   const userSpeakingTimerRef = useRef<number | null>(null);
+  const [ambientNoiseShieldKind, setAmbientNoiseShieldKind] = useState<string>('');
+  const ambientNoiseTimerRef = useRef<number | null>(null);
   const [isMicHardwareReady, setIsMicHardwareReady] = useState<boolean>(false);
   const isMicHardwareReadyRef = useRef<boolean>(false);
   const isAcquiringHardwareMicRef = useRef<boolean>(false);
@@ -862,6 +878,14 @@ export default function App() {
   const audioElementPrimedRef = useRef<boolean>(false);
   const ttsAudioCtxRef = useRef<AudioContext | null>(null);
   const ttsSourceNodeRef = useRef<AudioBufferSourceNode | null>(null);
+  const rawTtsPlaybackRef = useRef<{
+    rawBuffer: AudioBuffer;
+    offsetSec: number;
+    startedAtCtxTime: number;
+    rate: number;
+    onDone: () => void;
+    visemeText?: string;
+  } | null>(null);
   const micPermWarmedRef = useRef<boolean>(false);
   const speechWatchdogRef = useRef<number | null>(null);
   // Chunked neural playback bookkeeping (m025-637): a newer speakAiText call supersedes the
@@ -2360,6 +2384,7 @@ export default function App() {
 
   const stopNeuralBufferSource = () => {
     const hadActiveTts = Boolean(playbackSettleRef.current || ttsSourceNodeRef.current);
+    rawTtsPlaybackRef.current = null;
     if (playbackSettleRef.current) {
       const settle = playbackSettleRef.current;
       playbackSettleRef.current = null;
@@ -2436,56 +2461,168 @@ export default function App() {
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       const decoded = await ctx.decodeAudioData(bytes.buffer.slice(0));
-      // Stop only the previous Web Audio node here, NOT the chunk promise that is
-      // currently waiting for this very playback to finish.
-      if (ttsSourceNodeRef.current) {
-        try {
-          ttsSourceNodeRef.current.onended = null;
-          ttsSourceNodeRef.current.stop();
-          ttsSourceNodeRef.current.disconnect();
-        } catch {
-          // Ignore
-        }
-        ttsSourceNodeRef.current = null;
-      }
-      const src = ctx.createBufferSource();
-      src.buffer = decoded;
-      src.playbackRate.value = targetRate;
-      src.connect(getOrAttachAnalyser(ctx, ttsAnalyserRef));
-      ttsSourceNodeRef.current = src;
-
-      // Feed exact audio duration to Mochi's text-to-viseme phonetic sequencer
-      const exactDuration = decoded.duration / Math.max(0.1, targetRate);
-      const visemeText = chunkSpokenText || lastSpokenAiTextRef.current;
-      if (visemeText && mochiInstanceRef.current?.speakPhrase) {
-        try {
-          mochiInstanceRef.current.speakPhrase(
-            visemeText,
-            lastSpokenAiLangRef.current || 'ja',
-            exactDuration
-          );
-        } catch {
-          // Ignore
-        }
-      }
-
-      src.onended = () => {
-        if (ttsSourceNodeRef.current === src) ttsSourceNodeRef.current = null;
-        if (!isLiveConnectedRef.current && activeSourcesRef.current.length === 0 && mochiInstanceRef.current?.setTalking) {
+      const startStretchedBufferNode = (
+        rawBuf: AudioBuffer,
+        offsetSec: number,
+        rateToApply: number,
+        doneCb: () => void,
+        spokenTxt?: string
+      ) => {
+        const cleanRate = clampSpeechRate(rateToApply);
+        const stretched = stretchAudioBufferPreservingPitch(ctx, rawBuf, cleanRate, offsetSec);
+        if (ttsSourceNodeRef.current) {
           try {
-            mochiInstanceRef.current.setTalking(false);
+            ttsSourceNodeRef.current.onended = null;
+            ttsSourceNodeRef.current.stop();
+            ttsSourceNodeRef.current.disconnect();
+          } catch {
+            // Ignore
+          }
+          ttsSourceNodeRef.current = null;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = stretched;
+        // Keep playbackRate strictly 1.0 because WSOLA already stretched duration while preserving 100% natural vocal pitch!
+        src.playbackRate.value = 1.0;
+        src.connect(getOrAttachAnalyser(ctx, ttsAnalyserRef));
+        ttsSourceNodeRef.current = src;
+        rawTtsPlaybackRef.current = {
+          rawBuffer: rawBuf,
+          offsetSec,
+          startedAtCtxTime: ctx.currentTime,
+          rate: cleanRate,
+          onDone: doneCb,
+          visemeText: spokenTxt,
+        };
+
+        const exactDuration = stretched.duration;
+        const visemeText = spokenTxt || lastSpokenAiTextRef.current;
+        if (visemeText && mochiInstanceRef.current?.speakPhrase) {
+          try {
+            mochiInstanceRef.current.speakPhrase(
+              visemeText,
+              lastSpokenAiLangRef.current || 'ja',
+              exactDuration
+            );
           } catch {
             // Ignore
           }
         }
-        onDone();
+
+        src.onended = () => {
+          if (ttsSourceNodeRef.current === src) {
+            ttsSourceNodeRef.current = null;
+            rawTtsPlaybackRef.current = null;
+          }
+          if (!isLiveConnectedRef.current && activeSourcesRef.current.length === 0 && mochiInstanceRef.current?.setTalking) {
+            try {
+              mochiInstanceRef.current.setTalking(false);
+            } catch {
+              // Ignore
+            }
+          }
+          doneCb();
+        };
+        src.start(0);
       };
-      src.start(0);
+
+      const effectiveRate = clampSpeechRate(speechRateRef.current || targetRate);
+      startStretchedBufferNode(decoded, 0, effectiveRate, onDone, chunkSpokenText);
       return true;
     } catch {
       return false;
     }
   };
+
+  const applyNaturalSpeechRate = useCallback((nextRateRaw: number) => {
+    const nextRate = clampSpeechRate(nextRateRaw);
+    speechRateRef.current = nextRate;
+    setSpeechRate(nextRate);
+    livePcmSchedulerRef.current.setPlaybackRate(nextRate);
+    try {
+      window.localStorage.setItem('fz_voice_speech_rate', String(nextRate));
+    } catch {}
+
+    // 1. Live update HTMLAudioElement fallback if currently playing
+    const el = currentAudioElRef.current;
+    if (el) {
+      try {
+        (el as any).preservesPitch = true;
+        (el as any).webkitPreservesPitch = true;
+        (el as any).mozPreservesPitch = true;
+        el.defaultPlaybackRate = nextRate;
+        el.playbackRate = nextRate;
+      } catch {}
+    }
+
+    // 2. Live mid-sentence WSOLA buffer swap if WebAudio neural TTS is currently playing!
+    const active = rawTtsPlaybackRef.current;
+    const ctx = ttsAudioCtxRef.current;
+    if (active && ctx && ttsSourceNodeRef.current && ctx.state === 'running') {
+      const elapsedOrig =
+        active.offsetSec + Math.max(0, ctx.currentTime - active.startedAtCtxTime) * active.rate;
+      if (elapsedOrig + 0.08 < active.rawBuffer.duration) {
+        try {
+          const stretched = stretchAudioBufferPreservingPitch(ctx, active.rawBuffer, nextRate, elapsedOrig);
+          const prevSrc = ttsSourceNodeRef.current;
+          prevSrc.onended = null;
+          try {
+            prevSrc.stop();
+            prevSrc.disconnect();
+          } catch {}
+          const nextSrc = ctx.createBufferSource();
+          nextSrc.buffer = stretched;
+          nextSrc.playbackRate.value = 1.0;
+          nextSrc.connect(getOrAttachAnalyser(ctx, ttsAnalyserRef));
+          ttsSourceNodeRef.current = nextSrc;
+          const doneCb = active.onDone;
+          rawTtsPlaybackRef.current = {
+            rawBuffer: active.rawBuffer,
+            offsetSec: elapsedOrig,
+            startedAtCtxTime: ctx.currentTime,
+            rate: nextRate,
+            onDone: doneCb,
+            visemeText: active.visemeText,
+          };
+          nextSrc.onended = () => {
+            if (ttsSourceNodeRef.current === nextSrc) {
+              ttsSourceNodeRef.current = null;
+              rawTtsPlaybackRef.current = null;
+            }
+            if (!isLiveConnectedRef.current && activeSourcesRef.current.length === 0 && mochiInstanceRef.current?.setTalking) {
+              try {
+                mochiInstanceRef.current.setTalking(false);
+              } catch {}
+            }
+            doneCb();
+          };
+          nextSrc.start(0);
+        } catch {}
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    speechRateRef.current = speechRate;
+    livePcmSchedulerRef.current.setPlaybackRate(speechRate);
+    try {
+      (window as any).__fzVoiceSpeechEngine = {
+        getRate: () => speechRateRef.current,
+        setRate: (r: number) => applyNaturalSpeechRate(r),
+        getLivePcmRate: () => livePcmSchedulerRef.current.getPlaybackRate(),
+        getActiveWebAudioState: () =>
+          rawTtsPlaybackRef.current
+            ? {
+                rate: rawTtsPlaybackRef.current.rate,
+                rawDuration: rawTtsPlaybackRef.current.rawBuffer.duration,
+                stretchedDuration: ttsSourceNodeRef.current?.buffer?.duration ?? 0,
+              }
+            : null,
+        testWsolaStretch: (samples: Float32Array, rate: number, sr = 24000) =>
+          timeStretchPcmWsola(samples, rate, sr),
+      };
+    } catch {}
+  }, [speechRate, applyNaturalSpeechRate]);
 
   /**
    * Plays ONE neural MP3 chunk and resolves when it has finished, failed, or been halted.
@@ -2544,9 +2681,13 @@ export default function App() {
       };
       detach();
       audio.muted = false;
+      (audio as any).preservesPitch = true;
+      (audio as any).webkitPreservesPitch = true;
+      (audio as any).mozPreservesPitch = true;
       audio.src = `data:${audioMime};base64,${audioBase64}`;
-      audio.defaultPlaybackRate = targetRate;
-      audio.playbackRate = targetRate;
+      const liveTargetRate = clampSpeechRate(speechRateRef.current || targetRate);
+      audio.defaultPlaybackRate = liveTargetRate;
+      audio.playbackRate = liveTargetRate;
       currentAudioElRef.current = audio;
       const done = () => {
         detach();
@@ -2620,7 +2761,7 @@ export default function App() {
       activeSourcesRef.current = [];
     }
 
-    const targetRate = overrideRate ?? speechRate;
+    const targetRate = clampSpeechRate(overrideRate ?? speechRateRef.current);
     const token = ++speakTokenRef.current;
 
     const resolvedLang = opts?.spokenLang || (activeScenario?.targetLang as string) || (typeof window !== 'undefined' && (window as any).jaCourseOn?.() ? 'ja' : 'en');
@@ -2702,7 +2843,7 @@ export default function App() {
         const ok = await playNeuralChunk(
           res.audioBase64,
           res.audioMimeType || 'audio/mpeg',
-          targetRate,
+          clampSpeechRate(overrideRate ?? speechRateRef.current),
           chunks[i]
         );
         if (token !== speakTokenRef.current) return;
@@ -3689,17 +3830,21 @@ export default function App() {
         s
       );
     const asksGrammarOrStruggle =
-      /\b(bingung|susah|sulit|belum paham|nggak paham|gak paham|kurang paham|pusing|confused|struggling|don't understand|hard to understand|bedanya|perbedaan|difference between|why is|cara\s+(?:menggunakan|memakai|pakai|tulis|menulis)|how to\s+(?:use|write)|bagaimana\s+(?:cara|membedakan)|gimana cara pakai|kapan pakai|kenapa\s+(?:pakai|salah)|mengapa\s+(?:pakai|salah)|jelasin|jelaskan|ajarkan|ajarin|terangkan|uraikan|gambarkan|tolong bahas|explain|teach me|งง|ไม่เข้าใจ)\b/i.test(
+      /\b(bingung|susah|sulit|belum paham|nggak paham|gak paham|kurang paham|pusing|confused|struggling|don't understand|hard to understand|bedanya|perbedaan|difference between|why is|apa\s+itu|pengertian|konsep|berapa|hitung(?:lah)?|tentukan|selesaikan|setarakan|cara\s+(?:menggunakan|memakai|pakai|pake|tulis|menulis|membuat|bikin|melipat|lipat|menghitung|hitung|mencari|cari|menyelesaikan|kerja)|how to\s+(?:use|write|make|fold|calculate|solve)|bagaimana\s+(?:cara|membedakan|proses)|gimana\s+cara|kapan\s+(?:pakai|pake)|kenapa\s+(?:pakai|salah)|mengapa\s+(?:pakai|salah)|jelasin|jelaskan|ajarkan|ajarin|terangkan|uraikan|gambarkan|tolong bahas|eksperimen|simulasi|jaring[- ]?jaring|explain|teach me|งง|ไม่เข้าใจ)\b/i.test(
         s
       ) &&
       (s.length >= 10 ||
         /\b(grammar|tata bahasa|partikel|particle|tenses?|past tense|present|perfect|verb|konjugasi|nada|tone|kanji|hanzi|pola|kalimat|since|for|did|does|agree|although|despite|modal|passive|conditional|theorem|pythagor|photosynthesis|diagram|は|が|を|に|で|了|正在|把|不|没)\b/i.test(
           s
         ));
+    const asksStemOrIpaVisual = isMathOrScienceIpaQuery(s);
+    const asksLanguageVisual = isLanguageInteractiveQuery(s);
 
     if (
       explicitPopupCmd ||
-      (!isSswPersonaActive && callModeRef.current === 'tutor_coach' && asksGrammarOrStruggle)
+      (!isSswPersonaActive &&
+        callModeRef.current === 'tutor_coach' &&
+        (asksGrammarOrStruggle || asksStemOrIpaVisual || asksLanguageVisual))
     ) {
       return {
         actionType: 'open_learning_popup',
@@ -5449,9 +5594,8 @@ export default function App() {
 
     const vadRes = handyVadRef.current.processSamples(float32, sampleRate, false);
     const frameChunkMs = Math.max(10, Math.round((float32.length / sampleRate) * 1000));
-    const isListeningSpeech = vadRes.inSpeech && v.voiceBandRms >= 0.003;
-    const isVerifiedListeningSpeech =
-      isListeningSpeech || (v.isHumanSpeech && v.voiceBandRms >= 0.0028);
+    const isListeningSpeech = vadRes.inSpeech && v.isHumanSpeech && v.voiceBandRms >= 0.0038;
+    const isVerifiedListeningSpeech = isListeningSpeech;
     turnAcousticTrackerRef.current.recordAudioFrame({
       chunkMs: frameChunkMs,
       voicedMs: vadRes.inSpeech ? vadRes.voicedMs || frameChunkMs : 0,
@@ -5836,20 +5980,32 @@ export default function App() {
                       offset += chunk.length;
                     }
                   }
-                  const endpointReady = Date.now() >= verifyEndpointUnavailableUntilRef.current;
-                  if (endpointReady && merged16k.length >= 4096) {
+                  // Silero VAD v5 + 512-FFT HandyHumanVad already confirmed modulated harmonic human speech locally:
+                  // commit instant (<160ms) zero-loss interrupt without blocking on HTTP verify round-trip!
+                  if (merged16k.length >= 1536 && !bargeVerifyInFlightRef.current) {
+                    commitVerifiedSpeechInterrupt(merged16k);
+                  } else if (Date.now() >= verifyEndpointUnavailableUntilRef.current && merged16k.length >= 4096) {
                     void runLanguageVerifiedBargeIn(
                       merged16k,
                       rmsSeries,
                       0.56,
                       Math.max(4, Math.floor(rmsSeries.length * 0.75))
                     );
-                  } else if (merged16k.length >= 2560 && !bargeVerifyInFlightRef.current) {
-                    commitVerifiedSpeechInterrupt(merged16k);
                   }
                 }
               }
             }
+          },
+          onAmbientNoiseRejected: (noiseKind) => {
+            if (isUserSpeakingLiveRef.current) return;
+            setAmbientNoiseShieldKind(noiseKind);
+            if (ambientNoiseTimerRef.current !== null) {
+              window.clearTimeout(ambientNoiseTimerRef.current);
+            }
+            ambientNoiseTimerRef.current = window.setTimeout(() => {
+              ambientNoiseTimerRef.current = null;
+              setAmbientNoiseShieldKind('');
+            }, 950);
           },
           onBargeCandidateAudio: (samples16k, rms) => {
             if (samples16k && samples16k.length > 0) {
@@ -5923,6 +6079,26 @@ export default function App() {
       const source = micCtx.createMediaStreamSource(stream);
       micSourceNodeRef.current = source;
 
+      // 2-Stage Human Vocal-Tract Bandpass (90 Hz - 3950 Hz): strips street vehicle/engine rumble (<90 Hz) & wind/fan hiss (>3950 Hz)
+      let vocalInputNode: AudioNode = source;
+      if (typeof micCtx.createBiquadFilter === 'function') {
+        try {
+          const hpFilter = micCtx.createBiquadFilter();
+          hpFilter.type = 'highpass';
+          hpFilter.frequency.value = 90;
+          hpFilter.Q.value = 0.707;
+          const lpFilter = micCtx.createBiquadFilter();
+          lpFilter.type = 'lowpass';
+          lpFilter.frequency.value = 3950;
+          lpFilter.Q.value = 0.707;
+          source.connect(hpFilter);
+          hpFilter.connect(lpFilter);
+          vocalInputNode = lpFilter;
+        } catch {
+          vocalInputNode = source;
+        }
+      }
+
       let workletInitialized = false;
       let workletReceivedFrames = false;
 
@@ -5942,7 +6118,7 @@ export default function App() {
         const muteGain = micCtx.createGain();
         // Positive tiny non-zero gain prevents Chrome & WebKit power-saving from throttling onaudioprocess
         muteGain.gain.value = 0.00001;
-        source.connect(processor);
+        vocalInputNode.connect(processor);
         processor.connect(muteGain);
         muteGain.connect(micCtx.destination);
       };
@@ -6002,7 +6178,7 @@ export default function App() {
             handleMicPcmData(e.data);
           };
 
-          source.connect(workletNode);
+          vocalInputNode.connect(workletNode);
           const dummyGain = micCtx.createGain();
           dummyGain.gain.value = 0.00001;
           workletNode.connect(dummyGain);
@@ -6491,10 +6667,15 @@ export default function App() {
               .filter((t) => !/\b(fiezel|mochi)\b|xiao\s*mochi/i.test(t))
               .slice(0, 20);
 
+            const curRate = speechRateRef.current;
             const pacingDirective =
-              speechRate <= 0.95
-                ? `\n\n[MANDATORY PACING & ENUNCIATION FOR LEARNER]: You are speaking to a language learner. Speak at a CALM, RELAXED, UNHURRIED, and GENTLE pace (around 0.85x speed). Articulate every syllable, mora, and grammatical particle (such as は, が, を, に, で) with crystal-clear clarity. Insert natural breathing pauses between phrases so the learner can easily follow and understand every word without feeling rushed. NEVER rush your words.`
-                : `\n\n[PACING & ENUNCIATION]: Speak clearly, warmly, and with natural articulation.`;
+              curRate <= 0.82
+                ? `\n\n[MANDATORY PACING & ENUNCIATION FOR LEARNER]: Speak at a DELIBERATELY SLOW, GENTLE, UNHURRIED pace (~0.75x speed). Articulate every single syllable, mora, and particle clearly with comfortable pauses between phrases.`
+                : curRate <= 0.95
+                ? `\n\n[MANDATORY PACING & ENUNCIATION FOR LEARNER]: Speak at a CALM, RELAXED, UNHURRIED pace (~0.9x speed). Articulate every syllable and grammatical particle clearly.`
+                : curRate >= 1.15
+                ? `\n\n[PACING & ENUNCIATION]: Speak at a BRISK, FLUENT, ENERGETIC native conversational pace (~1.25x speed) while keeping pronunciation crisp and natural.`
+                : `\n\n[PACING & ENUNCIATION]: Speak clearly, warmly, and with natural conversational articulation.`;
 
             const targetLangLabel =
               activeScenario.targetLang === 'ja'
@@ -6527,6 +6708,7 @@ export default function App() {
     : '(Mastery: Cambridge Band 9.0 Academic)'
 }.
 - Candidate Vocabulary & Sentence Structure: Expected learner production is calibrated to Level ${userCefrLevel}.
+- [STRICT ACOUSTIC NOISE IMMUNITY & PEDAGOGY]: Completely ignore any residual background traffic, motorcycles, car horns, wind, fan hum, coughs, or unintelligible ambient noise; NEVER guess words from noise or respond to background sounds. Only respond to clear human speech from the learner. If noise clipped their sentence, warmly ask them in 1 short sentence to repeat. Always validate their effort warmly, recast grammar slips naturally without lecturing, and ask 1 engaging follow-up question matching Level ${userCefrLevel}.
 ${
   userCefrLevel === 'A1'
     ? "- CEFR A1 MANDATE: Speak in VERY SHORT, SIMPLE sentences (max 5-7 words). Use only fundamental A1 vocabulary. Speak slowly and clearly. Never use idioms or complex clauses!"
@@ -8058,16 +8240,16 @@ ${
           wbPick(
             'No Fiezel voice played yet, 0 Gems spent (Balance & Quota Safe)!',
             'Belum ada suara Fiezel yang diputar, 0 Gem terpakai (Saldo & Kuota Aman)!',
-            'ยังไม่มีเสียง Fiezel เล่นออกมา, ไม่ถูกหัก Gem (0 💎 ปลอดภัย)!',
+            'ยังไม่มีเสียง Fiezel เล่นออกมา, ไม่ถูกหัก Gem (0 Gem ปลอดภัย)!',
             locale
           )
         );
       } else if (wasFree && spentGems === 0) {
         setStatusBanner(
           wbFmt(
-            'Call ended: {turns} Fiezel voice replies, Daily Free Quota (0 💎)',
-            'Panggilan selesai: {turns} respon suara Fiezel, Kuota Gratis Harian (0 💎)',
-            'จบการสนทนา: {turns} การตอบกลับเสียง Fiezel, สิทธิ์ฟรีรายวัน (0 💎)',
+            'Call ended: {turns} Fiezel voice replies, Daily Free Quota (0 Gem)',
+            'Panggilan selesai: {turns} respon suara Fiezel, Kuota Gratis Harian (0 Gem)',
+            'จบการสนทนา: {turns} การตอบกลับเสียง Fiezel, สิทธิ์ฟรีรายวัน (0 Gem)',
             { turns: turnsCount },
             locale
           )
@@ -8075,9 +8257,9 @@ ${
       } else {
         setStatusBanner(
           wbFmt(
-            'Call ended: {turns} Fiezel voice replies, {gems} 💎 used per voice quota',
-            'Panggilan selesai: {turns} respon suara Fiezel, {gems} 💎 terpakai sesuai kuota suara',
-            'จบการสนทนา: {turns} การตอบกลับเสียง Fiezel, ใช้ไป {gems} 💎 ตามโควตาจริง',
+            'Call ended: {turns} Fiezel voice replies, {gems} Gem used per voice quota',
+            'Panggilan selesai: {turns} respon suara Fiezel, {gems} Gem terpakai sesuai kuota suara',
+            'จบการสนทนา: {turns} การตอบกลับเสียง Fiezel, ใช้ไป {gems} Gem ตามโควตาจริง',
             { turns: turnsCount, gems: spentGems },
             locale
           )
@@ -8992,45 +9174,25 @@ ${
 
   return (
     <div className="h-[100dvh] max-h-[100dvh] overflow-hidden bg-[#F6F3EC] text-[#1C1611] flex flex-col">
-      {/* TOP BAR RINGKAS & BERSIH (h-11 / 44px - FaceTime & Duolingo Max Style) */}
-      <header className="shrink-0 sticky top-0 z-20 bg-[#F6F3EC] sm:bg-[#F6F3EC]/95 sm:backdrop-blur-md border-b border-[#E8DFC8]/60 pt-[env(safe-area-inset-top,0.25rem)]">
-        <div className="max-w-4xl lg:max-w-6xl xl:max-w-7xl mx-auto px-2.5 sm:px-6 min-h-11 py-1 sm:py-0 sm:h-11 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-1.5 gap-y-1 sm:gap-2">
-          {/* SISI KIRI: Tombol Kembali & Persona Active */}
-          <div className="order-1 flex items-center gap-1 sm:gap-2 min-w-0">
+      {/* TOP BAR BERSIH SATU BARIS (Minimalis, Tenang & Tanpa Tumpukan Baris) */}
+      <header className="shrink-0 sticky top-0 z-20 bg-[#F6F3EC]/95 backdrop-blur-md border-b border-[#E8E0D0]/80 pt-[env(safe-area-inset-top,0px)]">
+        <div className="w-full max-w-[1520px] mx-auto px-3 sm:px-6 lg:px-8 h-12 sm:h-14 flex items-center justify-between gap-1.5 sm:gap-3">
+          {/* SISI KIRI: Tombol Kembali & Pemilih Partner Tunggal */}
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <a
               href="./index.html"
               onClick={handleBackToPwa}
               data-testid="mitra-kaiwa-back-btn"
-              className="px-2 sm:px-2.5 py-1 rounded-full bg-white/90 hover:bg-white shadow-[0_1px_2px_rgba(28,22,17,0.05)] font-semibold text-[#1C1611] cursor-pointer flex items-center gap-1 transition-all text-xs shrink-0"
+              className="w-8 h-8 sm:w-auto sm:px-2.5 sm:py-1 rounded-xl bg-white hover:bg-[#FAF7F0] border border-[#E6DEC8] font-semibold text-[#1C1611] cursor-pointer flex items-center justify-center gap-1 transition-all text-xs shrink-0"
               title={t(locale, 'ui.back')}
             >
               <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">{t(locale, 'ui.back')}</span>
             </a>
 
-            <span
-              data-testid="mitra-kaiwa-header-title"
-              className="sr-only"
-            >
+            <span data-testid="mitra-kaiwa-header-title" className="sr-only">
               {targetLang === 'ja' ? t(locale, 'ui.speakPartnerBrandJA') : t(locale, 'ui.speakPartnerBrand')}
             </span>
-
-            {targetLang === 'ja' && (
-              <button
-                type="button"
-                data-testid="ssw-header-quick-btn"
-                onClick={() => handleSelectPersona('ssw_sensei')}
-                className={`px-2 py-1 rounded-full text-[10.5px] font-extrabold transition cursor-pointer shrink-0 ${
-                  isSswSensei
-                    ? 'bg-[#8C2233] text-white shadow-xs'
-                    : 'bg-[#FFF3DC] hover:bg-[#8C2233] hover:text-white text-[#7A4B12] border border-[#E5CFA8]'
-                }`}
-                title={wbPick('SSW SENSEI - Food Processing Exam Mentor', 'SSW SENSEI - Mentor Pengolahan Makanan (Wakai Papa Pro)', 'SSW SENSEI - ผู้สอนสอบแปรรูปอาหาร', locale)}
-              >
-                <span className="sm:hidden">🍱 SSW</span>
-                <span className="hidden sm:inline">🍱 {wbPick('SSW Mode', 'Mode SSW', 'โหมด SSW', locale)}</span>
-              </button>
-            )}
 
             <button
               type="button"
@@ -9039,25 +9201,36 @@ ${
                 playFiezelSfx('button_tap');
                 setShowPersonaModal(true);
               }}
-              className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-[#FAF5EB] hover:bg-[#F3ECE0] border border-[#E8DEC8] text-[#5C4E3C] text-[11px] font-bold shadow-2xs transition-all cursor-pointer active:scale-95 min-w-0 shrink"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#FAF7F0] border border-[#E6DEC8] text-[#1C1611] text-xs font-bold transition-all cursor-pointer active:scale-95 min-w-0"
               title={t(locale, 'ui.switchPersona')}
             >
-              <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse shrink-0"></span>
-              <span className="max-w-[76px] xs:max-w-[105px] sm:max-w-[160px] truncate">
+              <span className="w-2 h-2 rounded-full bg-[#2E8B69] shrink-0"></span>
+              <span className="max-w-[92px] xs:max-w-[120px] sm:max-w-[170px] truncate">
                 {formatPersonaShortName(activePersona.name)}
               </span>
               <svg className="w-3 h-3 text-[#8C7A65] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M19 9l-7 7-7-7" />
               </svg>
             </button>
+
+            {targetLang === 'ja' && isSswSensei && (
+              <button
+                type="button"
+                data-testid="ssw-header-quick-btn"
+                onClick={() => handleSelectPersona('ssw_sensei')}
+                className="hidden sm:inline-flex px-2 py-1 rounded-lg text-[10.5px] font-bold bg-[#8C2233] text-white shrink-0 cursor-pointer"
+              >
+                SSW
+              </button>
+            )}
           </div>
 
-          {/* TENGAH: Segmented Switcher FaceTime (Panggung) vs Riwayat Chat */}
-          {activeTab === 'call' && (
-            <div className="order-3 sm:order-2 w-full sm:w-auto flex justify-center pb-0.5 sm:pb-0">
+          {/* SISI KANAN: Toggle Panggung/Riwayat + Papan Visual + Bahasa (1 Baris Rapi!) */}
+          <div className="flex items-center gap-1 sm:gap-2 text-xs shrink-0">
+            {activeTab === 'call' && (
               <div
                 data-testid="call-view-mode-toggle"
-                className="inline-flex items-center p-0.5 rounded-full bg-[#EFE8DA] text-[11px] font-semibold shadow-2xs shrink-0"
+                className="inline-flex items-center p-0.5 rounded-xl bg-[#EAE3D5] text-[11px] font-semibold shrink-0"
               >
                 <button
                   type="button"
@@ -9066,14 +9239,15 @@ ${
                     playFiezelSfx('button_tap');
                     setCallViewMode('stage');
                   }}
-                  className={`px-2.5 py-0.5 rounded-full transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`px-2 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
                     callViewMode === 'stage'
-                      ? 'bg-white text-[#1C1611] shadow-2xs font-bold'
+                      ? 'bg-white text-[#1C1611] font-bold'
                       : 'text-[#6E5E47] hover:text-[#1C1611]'
                   }`}
+                  title="FaceTime Stage"
                 >
-                  <Video className="w-3 h-3 text-[#8C2233]" />
-                  <span>FaceTime</span>
+                  <Video className="w-3.5 h-3.5 text-[#8C2233]" />
+                  <span className="hidden md:inline">FaceTime</span>
                 </button>
                 <button
                   type="button"
@@ -9082,14 +9256,15 @@ ${
                     playFiezelSfx('button_tap');
                     setCallViewMode('history');
                   }}
-                  className={`px-2.5 py-0.5 rounded-full transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`px-2 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
                     callViewMode === 'history'
-                      ? 'bg-white text-[#1C1611] shadow-2xs font-bold'
+                      ? 'bg-white text-[#1C1611] font-bold'
                       : 'text-[#6E5E47] hover:text-[#1C1611]'
                   }`}
+                  title={t(locale, 'ui.history')}
                 >
-                  <MessageSquare className="w-3 h-3 text-[#5C4E3C]" />
-                  <span>{t(locale, 'ui.history')}</span>
+                  <MessageSquare className="w-3.5 h-3.5 text-[#5C4E3C]" />
+                  <span className="hidden md:inline">{t(locale, 'ui.history')}</span>
                   {turns.filter((tr) => tr.speaker === 'user').length > 0 && (
                     <span className="w-3.5 h-3.5 rounded-full bg-[#8C2233] text-white text-[9px] flex items-center justify-center font-bold">
                       {turns.filter((tr) => tr.speaker === 'user').length}
@@ -9097,11 +9272,7 @@ ${
                   )}
                 </button>
               </div>
-            </div>
-          )}
-
-          {/* SISI KANAN: Papan Belajar / Papan Taktis SSW Quick Action, EN/JA/ZH Pill */}
-          <div className="order-2 sm:order-3 flex items-center gap-1 sm:gap-1.5 text-xs shrink-0">
+            )}
             {!isMeasureMode && activeTab === 'call' && (() => {
               const isSswPill =
                 activePersona.id === 'ssw_sensei' ||
@@ -9297,7 +9468,7 @@ ${
 
       {/* STATUS BANNER GLOBAL */}
       {statusBanner && (
-        <div className="shrink-0 max-w-4xl lg:max-w-6xl xl:max-w-7xl mx-auto px-3 sm:px-6 pt-1 w-full">
+        <div className="shrink-0 max-w-[1520px] mx-auto px-3 sm:px-6 lg:px-8 pt-1 w-full">
           <div className="rounded-2xl px-4 py-2 text-xs font-medium flex items-center justify-between gap-2 bg-white/90 shadow-2xs text-[#5C4E3C]">
             <span>{statusBanner}</span>
             <button
@@ -9312,7 +9483,7 @@ ${
       )}
 
       {/* RUANG KERJA UTAMA VOICE-FIRST */}
-      <main ref={mainScrollRef} className="flex-1 min-h-0 max-w-4xl mx-auto px-4 sm:px-6 lg:max-w-6xl xl:max-w-7xl pt-1.5 pb-4 sm:py-2 space-y-2 sm:space-y-3 w-full overflow-y-auto overscroll-contain flex flex-col">
+      <main ref={mainScrollRef} className="flex-1 min-h-0 max-w-4xl mx-auto px-4 md:max-w-[1520px] sm:px-6 lg:px-8 pt-1.5 pb-2 sm:py-3 space-y-2 sm:space-y-3 w-full overflow-y-auto overscroll-contain flex flex-col">
         {activeTab === 'home' ? (
           <HomeRedesignView
             locale={locale}
@@ -9380,119 +9551,100 @@ ${
                 </button>
               </section>
             ) : (
-              <div className="w-full flex-1 flex flex-col space-y-2 sm:space-y-3 pb-4">
-                {/* KOLOM FACETIME (40-60 Split: 40% Video Stage Mochi | 60% Interactive Learning Surface) */}
-                <div className={`w-full max-w-xl lg:max-w-4xl mx-auto flex flex-col lg:grid lg:grid-cols-12 lg:items-start gap-2 sm:gap-3.5 ${callViewMode === 'stage' ? 'flex' : 'hidden'}`}>
-                  {/* 1. ZONA 40%: FaceTime Video Stage Mochi */}
+              <div className="w-full flex-1 min-h-0 flex flex-col gap-2.5 sm:gap-3 pb-1">
+                {/* KOLOM FACETIME FULL-VIEWPORT (40-60 Split: 40% Video Stage Mochi | 60% Interactive Learning Surface) */}
+                <div className={`w-full flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 md:items-stretch gap-2.5 sm:gap-4 lg:gap-5 ${callViewMode === 'stage' ? 'flex' : 'hidden'}`}>
+                  {/* 1. ZONA 40%: FaceTime Video Stage Mochi (Bersih, Tenang & Fokus) */}
                   <section
                     data-testid="ai-call-card"
                     data-call-state={callStateKey}
                     data-transport-mode={liveTransportMode}
-                    className="lg:col-span-5 lg:self-start bg-gradient-to-b from-[#FAF5EB]/95 to-white/95 rounded-3xl p-2 sm:p-4 shadow-[0_4px_24px_rgba(28,22,17,0.04)] border border-[#EADBCE]/80 flex flex-col justify-between items-center w-full h-auto min-h-0 sm:min-h-[345px] relative z-10 shrink-0"
+                    className="md:col-span-5 md:h-full bg-white rounded-3xl p-4 sm:p-6 border border-[#E6DEC8] shadow-[0_2px_16px_rgba(28,22,17,0.04)] flex flex-col justify-between items-center w-full min-h-0 sm:min-h-[320px] relative z-10"
                   >
-                    {/* Meta Bar Atas: Coach & Scenario Level & Mode Badges */}
-                    <div className="w-full flex flex-wrap items-center justify-between gap-1.5 text-xs">
-                      <div className="flex items-center gap-1 text-[#6E5E47] min-w-0">
+                    {/* Meta Bar Ringkas Tanpa Duplikasi Nama Coach */}
+                    <div className="w-full flex items-center justify-between gap-2 text-xs">
+                      <button
+                        type="button"
+                        data-testid="persona-card-trigger"
+                        onClick={() => setShowPersonaModal(true)}
+                        className="sr-only"
+                      >
+                        {formatPersonaShortName(activePersona.name)}
+                      </button>
+
+                      <div className="relative inline-flex items-center shrink-0">
                         <button
                           type="button"
-                          data-testid="persona-card-trigger"
+                          data-testid="cefr-level-selector-btn"
                           onClick={() => {
                             playFiezelSfx('button_tap');
-                            setShowPersonaModal(true);
+                            setShowCefrPicker((v) => !v);
                           }}
-                          className="inline-flex items-center gap-1 font-bold text-[#1C1611] hover:text-[#5C4E3C] bg-white/90 hover:bg-white px-2 py-0.5 rounded-full border border-black/5 transition-all cursor-pointer active:scale-95 text-[11px] whitespace-nowrap shrink-0"
-                          title={t(locale, 'ui.switchPersona')}
+                          className="inline-flex items-center gap-1 font-semibold text-[#5C4E3C] hover:text-[#1C1611] bg-[#F7F4EC] hover:bg-[#EFE9DC] px-2.5 py-1 rounded-lg border border-[#E6DEC8] transition-all cursor-pointer text-[11px]"
+                          title={t(locale, 'ui.cefrBtnTitle')}
                         >
-                          <span>{formatPersonaShortName(activePersona.name)}</span>
+                          <span>{`${t(locale, 'ui.levelWord')} ${userCefrLevel}`}</span>
                           <span className="text-[10px] text-[#8C7A65]">▾</span>
                         </button>
-                        <span className="shrink-0">·</span>
-                        <div className="relative inline-flex items-center shrink-0">
-                          <button
-                            type="button"
-                            data-testid="cefr-level-selector-btn"
-                            onClick={() => {
-                              playFiezelSfx('button_tap');
-                              setShowCefrPicker((v) => !v);
-                            }}
-                            className="inline-flex items-center gap-1 font-bold text-[#1C1611] hover:text-[#5C4E3C] bg-white/90 hover:bg-white px-2 py-0.5 rounded-full border border-black/5 transition-all cursor-pointer active:scale-95 text-[11px] whitespace-nowrap shrink-0"
-                            title={t(locale, 'ui.cefrBtnTitle')}
-                          >
-                            <span className="text-[#B45309]">🎯</span>
-                            <span>
-                              {`${t(locale, 'ui.levelWord')} ${userCefrLevel}`}
-                            </span>
-                            <span className="text-[10px] text-[#8C7A65]">▾</span>
-                          </button>
 
-                          {showCefrPicker && (
-                            <div
-                              className="absolute top-full left-0 mt-1 z-50 bg-[#FFFDF8] border border-[#EADBCE] rounded-2xl shadow-xl p-1.5 min-w-[170px] flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-150"
-                              data-testid="cefr-level-dropdown"
-                            >
-                              <div className="px-2 py-1 text-[10px] font-extrabold text-[#8C7A65] uppercase tracking-wider border-b border-[#F0E6D9]">
-                                {locale === 'id' ? 'Target Level Belajar' : `${t(locale, 'ui.levelWord')} Target`}
-                              </div>
-                              {(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const).map((lvl) => {
-                                const isSel = userCefrLevel === lvl;
-                                const desc =
-                                  lvl === 'A1'
-                                    ? 'Pemula Dasar'
-                                    : lvl === 'A2'
-                                    ? 'Percakapan Simpel'
-                                    : lvl === 'B1'
-                                    ? 'PTE 42 / IELTS 5.0 (Default)'
-                                    : lvl === 'B2'
-                                    ? 'PTE 58 / IELTS 6.5'
-                                    : lvl === 'C1'
-                                    ? 'PTE 76 / IELTS 7.5'
-                                    : 'Akademik Mahir (C2)';
-                                return (
-                                  <button
-                                    key={lvl}
-                                    type="button"
-                                    data-testid={`cefr-option-${lvl.toLowerCase()}`}
-                                    onClick={() => handleSelectCefrLevel(lvl)}
-                                    className={`w-full text-left px-2 py-1.5 rounded-xl text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                                      isSel
-                                        ? 'bg-[#FDF4E7] text-[#B45309] font-extrabold shadow-2xs'
-                                        : 'text-[#4A3B2C] hover:bg-[#F5EFE6] font-medium'
-                                    }`}
-                                  >
-                                    <div className="flex flex-col">
-                                      <span className="font-bold flex items-center gap-1">
-                                        Level {lvl}
-                                        {lvl === 'B1' && (
-                                          <span className="text-[9px] px-1 py-0.2 rounded-full bg-[#E6F4EA] text-[#1B5E34] font-bold">
-                                            PTE 42
-                                          </span>
-                                        )}
-                                      </span>
-                                      <span className="text-[9.5px] text-[#8C7A65]">{desc}</span>
-                                    </div>
-                                    {isSel && <span className="text-[#B45309] font-bold">✓</span>}
-                                  </button>
-                                );
-                              })}
+                        {showCefrPicker && (
+                          <div
+                            className="absolute top-full left-0 mt-1 z-50 bg-[#FFFDF8] border border-[#EADBCE] rounded-2xl shadow-xl p-1.5 min-w-[170px] flex flex-col gap-1"
+                            data-testid="cefr-level-dropdown"
+                          >
+                            <div className="px-2 py-1 text-[10px] font-extrabold text-[#8C7A65] uppercase tracking-wider border-b border-[#F0E6D9]">
+                              {locale === 'id' ? 'Target Level Belajar' : `${t(locale, 'ui.levelWord')} Target`}
                             </div>
-                          )}
-                        </div>
+                            {(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const).map((lvl) => {
+                              const isSel = userCefrLevel === lvl;
+                              const desc =
+                                lvl === 'A1'
+                                  ? 'Pemula Dasar'
+                                  : lvl === 'A2'
+                                  ? 'Percakapan Simpel'
+                                  : lvl === 'B1'
+                                  ? 'Menengah Aktif'
+                                  : lvl === 'B2'
+                                  ? 'Menengah Atas'
+                                  : lvl === 'C1'
+                                  ? 'Lanjutan'
+                                  : 'Mahir';
+                              return (
+                                <button
+                                  key={lvl}
+                                  type="button"
+                                  data-testid={`cefr-option-${lvl.toLowerCase()}`}
+                                  onClick={() => handleSelectCefrLevel(lvl)}
+                                  className={`w-full text-left px-2 py-1.5 rounded-xl text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                                    isSel
+                                      ? 'bg-[#FDF4E7] text-[#B45309] font-extrabold'
+                                      : 'text-[#4A3B2C] hover:bg-[#F5EFE6] font-medium'
+                                  }`}
+                                >
+                                  <div className="flex flex-col">
+                                    <span className="font-bold">Level {lvl}</span>
+                                    <span className="text-[9.5px] text-[#8C7A65]">{desc}</span>
+                                  </div>
+                                  {isSel && <span className="text-[#B45309] font-bold">✓</span>}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           data-testid="exam-mode-toggle-btn"
                           onClick={() => setCustomMeasureOverride(!isMeasureMode)}
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer shrink-0 ${
+                          className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
                             isMeasureMode
-                              ? 'bg-[#FDF2F4] text-[#8C2233]'
-                              : 'bg-[#F5F1E8] text-[#5C4E3C] hover:text-[#1C1611]'
+                              ? 'bg-[#FDF2F4] text-[#8C2233] border border-[#F2C6CE]'
+                              : 'text-[#6E5E47] hover:text-[#1C1611] hover:bg-[#F7F4EC]'
                           }`}
                         >
-                          {isMeasureMode
-                            ? t(locale, 'ui.examMode')
-                            : t(locale, 'ui.practiceMode')}
+                          {isMeasureMode ? t(locale, 'ui.examMode') : t(locale, 'ui.practiceMode')}
                         </button>
 
                         {!isMeasureMode && (
@@ -9506,24 +9658,22 @@ ${
                               setCallMode(nextMode);
                               playFiezelSfx('button_tap');
                             }}
-                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer border ${
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border ${
                               callMode === 'casual_chat'
-                                ? 'bg-[#E8F8F0] border-[#96D8B6] text-[#14472D]'
-                                : 'bg-[#F5EFE4] border-[#DFD4BF] text-[#3B2F23]'
+                                ? 'bg-[#EDF3EC] border-[#C6DEC3] text-[#28542C]'
+                                : 'bg-[#F7F4EC] border-[#E6DEC8] text-[#3B2F23]'
                             }`}
                           >
-                            <span>
-                              {callMode === 'casual_chat'
-                                ? t(locale, 'ui.casualMode')
-                                : t(locale, 'ui.mentorMode')}
-                            </span>
+                            {callMode === 'casual_chat'
+                              ? t(locale, 'ui.casualMode')
+                              : t(locale, 'ui.mentorMode')}
                           </button>
                         )}
                       </div>
                     </div>
 
                     {/* HERO CENTER STAGE: 3D Volumetric Mochi Mascot */}
-                    <div className="flex flex-col items-center justify-center w-full py-0.5">
+                    <div className="flex-1 flex flex-col items-center justify-center w-full py-1 my-auto">
                       <div
                         onClick={() => {
                           if (isPlayingAiAudio) {
@@ -9540,12 +9690,12 @@ ${
                           }
                         }}
                         title={isPlayingAiAudio ? t(locale, 'ui.tapInterrupt') : 'Mochi (3D)'}
-                        className="relative w-[155px] sm:w-[280px] lg:w-[300px] h-[88px] sm:h-[200px] lg:h-[225px] flex items-center justify-center cursor-pointer select-none"
+                        className="relative w-[165px] sm:w-[270px] md:w-[280px] lg:w-[340px] xl:w-[380px] h-[100px] sm:h-[195px] md:h-[235px] lg:h-[295px] xl:h-[325px] flex items-center justify-center cursor-pointer select-none"
                       >
                         <div
                           ref={mochiContainerRef}
                           data-testid="mochi-3d-stage"
-                          className="w-[155px] sm:w-[280px] lg:w-[300px] h-[88px] sm:h-[200px] lg:h-[225px] flex items-center justify-center relative"
+                          className="w-[165px] sm:w-[270px] md:w-[280px] lg:w-[340px] xl:w-[380px] h-[100px] sm:h-[195px] md:h-[235px] lg:h-[295px] xl:h-[325px] flex items-center justify-center relative"
                         />
                         {!is3dMochiReady && !mochi3dFailed && (
                           <div
@@ -9561,9 +9711,7 @@ ${
                                 : './assets/brand/paw-mochi-idle.svg'
                             }
                             onError={(e) => {
-                              const fallback = isPlayingAiAudio
-                                ? './assets/brand/mochi-mascot-headset.png'
-                                : './assets/brand/mochi-mascot-idle.png';
+                              const fallback = './assets/brand/mochi-mascot-headset.png';
                               if (e.currentTarget.getAttribute('src') !== fallback) {
                                 e.currentTarget.setAttribute('src', fallback);
                               }
@@ -9626,7 +9774,10 @@ ${
                               ) : liveBillingUi.isDailyFree && liveBillingUi.gemsSpent === 0 ? (
                                 <span>{t(locale, 'ui.freeDaily')} ({liveBillingUi.turns}/{DAILY_FREE_CALL_MAX_TURNS})</span>
                               ) : (
-                                <span>💎 {liveBillingUi.gemsSpent} Gem ({liveBillingUi.turns})</span>
+                                <span className="inline-flex items-center gap-1">
+                                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="6.5,4.2 17.5,4.2 21,9.5 12,20.4 3,9.5"/></svg>
+                                  {liveBillingUi.gemsSpent} Gem ({liveBillingUi.turns})
+                                </span>
                               )}
                             </div>
                           )}
@@ -9682,6 +9833,14 @@ ${
                                     ? t(locale, 'ui.micOff')
                                     : isUserSpeakingLive
                                     ? t(locale, 'ui.youSpeak')
+                                    : ambientNoiseShieldKind
+                                    ? (locale === 'id'
+                                        ? (ambientNoiseShieldKind === 'horn_siren'
+                                            ? 'Klakson kendaraan diredam · Silero Aktif'
+                                            : ambientNoiseShieldKind === 'wind_broadband'
+                                              ? 'Derau angin diredam · Silero Aktif'
+                                              : 'Bising kendaraan diredam · Silero Aktif')
+                                        : 'Ambient vehicle noise suppressed · Silero Active')
                                     : isPlayingAiAudio
                                     ? liveTransportMode === 'ws-duplex' && isMicHardwareReady
                                       ? t(locale, 'ui.mochiSpeakMic')
@@ -9729,18 +9888,17 @@ ${
                     </div>
                   </section>
 
-                  {/* 2. ZONA 60%: Interactive Learning Surface (Subtitles & Learning Controls) */}
-                  <div className="lg:col-span-7 flex flex-col justify-between gap-2 sm:gap-3 w-full pb-2 sm:pb-0">
-                    {/* SUBTITLE MELAYANG HALUS (Floating Subtitles Glass HUD) */}
+                   {/* 2. ZONA 60%: Kartu Dialog Bersih & Tenang */}
+                  <div className="md:col-span-7 md:h-full flex flex-col justify-between gap-2.5 w-full min-h-0 pb-1 sm:pb-0">
                     <div
                       data-testid="live-translation-hud"
-                      className="w-full text-left rounded-3xl bg-white sm:bg-white/95 sm:backdrop-blur-md border border-[#EDE5D4] p-2.5 sm:p-5 shadow-sm space-y-1.5 sm:space-y-3 flex flex-col justify-between min-h-[108px] sm:min-h-[260px] lg:min-h-[300px]"
+                      className="w-full flex-1 md:h-full text-left rounded-3xl bg-white border border-[#E6DEC8] shadow-[0_2px_16px_rgba(28,22,17,0.04)] p-4 sm:p-6 lg:p-8 flex flex-col justify-between min-h-[140px] sm:min-h-[290px] overflow-y-auto"
                     >
                       {isAiThinking ? (
                         <div
                           data-testid="live-hud-ai-thinking"
                           aria-live="polite"
-                          className="flex items-center gap-2 py-1"
+                          className="flex-1 flex items-center gap-2 py-2"
                         >
                           <span className="w-2 h-2 rounded-full bg-[#8C2233] animate-pulse [animation-delay:-0.3s]" />
                           <span className="w-2 h-2 rounded-full bg-[#8C2233] animate-pulse [animation-delay:-0.15s]" />
@@ -9750,51 +9908,45 @@ ${
                           </span>
                         </div>
                       ) : (
-                        <>
-                          {/* ATAS: Subtitle Bahasa Kursus (Bold & Furigana/Pinyin/Fonetik) */}
+                        <div className="flex-1 flex flex-col justify-center space-y-3 py-1">
+                          {/* ATAS: Kalimat Utama (Furigana/Pinyin aktif untuk JA/ZH, bersih tanpa ejaan semu untuk EN) */}
                           <div
                             data-testid="live-hud-ai-text"
                             data-reply-source={liveAiDraft.trim() ? 'live' : lastAiTurn?.replySource || 'script'}
                           >
                             {(() => {
-                              const hideSswIndonesianPhonetic =
-                                isSswSensei && !/[\u3040-\u30ff\u4e00-\u9faf]/.test(activeAiLiveText);
+                              const hidePhoneticForCleanEn =
+                                activeScenario.targetLang === 'en' ||
+                                (isSswSensei && !/[\u3040-\u30ff\u4e00-\u9faf]/.test(activeAiLiveText));
                               return (
                                 <JapaneseRubyDisplay
                                   text={activeAiLiveText}
                                   targetLang={activeScenario.targetLang}
-                                  phoneticText={hideSswIndonesianPhonetic ? '' : activeAiSubtitle.pronunciation}
+                                  phoneticText={hidePhoneticForCleanEn ? '' : activeAiSubtitle.pronunciation}
                                   pronunciationTestId="live-hud-ai-pronunciation"
                                   showFurigana={!isMeasureMode}
-                                  showRomaji={!isMeasureMode && !hideSswIndonesianPhonetic}
-                                  className="text-[15.5px] sm:text-[18px] font-bold text-[#1C1611] tracking-[-0.01em] leading-snug break-words"
-                                  rubyClassName="text-[15.5px] sm:text-[18px]"
-                                  romajiClassName="text-[11.5px] sm:text-[12.5px] text-[#8C6D1F] font-medium mt-0.5"
+                                  showRomaji={!isMeasureMode && !hidePhoneticForCleanEn}
+                                  className="text-[15.5px] sm:text-[18.5px] lg:text-[22px] font-bold text-[#1C1611] tracking-[-0.015em] leading-relaxed break-words"
+                                  rubyClassName="text-[15.5px] sm:text-[18.5px] lg:text-[22px]"
+                                  romajiClassName="text-xs text-[#8C6D1F] font-medium mt-0.5"
                                 />
                               );
                             })()}
                           </div>
 
-                          {/* BAWAH: Terjemahan Bahasa Indonesia / Thai / dsb. */}
+                          {/* BAWAH: Terjemahan Ringkas Satu Lapis (Tanpa Kotak Bersarang Berlebihan) */}
                           {!isMeasureMode && showTranslations && resolvedActiveAiMeaning && !isAiHudDuplicateMeaning && (
-                            <div className="flex items-start justify-between gap-2 p-2 sm:p-2.5 rounded-2xl bg-[#FFF8EE] border border-[#F0DFCA] shadow-2xs mt-0.5">
-                              <div className="min-w-0 flex-1 space-y-0.5">
-                                <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#9C6119] tracking-wider uppercase">
-                                  <span>
-                                    {t(locale, 'ui.translationLabel')}
-                                  </span>
-                                </div>
-                                <p
-                                  data-testid="live-hud-ai-translation"
-                                  className="text-[13px] sm:text-[14px] font-semibold text-[#1C1611] leading-snug break-words"
-                                >
-                                  {resolvedActiveAiMeaning}
-                                </p>
-                              </div>
+                            <div className="flex items-start justify-between gap-3 pt-3 border-t border-[#EFE9DC]">
+                              <p
+                                data-testid="live-hud-ai-translation"
+                                className="text-[13.5px] sm:text-[14.5px] lg:text-[15.5px] font-medium text-[#5C4E3C] leading-relaxed break-words flex-1"
+                              >
+                                {resolvedActiveAiMeaning}
+                              </p>
                               <button
                                 type="button"
                                 onClick={() => setShowTranslations(false)}
-                                className="text-[11px] text-[#8C6D1F] hover:text-[#1C1611] shrink-0 font-medium cursor-pointer pt-0.5"
+                                className="text-[11px] text-[#8C7A65] hover:text-[#1C1611] shrink-0 font-medium cursor-pointer"
                                 title={t(locale, 'ui.hideTitle')}
                               >
                                 {t(locale, 'ui.hide')}
@@ -9813,11 +9965,11 @@ ${
                               </button>
                             </div>
                           )}
-                        </>
+                        </div>
                       )}
 
-                      {/* IN-CARD DYNAMIC CONTROLS: Replay Suara & Dynamic Speed Skalar */}
-                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EDE5D4]/60 mt-auto">
+                      {/* KONTROL RINGKAS: Putar Ulang & Kecepatan Bicara */}
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EFE9DC] mt-auto">
                         <button
                           type="button"
                           data-testid="btn-replay-ai-audio"
@@ -9825,7 +9977,7 @@ ${
                             const lastAi = [...turns].reverse().find((tr) => tr.speaker === 'ai');
                             if (lastAi) void speakAiText(lastAi.text, lastAi.audioBase64, speechRate, { isManualReplay: true });
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF5EB] hover:bg-[#F3ECE0] border border-[#E8DEC8] text-xs font-semibold text-[#1C1611] transition-all cursor-pointer active:scale-95"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#F7F4EC] hover:bg-[#EFE9DC] border border-[#E6DEC8] text-xs font-semibold text-[#1C1611] transition-all cursor-pointer active:scale-95"
                           title={t(locale, 'ui.playAtRate')}
                         >
                           <Volume2 className="w-3.5 h-3.5 text-[#5C4E3C] shrink-0" />
@@ -9836,56 +9988,37 @@ ${
                           </span>
                         </button>
 
-                        {/* SKALAR DINAMIS: 0.85x | 0.92x | 1.0x */}
                         <div
                           data-testid="speech-rate-skalar"
-                          className="inline-flex items-center p-0.5 rounded-full bg-[#F5F1E8] border border-[#E8DEC8] text-[11px] font-semibold"
+                          className="inline-flex items-center p-0.5 rounded-lg bg-[#F5F1E8] border border-[#E6DEC8] text-[11px] font-semibold"
                         >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              playFiezelSfx('button_tap');
-                              setSpeechRate(0.85);
-                            }}
-                            className={`px-2 py-0.5 rounded-full transition-all cursor-pointer ${
-                              speechRate <= 0.86
-                                ? 'bg-white text-[#1C1611] shadow-2xs font-bold'
-                                : 'text-[#8C7A65] hover:text-[#1C1611]'
-                            }`}
-                            title={t(locale, 'ui.rateSlow')}
-                          >
-                            🐢 0.85x
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              playFiezelSfx('button_tap');
-                              setSpeechRate(0.92);
-                            }}
-                            className={`px-2 py-0.5 rounded-full transition-all cursor-pointer ${
-                              speechRate > 0.86 && speechRate <= 0.95
-                                ? 'bg-white text-[#1C1611] shadow-2xs font-bold'
-                                : 'text-[#8C7A65] hover:text-[#1C1611]'
-                            }`}
-                            title={t(locale, 'ui.rateNatural')}
-                          >
-                            ✨ 0.92x
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              playFiezelSfx('button_tap');
-                              setSpeechRate(1.0);
-                            }}
-                            className={`px-2 py-0.5 rounded-full transition-all cursor-pointer ${
-                              speechRate > 0.95
-                                ? 'bg-white text-[#1C1611] shadow-2xs font-bold'
-                                : 'text-[#8C7A65] hover:text-[#1C1611]'
-                            }`}
-                            title={t(locale, 'ui.rateNormal')}
-                          >
-                            ⚡ 1.0x
-                          </button>
+                          {[
+                            { r: 0.75, label: '0.75×', title: locale === 'id' ? 'Lambat & Jelas (Suara Tetap Natural)' : t(locale, 'ui.rateSlow') },
+                            { r: 0.9, label: '0.9×', title: locale === 'id' ? 'Santai Natural' : t(locale, 'ui.rateNatural') },
+                            { r: 1.0, label: '1.0×', title: locale === 'id' ? 'Kecepatan Normal' : t(locale, 'ui.rateNormal') },
+                            { r: 1.25, label: '1.25×', title: locale === 'id' ? 'Cepat & Lancar (Suara Tetap Natural)' : '1.25× Fast Natural' },
+                          ].map((opt) => {
+                            const isSelected = Math.abs(speechRate - opt.r) < 0.04;
+                            return (
+                              <button
+                                key={opt.label}
+                                type="button"
+                                data-testid={`speech-rate-btn-${String(opt.r).replace('.', '_')}`}
+                                onClick={() => {
+                                  playFiezelSfx('button_tap');
+                                  applyNaturalSpeechRate(opt.r);
+                                }}
+                                className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-white text-[#1C1611] font-bold shadow-2xs'
+                                    : 'text-[#8C7A65] hover:text-[#1C1611]'
+                                }`}
+                                title={opt.title}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
 
@@ -9927,7 +10060,7 @@ ${
                 </div>
 
                 {isSswSensei && !isMeasureMode && (
-                  <div className="w-full max-w-xl lg:max-w-4xl mx-auto">
+                  <div className="w-full max-w-[1520px] mx-auto">
                     <div className="flex items-center justify-between gap-2 mb-1.5 px-1">
                       <span className="text-[11px] font-extrabold text-[#8C2233] uppercase tracking-wider">
                         Panel Belajar &amp; Simulasi Ujian SSW (Hal. 1-91)
@@ -9994,7 +10127,7 @@ ${
                 )}
 
                 {/* KOLOM RIWAYAT: Khusus Chat History & Feedback Transkrip */}
-                <div className={`w-full max-w-2xl mx-auto flex flex-col gap-3 ${callViewMode === 'history' ? 'flex' : 'hidden'}`}>
+                <div className={`w-full max-w-[1520px] mx-auto flex-1 flex flex-col gap-3 ${callViewMode === 'history' ? 'flex' : 'hidden'}`}>
                   <section className="space-y-2.5 w-full pt-1">
                     <div className="flex items-center justify-between gap-2 px-1 text-xs text-[#6E5E47] pb-1">
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1C1611] uppercase tracking-wider">
@@ -10103,10 +10236,10 @@ ${
                                 <JapaneseRubyDisplay
                                   text={turn.text}
                                   targetLang={activeScenario.targetLang}
-                                  phoneticText={aiHistorySubtitle.pronunciation}
+                                  phoneticText={activeScenario.targetLang === 'en' ? '' : aiHistorySubtitle.pronunciation}
                                   pronunciationTestId="history-ai-pronunciation"
                                   showFurigana={!isMeasureMode}
-                                  showRomaji={!isMeasureMode}
+                                  showRomaji={!isMeasureMode && activeScenario.targetLang !== 'en'}
                                   className="text-[15px] sm:text-[16px] font-bold text-[#1C1611] leading-snug break-words"
                                   rubyClassName="text-[15px] sm:text-[16px] font-bold"
                                   romajiClassName="text-xs text-[#8C6D1F] font-medium mt-0.5"
@@ -10114,7 +10247,7 @@ ${
                               </div>
                               <button
                                 type="button"
-                                onClick={() => void speakAiText(turn.text, turn.audioBase64, 1.0, { isManualReplay: true })}
+                                onClick={() => void speakAiText(turn.text, turn.audioBase64, speechRateRef.current, { isManualReplay: true })}
                                 className="w-6 h-6 rounded-full bg-[#F5F1E8] hover:bg-[#EAE3D5] flex items-center justify-center text-[#5C4E3C] shrink-0 cursor-pointer mt-0.5"
                                 title={t(locale, 'call.replayAi')}
                               >
@@ -10171,10 +10304,10 @@ ${
                             <JapaneseRubyDisplay
                               text={turn.text}
                               targetLang={activeScenario.targetLang}
-                              phoneticText={userHistorySubtitle.pronunciation}
+                              phoneticText={activeScenario.targetLang === 'en' ? '' : userHistorySubtitle.pronunciation}
                               pronunciationTestId="history-user-pronunciation"
                               showFurigana={!isMeasureMode}
-                              showRomaji={!isMeasureMode}
+                              showRomaji={!isMeasureMode && activeScenario.targetLang !== 'en'}
                               className="text-sm font-medium text-white break-words"
                               rubyClassName="text-sm font-medium text-white"
                               romajiClassName="text-xs text-[#FFE082] font-medium mt-0.5"
@@ -10409,9 +10542,9 @@ ${
       {activeTab === 'call' && prereqStatus.isReady && (
         <div
           data-testid="mitra-kaiwa-bottom-dock"
-          className="shrink-0 w-full z-30 bg-[#F6F3EC] sm:bg-[#F6F3EC]/95 sm:backdrop-blur-md border-t border-[#E8DFC8]/70 px-3 sm:px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(28,22,17,0.04)]"
+          className="shrink-0 w-full z-30 bg-[#F6F3EC] sm:bg-[#F6F3EC]/95 sm:backdrop-blur-md border-t border-[#E8DFC8]/70 px-3 sm:px-6 lg:px-8 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(28,22,17,0.04)]"
         >
-          <div className="w-full min-w-0 max-w-2xl lg:max-w-4xl mx-auto space-y-1.5">
+          <div className="w-full min-w-0 max-w-2xl lg:max-w-4xl md:!max-w-[1520px] mx-auto space-y-1.5">
             {/* COPILOT TELEPROMPTER DOCK: Menempel langsung di atas input bar - NO SCROLL NEEDED */}
             {!isMeasureMode && (
               <div data-testid="docked-copilot-container" className="w-full min-w-0 max-w-full pb-1">
@@ -10433,8 +10566,8 @@ ${
                   isRefreshingAssist={isRefreshingAssist}
                   turnCount={turns.length}
                   onRefreshAssist={handleRefreshLiveAssist}
-                  onSpeakSample={(sampleText, rate) => {
-                    void speakAiText(sampleText, null, rate ?? 0.92, { isManualReplay: true });
+                  onSpeakSample={(sampleText) => {
+                    void speakAiText(sampleText, null, speechRateRef.current, { isManualReplay: true });
                   }}
                   onSelectForInput={(selectedText) => {
                     playFiezelSfx('button_tap');
@@ -10781,8 +10914,8 @@ ${
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-full bg-[#8C2233] text-white flex items-center justify-center text-lg shrink-0 shadow-xs">
-                      🍱
+                    <div className="w-10 h-10 rounded-full bg-[#8C2233] text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M12 6v12M3.5 12h17"/></svg>
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -10823,18 +10956,22 @@ ${
                       >
                         <div className="flex items-start justify-between gap-2 mb-2">
                           <div className="flex items-center gap-2">
-                            <div className="w-9 h-9 rounded-full bg-[#F3ECE0] flex items-center justify-center text-lg shrink-0">
-                              {persona.id === 'ssw_sensei'
-                                ? '🍱'
-                                : persona.targetLang === 'ja'
-                                ? persona.id === 'nanami'
-                                  ? '🌸'
-                                  : '⚡'
-                                : persona.targetLang === 'zh'
-                                ? '🐼'
-                                : persona.id === 'coach_alex'
-                                ? '🔥'
-                                : '🎓'}
+                            <div className="w-9 h-9 rounded-full bg-[#F3ECE0] text-[#5C4E3C] flex items-center justify-center shrink-0">
+                              {persona.id === 'ssw_sensei' ? (
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M12 6v12M3.5 12h17"/></svg>
+                              ) : persona.targetLang === 'ja' ? (
+                                persona.id === 'nanami' ? (
+                                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3.8 6c5.4 1.2 11 1.2 16.4 0M5.2 9.4h13.6M7.6 6.8v13.2M16.4 6.8v13.2M12 6.8v2.6"/></svg>
+                                ) : (
+                                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><polygon points="13.2,3.6 5.8,13.2 11.6,13.2 10.8,20.4 18.2,10.8 12.4,10.8"/></svg>
+                                )
+                              ) : persona.targetLang === 'zh' ? (
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="12.2" rx="5.8" ry="6.4"/><path d="M9.4 5.6h5.2M9.4 18.8h5.2M12 3.4v2.2M12 18.8v2.2"/></svg>
+                              ) : persona.id === 'coach_alex' ? (
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3.8c3.4 3 5 5.3 5 7.9a5 5 0 0 1-10 0c0-1.5.6-2.9 1.8-4.4.5 1 .9 1.6 1.6 2 .2-2.1.7-3.9 1.6-5.5z"/></svg>
+                              ) : (
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4.4 20.6 8.8 12 13.2 3.4 8.8Z"/><path d="M6.6 10.8v4.8c0 1.8 2.4 3.2 5.4 3.2s5.4-1.4 5.4-3.2v-4.8"/><path d="M20.4 9v5.4"/></svg>
+                              )}
                             </div>
                             <div>
                               <div className="font-bold text-sm text-[#1C1611] leading-tight">
@@ -11145,7 +11282,7 @@ ${
           onSpeakPreview={(sampleText, spokenLang) => {
             interruptAiAndStartListening();
             isWorkbenchExplanationActiveRef.current = true;
-            void speakAiText(sampleText, null, 0.92, {
+            void speakAiText(sampleText, null, speechRateRef.current, {
               isManualReplay: true,
               spokenLang: spokenLang || String(locale || 'id').toLowerCase().split(/[-_]/)[0],
             }).finally(() => {
@@ -11273,8 +11410,8 @@ ${
       {callConfirmModal && !isLocalTestEnvironment() && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="w-full max-w-sm rounded-3xl bg-[#FFFDF8] border-2 border-[#FDE68A] p-6 shadow-2xl text-center space-y-4">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#FEF3C7] flex items-center justify-center text-2xl shadow-inner">
-              💎
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#FEF3C7] text-[#D97706] flex items-center justify-center shadow-inner">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><polygon points="6.5,4.2 17.5,4.2 21,9.5 12,20.4 3,9.5"/><path d="M3 9.5h18M8.8 4.2 7.2 9.5 12 20.4l4.8-10.9-1.6-5.3"/></svg>
             </div>
             <div>
               <h3 className="text-base font-extrabold text-[#1C1611]">
@@ -11308,8 +11445,8 @@ ${
       {insufficientGemModal && !isLocalTestEnvironment() && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="w-full max-w-sm rounded-3xl bg-[#FFFDF8] border-2 border-red-200 p-6 shadow-2xl text-center space-y-4">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-red-100 flex items-center justify-center text-2xl shadow-inner">
-              💎
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-red-100 text-red-600 flex items-center justify-center shadow-inner">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><polygon points="6.5,4.2 17.5,4.2 21,9.5 12,20.4 3,9.5"/><path d="M3 9.5h18M8.8 4.2 7.2 9.5 12 20.4l4.8-10.9-1.6-5.3"/></svg>
             </div>
             <div>
               <h3 className="text-base font-extrabold text-[#1C1611]">
@@ -11318,9 +11455,9 @@ ${
               <div className="mt-2 text-xs leading-relaxed text-[#5C4E3C] space-y-2">
                 <p>
                   {wbFmt(
-                    'You need at least {gems} Gems for the first {brand} voice reply (Current balance: {balance} 💎).',
-                    'Kamu membutuhkan minimal {gems} Gem untuk respon suara pertama {brand} (Saldo saat ini: {balance} 💎).',
-                    'คุณต้องมีอย่างน้อย {gems} Gem สำหรับเสียงตอบแรกของ {brand} (ยอดปัจจุบัน: {balance} 💎)',
+                    'You need at least {gems} Gems for the first {brand} voice reply (Current balance: {balance} Gem).',
+                    'Kamu membutuhkan minimal {gems} Gem untuk respon suara pertama {brand} (Saldo saat ini: {balance} Gem).',
+                    'คุณต้องมีอย่างน้อย {gems} Gem สำหรับเสียงตอบแรกของ {brand} (ยอดปัจจุบัน: {balance} Gem)',
                     locale,
                     {
                       gems: KAWAN_BICARA_MIN_START_GEMS,

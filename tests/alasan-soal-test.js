@@ -561,7 +561,7 @@ test('H8 templat hero: baris palsu dan teks Indonesia telanjang hilang, label to
   for (const palsu of ['Audio Listening', 'TARGET HARIAN', 'MULAI SESI HARI INI', 'Kata Hari Ini', 'Ritme:', 'Dengarkan pengucapan audio']) {
     assert.ok(!tpl.includes(palsu), 'teks lama masih ditulis langsung: ' + palsu);
   }
-  assert.strictEqual((tpl.match(/class="hero-cta-btn"/g) || []).length, 1, 'tetap SATU tombol');
+  assert.strictEqual((tpl.match(/\bhero-cta-btn\b/g) || []).length, 1, 'tetap SATU tombol');
   assert.match(TODAY, /const heroCtaText=!hasTestedLevel\?primaryBtnText:\(locked\|\|\(state\.activeSession&&state\.adaptiveReady\)\)\?label:FiezelI18n\.t\('hero\.cta-mulai'/);
   assert.match(tpl, /window\.playHeroWordAudio/, 'tombol suara memutar kata yang tampil');
   assert.match(TODAY, /const heroRawan=\(heroOn&&state\.adaptiveReady&&!locked\)\?heroKataRawan\(\):null;/);

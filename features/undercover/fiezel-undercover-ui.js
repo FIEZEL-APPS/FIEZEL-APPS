@@ -62,7 +62,10 @@
   function el(tag, cls, text) {
     var e = doc.createElement(tag);
     if (cls) e.className = cls;
-    if (text !== undefined && text !== null) e.textContent = text;
+    if (text !== undefined && text !== null) {
+      if (typeof text === 'string' && text.indexOf('<svg') === 0) e.innerHTML = text;
+      else e.textContent = text;
+    }
     return e;
   }
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (_) { return null; } }
@@ -626,7 +629,12 @@
     layoutSeats();
   }
 
-  var MOOD_GLYPH = { calm: '😎', nervous: '😅', accusing: '😠', busted: '😱' };
+  var MOOD_GLYPH = {
+    calm: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8M7.5 10h3.5M13 10h3.5"/></svg>',
+    nervous: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 15.5c1-.8 2.2-1.2 3.5-1.2s2.5.4 3.5 1.2M17.5 6.5l-1 2.5a1 1 0 0 0 2 0z"/></svg>',
+    accusing: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 9.5l2.5 1.2M16 9.5l-2.5 1.2M9 15.5h6"/></svg>',
+    busted: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="15.2" r="2"/><path d="M9 9.5h.01M15 9.5h.01"/></svg>'
+  };
   var moodOverride = {};
 
   function updateMeters() {
@@ -643,7 +651,7 @@
       var mg = b.querySelector('.uc-av-mood');
       if (mg.getAttribute('data-mood') !== mood) {
         mg.setAttribute('data-mood', mood);
-        mg.textContent = MOOD_GLYPH[mood];
+        mg.innerHTML = MOOD_GLYPH[mood];
         mg.setAttribute('title', t('undercover.mood.' + mood));
         mg.classList.remove('is-bump'); void mg.offsetWidth; mg.classList.add('is-bump');
         fxLater(function () { mg.classList.remove('is-bump'); }, 320);
@@ -1226,7 +1234,7 @@
 
   function ticketFx(seat) {
     var c = seatCenter(seat, 'av');
-    var tk = el('span', 'uc-ticket', '🎟️');
+    var tk = el('span', 'uc-ticket', '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4Z"/><path d="M10 8v8"/></svg>');
     tk.style.left = c.x + 'px';
     tk.style.top = c.y + 'px';
     $('uc-fx').appendChild(tk);

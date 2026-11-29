@@ -520,7 +520,7 @@
       var accent = esc((b.cover && b.cover.accent) || '#8C2233');
       var metaStr = t('library.book-meta', {level: esc(b.level), minutes: esc(b.minutes), sentences: esc(b.sentences)});
       return '<button type="button" class="library-card" data-book="' + esc(b.id) + '" style="--book-accent:' + accent + '">' +
-        '<span class="library-cover">' + esc((b.cover && b.cover.emoji) || '📖') + '</span>' +
+        '<span class="library-cover">' + (typeof FiezelIcons !== 'undefined' && FiezelIcons.inline ? FiezelIcons.inline('reading', 24) : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 6.6C10 4.9 7.6 4.2 3.6 4.2v13.2c4 0 6.4.7 8.4 2.4 2-1.7 4.4-2.4 8.4-2.4V4.2c-4 0-6.4.7-8.4 2.4Z"/><path d="M12 6.6v13.2"/></svg>') + '</span>' +
         '<span class="library-meta"><b>' + esc(b.title) + '</b>' +
         '<small>' + metaStr + '</small>' +
         '<em>' + esc(b.about.id) + '</em>' +

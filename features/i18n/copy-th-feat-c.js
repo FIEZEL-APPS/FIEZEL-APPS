@@ -111,7 +111,7 @@
     'social.deeplink-working': 'สักครู่นะ…',
     'social.deeplink-need-handle': 'อีกขั้นเดียว: เลือกนามแฝง นี่คือสิ่งเดียวที่เพื่อนจะเห็น — ไม่ใช่ชื่อจริงของคุณ',
     'social.deeplink-create-accept': 'สร้าง &amp; รับ',
-    'social.deeplink-success-title': 'ตอนนี้คุณทั้งคู่เป็นเพื่อนเรียนแล้ว 🎉',
+    'social.deeplink-success-title': 'ตอนนี้คุณทั้งคู่เป็นเพื่อนเรียนแล้ว',
     'social.deeplink-success-body': '@{handle} อยู่ในรายชื่อเพื่อนของคุณแล้ว ให้กำลังใจกันและไล่ตามแต้มหลักฐานรายสัปดาห์',
     'social.deeplink-duel-btn': 'เล่นดวลการเรียน',
     'social.deeplink-desc': 'ท้าทายเพื่อนของคุณในการประลองการเรียนรู้ 8 ข้อแบบจับเวลาเพื่อทดสอบความเชี่ยวชาญในเนื้อหา',

@@ -282,14 +282,20 @@ export async function routeAuthSession(ctx) {
     .prepare('SELECT sub, role, login_handle, status, institution_id FROM auth_account WHERE sub = ?1')
     .bind(ctx.identity.sub)
     .first();
-  if (acc && acc.status === 'active') {
-    return jsonResponse({ ok: true, signedIn: true, via: 'akun', role: acc.role === 'learner' ? 'murid' : 'guru' }, opt);
+  if (acc && acc.status && acc.status !== 'active') {
+    return jsonResponse(anon, opt);
+  }
+  if (acc && acc.status === 'active' && acc.role !== 'learner') {
+    return jsonResponse({ ok: true, signedIn: true, via: 'akun', role: 'guru' }, opt);
   }
   const g = await db
     .prepare('SELECT provider_sub FROM auth_oauth_identity WHERE sub = ?1 AND provider = ?2')
     .bind(ctx.identity.sub, PROVIDER)
     .first();
   if (g && g.provider_sub) return jsonResponse({ ok: true, signedIn: true, via: 'google', role: 'murid' }, opt);
+  if (acc && acc.status === 'active') {
+    return jsonResponse({ ok: true, signedIn: true, via: 'akun', role: 'murid' }, opt);
+  }
   return jsonResponse(anon, opt);
 }
 

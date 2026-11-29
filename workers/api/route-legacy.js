@@ -20,6 +20,7 @@ import { runMeteredModel } from './ai/neuron-reservation.js';
    di atas: dua mekanisme untuk satu maksud adalah cara celah berikutnya lahir. */
 import { aiSpendGate } from './route-wiring.js';
 import { ensureLegacySchema } from './legacy-schema.js';
+import { dispatchFeedbackOwnerEmail, evaluateFeedbackEmailGate } from './feedback-mailer.js';
 
 // == PANGGILAN MODEL DI BERKAS INI WAJIB BERPLAFON (m025-308) =========================
 //
@@ -167,6 +168,8 @@ function gemEntryKey(entry) {
   const delta = Math.floor(Number(entry.delta) || 0);
   const reason = String(entry.reason || '').trim().slice(0, 64);
   const sid = String(entry.sessionId || '').trim().slice(0, 64);
+  if (sid === 'grant-loyalty3000' || sid.startsWith('grant-loyalty3000:')) return `milestone|${delta}|grant-loyalty3000`;
+  if (sid === 'grant-welcome1000' || sid.startsWith('grant-welcome1000:')) return `milestone|${delta}|grant-welcome1000`;
   return `${at}|${delta}|${reason}|${sid}`;
 }
 
@@ -671,6 +674,12 @@ function mergeLangSideState(aSide, bSide) {
   };
 }
 
+function sanitizeProfileAvatarServer(val) {
+  const s = typeof val === 'string' ? val.trim() : '';
+  if (!s || s.length > 160000) return '';
+  return /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]{16,159950}$/.test(s) ? s : '';
+}
+
 export function sanitizeAccountCloudSnapshot(raw, nowMs = Date.now()) {
   const src = isPlainObj(raw) ? raw : {};
   const coursesSrc = isPlainObj(src.courses) ? src.courses : {};
@@ -688,6 +697,7 @@ export function sanitizeAccountCloudSnapshot(raw, nowMs = Date.now()) {
     : [];
   const dailySrc = isPlainObj(src.daily) ? src.daily : {};
   const dailyRewardsSrc = isPlainObj(src.dailyRewards) ? src.dailyRewards : {};
+  const gemMilestonesSrc = isPlainObj(src.gemMilestones) ? src.gemMilestones : {};
   const prasastiSrc = isPlainObj(src.prasasti) ? src.prasasti : {};
   const toursSrc = isPlainObj(src.toursSeen) ? src.toursSeen : {};
   const prefsSrc = isPlainObj(src.preferences) ? src.preferences : {};
@@ -696,6 +706,8 @@ export function sanitizeAccountCloudSnapshot(raw, nowMs = Date.now()) {
     schema: ACCOUNT_CLOUD_STATE_SCHEMA,
     updatedAt: Math.max(0, Math.floor(Number(src.updatedAt) || nowMs)),
     userName: String(src.userName || '').trim().slice(0, 48),
+    profileAvatar: sanitizeProfileAvatarServer(src.profileAvatar),
+    profileAvatarAt: Math.max(0, Math.floor(Number(src.profileAvatarAt) || 0)),
     level: Math.max(1, Math.min(6, Math.floor(Number(src.level || courses.en.level) || 1))),
     placementDone: Boolean(src.placementDone || courses.en.placementDone),
     streak: Math.max(0, Math.floor(Number(src.streak) || 0)),
@@ -712,6 +724,10 @@ export function sanitizeAccountCloudSnapshot(raw, nowMs = Date.now()) {
       loginBonusClaimed: Boolean(dailyRewardsSrc.loginBonusClaimed),
       study10MinClaimed: Boolean(dailyRewardsSrc.study10MinClaimed),
       studyTimeMs: Math.max(0, Math.floor(Number(dailyRewardsSrc.studyTimeMs) || 0))
+    },
+    gemMilestones: {
+      welcome1000: Boolean(gemMilestonesSrc.welcome1000),
+      loyalty3000: Boolean(gemMilestonesSrc.loyalty3000)
     },
     prasasti: {
       schema: 'fiezel-prasasti-v1',
@@ -773,6 +789,16 @@ export function mergeAccountCloudSnapshots(existingRaw, incomingRaw, nowMs = Dat
   else if (aHasRealName && !bHasRealName) userName = a.userName;
   else if (bHasRealName && aHasRealName) userName = b.updatedAt >= a.updatedAt ? b.userName : a.userName;
 
+  let profileAvatar = a.profileAvatar || '';
+  let profileAvatarAt = a.profileAvatarAt || 0;
+  if ((b.profileAvatarAt || 0) > (a.profileAvatarAt || 0)) {
+    profileAvatar = b.profileAvatar || '';
+    profileAvatarAt = b.profileAvatarAt || 0;
+  } else if (!profileAvatar && b.profileAvatar && (a.profileAvatarAt || 0) === 0) {
+    profileAvatar = b.profileAvatar;
+    profileAvatarAt = b.profileAvatarAt || nowMs;
+  }
+
   const courses = {};
   const sideStateByLang = {};
   for (const lang of CLOUD_COURSE_LANGS) {
@@ -809,6 +835,8 @@ export function mergeAccountCloudSnapshots(existingRaw, incomingRaw, nowMs = Dat
     schema: ACCOUNT_CLOUD_STATE_SCHEMA,
     updatedAt: Math.max(a.updatedAt, b.updatedAt, nowMs),
     userName,
+    profileAvatar,
+    profileAvatarAt,
     level: Math.max(a.level, b.level, courses.en.level),
     placementDone: Boolean(a.placementDone || b.placementDone || courses.en.placementDone),
     streak: Math.max(a.streak, b.streak),
@@ -816,6 +844,10 @@ export function mergeAccountCloudSnapshots(existingRaw, incomingRaw, nowMs = Dat
     learningDays: [...new Set([...a.learningDays, ...b.learningDays])].sort().slice(-400),
     gems: mergeCloudGems(a.gems, b.gems),
     dailyRewards,
+    gemMilestones: {
+      welcome1000: Boolean(a.gemMilestones?.welcome1000 || b.gemMilestones?.welcome1000),
+      loyalty3000: Boolean(a.gemMilestones?.loyalty3000 || b.gemMilestones?.loyalty3000)
+    },
     prasasti: {
       schema: 'fiezel-prasasti-v1',
       earned: { ...(a.prasasti?.earned || {}), ...(b.prasasti?.earned || {}) }
@@ -1398,6 +1430,11 @@ const RAW_ROUTES = [
         `INSERT OR REPLACE INTO account_cloud_state (sub, snapshot_json, revision, updated_at) VALUES (?, ?, ?, ?)`
       ).bind(sub, JSON.stringify(merged), nextRevision, now).run();
 
+      try {
+        const { syncUniversalLeaderboardFromSnapshot } = await import('./route-leaderboard.js');
+        await syncUniversalLeaderboardFromSnapshot(ctx.env.CORE_DB, sub, merged, now);
+      } catch (_) {}
+
       return jsonResponse({
         ok: true,
         hasSnapshot: true,
@@ -1433,7 +1470,29 @@ const RAW_ROUTES = [
     let data = JSON.stringify(body).replace(/[<>]/g, '');
     if (data.length > FEEDBACK_MAX_TEXT) data = data.slice(0, FEEDBACK_MAX_TEXT);
 
+    let recentRows = [];
+    let verifiedGoogleEmail = '';
+    let accountHandle = '';
     if (ctx.env.CORE_DB) {
+      try {
+        const resRecent = await ctx.env.CORE_DB.prepare(
+          `SELECT data, created_at FROM feedback WHERE sub = ? AND created_at > ? ORDER BY created_at DESC LIMIT 6`
+        ).bind(sub, now - 3600000).all();
+        recentRows = (resRecent && resRecent.results) || [];
+      } catch (_) {}
+      try {
+        const mailRow = await ctx.env.CORE_DB.prepare(
+          `SELECT email FROM auth_email WHERE sub = ? AND verified = 1`
+        ).bind(sub).first();
+        if (mailRow && mailRow.email) verifiedGoogleEmail = String(mailRow.email).trim();
+      } catch (_) {}
+      try {
+        const accRow = await ctx.env.CORE_DB.prepare(
+          `SELECT login_handle FROM auth_account WHERE sub = ?`
+        ).bind(sub).first();
+        if (accRow && accRow.login_handle) accountHandle = String(accRow.login_handle).trim();
+      } catch (_) {}
+
       await ctx.env.CORE_DB.prepare(
         `INSERT INTO feedback (sub, kind, data, created_at) VALUES (?, ?, ?, ?)`
       ).bind(sub, String(body.kind || 'feedback').slice(0, 64), data, now).run().catch(() => {});
@@ -1444,8 +1503,35 @@ const RAW_ROUTES = [
         `DELETE FROM feedback WHERE id NOT IN (SELECT id FROM feedback ORDER BY created_at DESC LIMIT ?)`
       ).bind(FEEDBACK_MAX).run().catch(() => {});
     }
-    
-    return jsonResponse({ success: true, receivedAt: now }, { status: 200, ...opt });
+
+    // Kirim notifikasi email otomatis ke Owner (Resend / Webhook) dengan rem anti-spam per sub
+    const cleanBody = (() => { try { return JSON.parse(data); } catch (_) { return {}; } })();
+    const gate = evaluateFeedbackEmailGate({
+      recentRows,
+      kind: cleanBody.kind || body.kind || 'note',
+      query: cleanBody.query || body.query || '',
+      message: cleanBody.message || body.message || '',
+      nowMs: now
+    });
+    let emailStatus = gate.reason;
+    if (gate.shouldSend) {
+      const resolvedContact = verifiedGoogleEmail
+        || String(cleanBody.contact || body.contact || '').slice(0, 120)
+        || (accountHandle ? '@' + accountHandle : '');
+      const mailRes = await dispatchFeedbackOwnerEmail(ctx.env, {
+        kind: String(cleanBody.kind || body.kind || 'note').slice(0, 64),
+        message: String(cleanBody.message || body.message || '').slice(0, 600),
+        query: String(cleanBody.query || body.query || '').slice(0, 80),
+        contact: resolvedContact,
+        course: String(cleanBody.course || body.course || '').slice(0, 12),
+        build: String(cleanBody.build || body.build || '').slice(0, 32),
+        sub,
+        receivedAt: now
+      }, ctx.fetch || null);
+      emailStatus = mailRes.status;
+    }
+
+    return jsonResponse({ ok: true, success: true, receivedAt: now, emailStatus }, { status: 200, ...opt });
   }],
   
   // 12. GET /api/feedback/list (Owner only)

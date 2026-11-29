@@ -1087,15 +1087,19 @@ function pruneCorruptedReviewEntries(entries){
    sinkron akun Puter seperti data belajar lain. Aturannya (hadiah, belanja, sanitasi) ada di
    features/speaking-listening/gems-core.js sebagai fungsi murni - app.js hanya menyimpannya. */
 function gemsCore(){try{return self.FiezelGems||null}catch(_){return null}}
+function fzIcon(name,size=18){return self.FiezelIcons?.inline?.(name,size)||`<i class="fz-i" data-fz-icon="${name}"></i>`}
 function defaultGems(){const g=gemsCore();return g?g.freshGems():{schema:'fiezel-gems-v1',balance:0,earnedTotal:0,spentTotal:0,ledger:[]}}
 function sanitizeGemsState(raw){const g=gemsCore();return g?g.sanitizeGems(raw):defaultGems()}
 function gemsBalance(){return Math.max(0,Math.floor(Number(state?.gems?.balance)||0))}
-const defaultState={version:APP_VERSION,stateRevision:0,ownerUuid:'',userName:DEFAULT_USER_NAME,view:'home',level:1,placementDone:false,placementBandLevel:1,placementBands:null,totalAnswered:0,totalCorrect:0,totalTimeMs:0,history:[],wrongAnswers:[],vocab:{},grammar:{},reading:{},listening:{},speaking:{},pte:{},kana:{},writing:{entries:[],draft:'',promptIndex:0,lastAt:0},daily:{date:'',count:0,attempts:0,meaningful:false},streak:0,adaptiveReady:false,adaptiveReadyByLevel:{},confidenceHistory:[],learningDays:[],sessionHistory:[],activeSession:null,inflightAttempt:null,pendingInterruptNotice:'',preferences:defaultPreferences,levelTrust:{schema:'fiezel-level-trust-v1',verified:'A1',locked:false,probation:{level:'',mistakesByLevel:{},startedAt:0,lastMistakeAt:0},exams:{},demotions:[],pendingNotice:null},reportMeta:defaultReportMeta,reminderMeta:{lastNotificationAt:0,lastNotificationDay:'',lastNotificationKind:'',lastMessageIndex:-1,lastPositiveDay:'',evidenceLog:[]},adaptivePolicyMeta:{lastPolicy:null,lastSource:'',lastAt:0,history:[]},policyOutcomeMeta:{last:null,history:[],queue:[]},contentCanaryMeta:{schema:'fiezel-content-canary-evidence-v1',canaryId:'',exposureSessions:0,targetAttempts:0,targetCorrect:0,targetIncorrect:0,controlAttempts:0,controlCorrect:0,controlIncorrect:0,canaryAttempts:0,canaryCorrect:0,canaryIncorrect:0,promotedAttempts:0,promotedCorrect:0,promotedIncorrect:0,promotionLedger:[],lastExposureAt:'',lastOutcomeAt:'',rollbackCount:0,lastRollbackReason:'',privacy:{rawAnswersIncluded:false,rawHistoryIncluded:false}},coachCache:null,gems:defaultGems(),dailyRewards:{date:'',loginBonusClaimed:false,study10MinClaimed:false,studyTimeMs:0},prasasti:{schema:'fiezel-prasasti-v1',earned:{}},ritualMeta:{lastDay:''},
+function sanitizeProfileAvatarDataUrl(val){const s=typeof val==='string'?val.trim():'';if(!s||s.length>160000)return '';return /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]{16,159950}$/.test(s)?s:''}
+const defaultState={version:APP_VERSION,stateRevision:0,ownerUuid:'',userName:DEFAULT_USER_NAME,profileAvatar:'',profileAvatarAt:0,view:'home',level:1,placementDone:false,placementBandLevel:1,placementBands:null,totalAnswered:0,totalCorrect:0,totalTimeMs:0,history:[],wrongAnswers:[],vocab:{},grammar:{},reading:{},listening:{},speaking:{},pte:{},kana:{},writing:{entries:[],draft:'',promptIndex:0,lastAt:0},daily:{date:'',count:0,attempts:0,meaningful:false},streak:0,adaptiveReady:false,adaptiveReadyByLevel:{},confidenceHistory:[],learningDays:[],sessionHistory:[],activeSession:null,inflightAttempt:null,pendingInterruptNotice:'',preferences:defaultPreferences,levelTrust:{schema:'fiezel-level-trust-v1',verified:'A1',locked:false,probation:{level:'',mistakesByLevel:{},startedAt:0,lastMistakeAt:0},exams:{},demotions:[],pendingNotice:null},reportMeta:defaultReportMeta,reminderMeta:{lastNotificationAt:0,lastNotificationDay:'',lastNotificationKind:'',lastMessageIndex:-1,lastPositiveDay:'',evidenceLog:[]},adaptivePolicyMeta:{lastPolicy:null,lastSource:'',lastAt:0,history:[]},policyOutcomeMeta:{last:null,history:[],queue:[]},contentCanaryMeta:{schema:'fiezel-content-canary-evidence-v1',canaryId:'',exposureSessions:0,targetAttempts:0,targetCorrect:0,targetIncorrect:0,controlAttempts:0,controlCorrect:0,controlIncorrect:0,canaryAttempts:0,canaryCorrect:0,canaryIncorrect:0,promotedAttempts:0,promotedCorrect:0,promotedIncorrect:0,promotionLedger:[],lastExposureAt:'',lastOutcomeAt:'',rollbackCount:0,lastRollbackReason:'',privacy:{rawAnswersIncluded:false,rawHistoryIncluded:false}},coachCache:null,gems:defaultGems(),dailyRewards:{date:'',loginBonusClaimed:false,study10MinClaimed:false,studyTimeMs:0},prasasti:{schema:'fiezel-prasasti-v1',earned:{}},ritualMeta:{lastDay:''},
 // m026-03: bendera tur BERSESI. Sebelumnya keputusan "sudah pernah lihat tur" tinggal di
 // localStorage['fiezel-tour-v1'] - satu kunci untuk seluruh aplikasi, di luar state, jadi ia
 // tidak ikut backup/restore DAN dibagi antar akun Puter di perangkat yang sama. Sekarang tiap
 // tur punya benderanya sendiri di dalam state per-akun.
-toursSeen:{menu:false,library:false,listening:false}};let stateReady=false;
+toursSeen:{menu:false,library:false,listening:false},gemMilestones:{welcome1000:false,loyalty3000:false}};let stateReady=false;
+const INITIAL_DEVICE_SEEN_BUILD=(function(){try{return String(localStorage.getItem('fiezel-last-seen-build-v1')||localStorage.getItem('fiezel-vault-build-v1')||'').trim()}catch(_){return ''}}());
+const INITIAL_DEVICE_SEEN_APP=(function(){try{return Boolean(localStorage.getItem('fiezel.seenAppVersion'))}catch(_){return false}}());
 // m025-140: bank konten dideklarasikan SEBELUM loadState(). sanitizeState() sekarang menghitung
 // readiness per level, dan jalur itu memanggil contentLevelFor() yang membaca V/R/GRAMMAR_ITEMS.
 // Ketika semuanya masih satu pernyataan `let` dengan state=loadState() di depan, pembacaan itu
@@ -1245,6 +1249,12 @@ try{
       lastUuid=String(lastOwner).replace(/[^A-Za-z0-9_-]/g,'').slice(0,128);
     }
   }
+  if(!lastUuid){
+    try{
+      const gEm=String(localStorage.getItem('fz.google.email')||'').trim();
+      if(gEm)lastUuid='g_'+gEm.replace(/[^A-Za-z0-9_-]/g,'_').slice(0,64);
+    }catch(_){}
+  }
   if(lastUuid){
     const candidateKey=accountStateKey(lastUuid);
     if(candidateKey){
@@ -1344,10 +1354,11 @@ try{
 // mentah + invalidasi indeks pencarian (indeks dibangun dari fetch terpisah, F10). Callback
 // idempoten; render ulang hanya bila layar pernah dicat (jangan mencat sebelum openApp).
 // Murid id: FiezelThData tidak pernah ada, listener ini praktis no-op yang murah.
+let _inRenderInner=false;
 try{
-  self.FiezelI18n?.onChange?.(()=>{try{__fzRefreshI18nTables();searchIndexCache=null;applyContentLocale();if(typeof window!=='undefined'&&window.__fiezelLastRenderMs!==undefined)render()}catch(_){}});
-  self.FiezelOnThDataReady=()=>{try{__fzRefreshI18nTables();/* v49-F1: copy-map th baru mendarat — tabel eager dibangun ulang */searchIndexCache=null;applyContentLocale();if(window.__fiezelLastRenderMs!==undefined)render()}catch(_){}};
-  self.FiezelOnEnDataReady=()=>{try{__fzRefreshI18nTables();searchIndexCache=null;applyContentLocale();if(typeof window!=='undefined'&&window.__fiezelLastRenderMs!==undefined)render()}catch(_){}};
+  self.FiezelI18n?.onChange?.(()=>{try{__fzRefreshI18nTables();searchIndexCache=null;applyContentLocale();if(!_inRenderInner&&typeof window!=='undefined'&&window.__fiezelLastRenderMs!==undefined)repaintQuietly()}catch(_){}});
+  self.FiezelOnThDataReady=()=>{try{__fzRefreshI18nTables();/* v49-F1: copy-map th baru mendarat — tabel eager dibangun ulang */searchIndexCache=null;applyContentLocale();if(!_inRenderInner&&window.__fiezelLastRenderMs!==undefined)repaintQuietly()}catch(_){}};
+  self.FiezelOnEnDataReady=()=>{try{__fzRefreshI18nTables();searchIndexCache=null;applyContentLocale();if(!_inRenderInner&&typeof window!=='undefined'&&window.__fiezelLastRenderMs!==undefined)repaintQuietly()}catch(_){}};
 }catch(_){/* harness tanpa i18n */}
 // ============================== W4-MERGE: OVERLAY DATA LOCALE TH ==============================
 // (AI-06 F04/F10 + AI-07 F02/F04) Dua dataset sidecar Thai (grammar-explanations-th.json,
@@ -1658,6 +1669,10 @@ function applyClozeLocale(){
   });
 }
 function displayLevel(level=getActiveLevel()){
+  if(typeof activeTargetLang==='function'&&activeTargetLang()==='zh'){
+    const zhMap={A1:'HSK 1',A2:'HSK 2',B1:'HSK 3',B2:'HSK 4',C1:'HSK 5',C2:'HSK 6'};
+    return zhMap[String(level||'')]||String(level||'');
+  }
   return (typeof jaCourseOn==='function'&&jaCourseOn()&&typeof FiezelJaUi!=='undefined'&&FiezelJaUi&&typeof FiezelJaUi.jlptLabel==='function')?FiezelJaUi.jlptLabel(level):String(level||'');
 }
 function placementLevel(sourceState=state){const raw=Math.max(1,Math.min(6,Math.floor(Number(sourceState?.level)||1)));const lvl=LEVELS[raw-1]||'A1';return (typeof jaCourseOn==='function'&&jaCourseOn()&&lvl==='C2')?'C1':lvl}
@@ -1968,7 +1983,7 @@ function sanitizeState(raw){
     const obj=w&&typeof w==='object'&&!Array.isArray(w)?w:{};
     return{entries:Array.isArray(obj.entries)?obj.entries.slice():[],draft:String(obj.draft||'').slice(0,4000),promptIndex:Math.max(0,Math.floor(Number(obj.promptIndex)||0)),lastAt:Math.max(0,Number(obj.lastAt)||0)};
   };
-  const next={...defaultState,...raw,view:'home',ownerUuid:String(raw?.ownerUuid||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,128),vocab:sanitizeBucket(raw?.vocab),grammar:sanitizeBucket(raw?.grammar),reading:sanitizeBucket(raw?.reading),listening:sanitizeBucket(raw?.listening),speaking:sanitizeBucket(raw?.speaking),pte:sanitizeBucket(raw?.pte),kana:sanitizeBucket(raw?.kana),writing:sanitizeWriting(raw?.writing),history:Array.isArray(raw?.history)?raw.history.map(normalizeHistoryRow).filter(Boolean):[],wrongAnswers:pruneCorruptedReviewEntries(raw?.wrongAnswers),confidenceHistory:Array.isArray(raw?.confidenceHistory)?raw.confidenceHistory.filter(x=>x&&typeof x==='object'):[],sessionHistory:Array.isArray(raw?.sessionHistory)?raw.sessionHistory.filter(s=>s&&typeof s==='object'):[],learningDays:Array.isArray(raw?.learningDays)?raw.learningDays:[],daily:raw?.daily&&typeof raw.daily==='object'?raw.daily:{date:'',count:0,attempts:0,meaningful:false},preferences:{...defaultPreferences,...rawPreferences,activeLevel,levelMode:activeLevel?'manual':'placement',learningIntensity:['santai','teladan','rajin'].includes(String(rawPreferences.learningIntensity||''))?String(rawPreferences.learningIntensity):(defaultPreferences.learningIntensity||'santai'),selfAssessedLevel:LEVELS.includes(String(rawPreferences.selfAssessedLevel||''))?String(rawPreferences.selfAssessedLevel):'',timeZone:validTimeZone(rawPreferences.timeZone||defaultPreferences.timeZone),goalProfile:String(rawPreferences.goalProfile||defaultPreferences.goalProfile).slice(0,30),reportEndpoint:String(rawPreferences.reportEndpoint||DEFAULT_REPORT_ENDPOINT).trim(),/* m025-182 W2-STATE: enum tertutup — nilai korup/asing jatuh ke default 'id', bukan lolos mentah */learnerLocale:(self.FiezelI18n?.SUPPORTED||['id','th']).includes(rawPreferences.learnerLocale)?rawPreferences.learnerLocale:defaultPreferences.learnerLocale,/* fail-closed: apa pun selain true persis -> false. State korup tidak boleh bisa menyalakan pengiriman data. */brainSync:rawPreferences.brainSync===true},reportMeta:{...defaultReportMeta,...(raw?.reportMeta||{}),queue:Array.isArray(raw?.reportMeta?.queue)?raw.reportMeta.queue.slice(-8):[]},reminderMeta:{lastNotificationAt:0,lastNotificationDay:'',lastNotificationKind:'',lastMessageIndex:-1,lastPositiveDay:'',evidenceLog:[],...(raw?.reminderMeta||{}),evidenceLog:Array.isArray(raw?.reminderMeta?.evidenceLog)?raw?.reminderMeta?.evidenceLog.slice(-ALRS_EVIDENCE_LOG_LIMIT):[]},activeSession:raw?.activeSession&&typeof raw.activeSession==='object'?raw.activeSession:null,adaptivePolicyMeta:{lastPolicy:null,lastSource:'',lastAt:0,history:[],...(raw?.adaptivePolicyMeta||{}),history:Array.isArray(raw?.adaptivePolicyMeta?.history)?raw.adaptivePolicyMeta.history.slice(-30):[]},policyOutcomeMeta:{last:null,history:[],queue:[],...(raw?.policyOutcomeMeta||{}),history:Array.isArray(raw?.policyOutcomeMeta?.history)?raw.policyOutcomeMeta.history.slice(-POLICY_OUTCOME_LOG_LIMIT):[],queue:Array.isArray(raw?.policyOutcomeMeta?.queue)?raw.policyOutcomeMeta.queue.slice(-10):[]},contentCanaryMeta:CONTENT_CANARY?CONTENT_CANARY.sanitizeEvidence(raw?.contentCanaryMeta,CONTENT_CANARY_CONFIG?.canaryId||raw?.contentCanaryMeta?.canaryId||''):{...defaultState.contentCanaryMeta},coachCache:raw?.coachCache&&typeof raw.coachCache==='object'?raw.coachCache:null,levelTrust:sanitizeLevelTrust(raw?.levelTrust),gems:sanitizeGemsState(raw?.gems),dailyRewards:raw?.dailyRewards&&typeof raw.dailyRewards==='object'?raw.dailyRewards:{date:'',loginBonusClaimed:false,study10MinClaimed:false,studyTimeMs:0},toursSeen:sanitizeToursSeen(raw?.toursSeen)};
+  const next={...defaultState,...raw,view:'home',ownerUuid:String(raw?.ownerUuid||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,128),profileAvatar:sanitizeProfileAvatarDataUrl(raw?.profileAvatar),profileAvatarAt:Math.max(0,Math.floor(Number(raw?.profileAvatarAt)||0)),vocab:sanitizeBucket(raw?.vocab),grammar:sanitizeBucket(raw?.grammar),reading:sanitizeBucket(raw?.reading),listening:sanitizeBucket(raw?.listening),speaking:sanitizeBucket(raw?.speaking),pte:sanitizeBucket(raw?.pte),kana:sanitizeBucket(raw?.kana),writing:sanitizeWriting(raw?.writing),history:Array.isArray(raw?.history)?raw.history.map(normalizeHistoryRow).filter(Boolean):[],wrongAnswers:pruneCorruptedReviewEntries(raw?.wrongAnswers),confidenceHistory:Array.isArray(raw?.confidenceHistory)?raw.confidenceHistory.filter(x=>x&&typeof x==='object'):[],sessionHistory:Array.isArray(raw?.sessionHistory)?raw.sessionHistory.filter(s=>s&&typeof s==='object'):[],learningDays:Array.isArray(raw?.learningDays)?raw.learningDays:[],daily:raw?.daily&&typeof raw.daily==='object'?raw.daily:{date:'',count:0,attempts:0,meaningful:false},preferences:{...defaultPreferences,...rawPreferences,activeLevel,levelMode:activeLevel?'manual':'placement',learningIntensity:['santai','teladan','rajin'].includes(String(rawPreferences.learningIntensity||''))?String(rawPreferences.learningIntensity):(defaultPreferences.learningIntensity||'santai'),selfAssessedLevel:LEVELS.includes(String(rawPreferences.selfAssessedLevel||''))?String(rawPreferences.selfAssessedLevel):'',timeZone:validTimeZone(rawPreferences.timeZone||defaultPreferences.timeZone),goalProfile:String(rawPreferences.goalProfile||defaultPreferences.goalProfile).slice(0,30),reportEndpoint:String(rawPreferences.reportEndpoint||DEFAULT_REPORT_ENDPOINT).trim(),/* m025-182 W2-STATE: enum tertutup — nilai korup/asing jatuh ke default 'id', bukan lolos mentah */learnerLocale:(self.FiezelI18n?.SUPPORTED||['id','th']).includes(rawPreferences.learnerLocale)?rawPreferences.learnerLocale:defaultPreferences.learnerLocale,/* fail-closed: apa pun selain true persis -> false. State korup tidak boleh bisa menyalakan pengiriman data. */brainSync:rawPreferences.brainSync===true},reportMeta:{...defaultReportMeta,...(raw?.reportMeta||{}),queue:Array.isArray(raw?.reportMeta?.queue)?raw.reportMeta.queue.slice(-8):[]},reminderMeta:{lastNotificationAt:0,lastNotificationDay:'',lastNotificationKind:'',lastMessageIndex:-1,lastPositiveDay:'',evidenceLog:[],...(raw?.reminderMeta||{}),evidenceLog:Array.isArray(raw?.reminderMeta?.evidenceLog)?raw?.reminderMeta?.evidenceLog.slice(-ALRS_EVIDENCE_LOG_LIMIT):[]},activeSession:raw?.activeSession&&typeof raw.activeSession==='object'?raw.activeSession:null,adaptivePolicyMeta:{lastPolicy:null,lastSource:'',lastAt:0,history:[],...(raw?.adaptivePolicyMeta||{}),history:Array.isArray(raw?.adaptivePolicyMeta?.history)?raw.adaptivePolicyMeta.history.slice(-30):[]},policyOutcomeMeta:{last:null,history:[],queue:[],...(raw?.policyOutcomeMeta||{}),history:Array.isArray(raw?.policyOutcomeMeta?.history)?raw.policyOutcomeMeta.history.slice(-POLICY_OUTCOME_LOG_LIMIT):[],queue:Array.isArray(raw?.policyOutcomeMeta?.queue)?raw.policyOutcomeMeta.queue.slice(-10):[]},contentCanaryMeta:CONTENT_CANARY?CONTENT_CANARY.sanitizeEvidence(raw?.contentCanaryMeta,CONTENT_CANARY_CONFIG?.canaryId||raw?.contentCanaryMeta?.canaryId||''):{...defaultState.contentCanaryMeta},coachCache:raw?.coachCache&&typeof raw.coachCache==='object'?raw.coachCache:null,levelTrust:sanitizeLevelTrust(raw?.levelTrust),gems:sanitizeGemsState(raw?.gems),dailyRewards:raw?.dailyRewards&&typeof raw.dailyRewards==='object'?raw.dailyRewards:{date:'',loginBonusClaimed:false,study10MinClaimed:false,studyTimeMs:0},gemMilestones:raw?.gemMilestones&&typeof raw.gemMilestones==='object'?{welcome1000:Boolean(raw.gemMilestones.welcome1000),loyalty3000:Boolean(raw.gemMilestones.loyalty3000)}:{welcome1000:false,loyalty3000:false},toursSeen:sanitizeToursSeen(raw?.toursSeen)};
   if(raw&&raw._integrity&&typeof computeStateIntegrity==="function"){
     const expectedSig=computeStateIntegrity(raw);
     if(raw._integrity!==expectedSig){
@@ -2322,7 +2337,15 @@ async function activateAccountStateFromPuter(sdk=self.puter){
        dan sejak progres tiap bahasa punya kuncinya sendiri, blob dasar milik murid Jepang
        tidak memuat progresnya. Membangun state dari raw lalu save() akan menulis progres
        KOSONG ke <key>@ja - menimpa persis yang baru saja dimigrasikan, satu baris di atas. */
-    state=loadState(key);state.ownerUuid=uuid;coreBrainCache=null;save();
+    const _prevOpenView=appOpened?state?.view:null;
+    const _prevQuizActive=state?.quizActive===true;
+    const _prevQuizType=state?.quizType||null;
+    const _prevActiveSession=state?.activeSession||null;
+    state=loadState(key);state.ownerUuid=uuid;
+    if(_prevOpenView&&VALID_VIEWS.has(_prevOpenView)&&!isVerifiedTeacher())state.view=_prevOpenView;
+    if(_prevQuizActive){state.quizActive=true;if(_prevQuizType)state.quizType=_prevQuizType;}
+    if(_prevActiveSession&&!state.activeSession)state.activeSession=_prevActiveSession;
+    coreBrainCache=null;save();
     /* m025-182 W2-STATE: state akun bisa membawa learnerLocale berbeda dari state legacy yang
        dimuat saat boot — locale disinkronkan SEBELUM render() di bawah supaya cat pertama akun
        ini sudah berbahasa miliknya (listener onChange yang dipasang di boot ikut menyetel lang). */
@@ -2346,7 +2369,7 @@ async function activateAccountStateFromPuter(sdk=self.puter){
                 if(localLen===0||hasil.stream.length>localLen){
                   brainSyncApplyRebuild(hasil);
                   if(typeof showToast==='function')showToast(FiezelI18n.t('sinkron.pulih-berhasil',{n:hasil.stream.length}),'success');
-                  if(appOpened)render();
+                  if(appOpened)repaintQuietly();
                   return;
                 }
               }
@@ -2356,7 +2379,7 @@ async function activateAccountStateFromPuter(sdk=self.puter){
         }catch(_){}
       },1200);
     }catch(_){}
-    if(appOpened)render();return true;
+    if(appOpened)repaintQuietly();return true;
   }catch{return false}
 }
 function dayKey(ts){const n=parseHistoryTimestamp(ts);if(!n)return '';const d=new Date(n);return Number.isNaN(d.getTime())?'':d.toISOString().slice(0,10)}
@@ -2390,9 +2413,17 @@ function activateAccountState(rawId){
     }
     localStorage.setItem('fz_last_account',JSON.stringify({uuid}));
   }catch(_){}
+  const _prevOpenView=appOpened?state?.view:null;
+  const _prevQuizActive=state?.quizActive===true;
+  const _prevQuizType=state?.quizType||null;
+  const _prevActiveSession=state?.activeSession||null;
   activeAccountUuid=uuid;activeStateStorageKey=key;accountSessionEpoch++;
   migrateSideStateToAccount(uuid);
-  state=loadState(key);state.ownerUuid=uuid;coreBrainCache=null;
+  state=loadState(key);state.ownerUuid=uuid;
+  if(_prevOpenView&&VALID_VIEWS.has(_prevOpenView)&&!isVerifiedTeacher())state.view=_prevOpenView;
+  if(_prevQuizActive){state.quizActive=true;if(_prevQuizType)state.quizType=_prevQuizType;}
+  if(_prevActiveSession&&!state.activeSession)state.activeSession=_prevActiveSession;
+  coreBrainCache=null;
   try{
     const sup=self.FiezelI18n?.SUPPORTED||[];
     const chosen=(typeof localStorage!=='undefined'?localStorage.getItem('fiezel_lang_chosen')||'':'').trim().toLowerCase();
@@ -2429,7 +2460,7 @@ function activateAccountState(rawId){
               if(localLen===0||hasil.stream.length>localLen){
                 brainSyncApplyRebuild(hasil);
                 if(typeof showToast==='function')showToast(FiezelI18n.t('sinkron.pulih-berhasil',{n:hasil.stream.length}),'success');
-                if(appOpened)render();
+                if(appOpened)repaintQuietly();
                 return;
               }
             }
@@ -2439,7 +2470,7 @@ function activateAccountState(rawId){
       }catch(_){}
     },1200);
   }catch(_){}
-  if(appOpened)render();return true;
+  if(appOpened)repaintQuietly();return true;
 }
 function deactivateAccountState(){
   accountSessionEpoch++;
@@ -5410,6 +5441,8 @@ function gemCloudEntryKey(entry){
   const delta=Math.floor(Number(entry.delta)||0);
   const reason=String(entry.reason||'').trim().slice(0,64);
   const sid=String(entry.sessionId||'').trim().slice(0,64);
+  if(sid==='grant-loyalty3000'||sid.startsWith('grant-loyalty3000:'))return `milestone|${delta}|grant-loyalty3000`;
+  if(sid==='grant-welcome1000'||sid.startsWith('grant-welcome1000:'))return `milestone|${delta}|grant-welcome1000`;
   return `${at}|${delta}|${reason}|${sid}`;
 }
 function sanitizeCloudGemsClient(raw){
@@ -5780,6 +5813,8 @@ function buildAccountCloudSnapshot(nowMs=Date.now()){
     schema:ACCOUNT_CLOUD_STATE_SCHEMA,
     updatedAt:nowMs,
     userName:String(state?.userName||dasar?.userName||'').trim(),
+    profileAvatar:sanitizeProfileAvatarDataUrl(state?.profileAvatar||dasar?.profileAvatar||''),
+    profileAvatarAt:Math.max(0,Math.floor(Number(state?.profileAvatarAt||dasar?.profileAvatarAt)||0)),
     level:Math.max(1,Number(state?.level)||1),
     placementDone:Boolean(state?.placementDone||courses.en.placementDone),
     streak:Math.max(0,Number(state?.streak)||0),
@@ -5787,6 +5822,7 @@ function buildAccountCloudSnapshot(nowMs=Date.now()){
     learningDays:Array.isArray(state?.learningDays)?state.learningDays.slice(-400):[],
     gems:sanitizeCloudGemsClient(state?.gems),
     dailyRewards:state?.dailyRewards&&typeof state.dailyRewards==='object'?{...state.dailyRewards}:{date:'',loginBonusClaimed:false,study10MinClaimed:false,studyTimeMs:0},
+    gemMilestones:state?.gemMilestones&&typeof state.gemMilestones==='object'?{welcome1000:Boolean(state.gemMilestones.welcome1000),loyalty3000:Boolean(state.gemMilestones.loyalty3000)}:{welcome1000:false,loyalty3000:false},
     prasasti:state?.prasasti&&typeof state.prasasti==='object'?{schema:'fiezel-prasasti-v1',earned:{...(state.prasasti.earned||{})}}:{schema:'fiezel-prasasti-v1',earned:{}},
     toursSeen:state?.toursSeen&&typeof state.toursSeen==='object'?{...state.toursSeen}:{menu:false,library:false,listening:false},
     preferences:{
@@ -5815,6 +5851,12 @@ function mergeAccountCloudSnapshotsClient(localRaw,remoteRaw,nowMs=Date.now()){
   else if(bRealName&&!aRealName)userName=b.userName;
   else if(aRealName&&!bRealName)userName=a.userName;
   else if(bRealName&&aRealName)userName=(Number(b.updatedAt)||0)>=(Number(a.updatedAt)||0)?b.userName:a.userName;
+  let profileAvatar=sanitizeProfileAvatarDataUrl(a.profileAvatar||'');
+  let profileAvatarAt=Math.max(0,Math.floor(Number(a.profileAvatarAt)||0));
+  const bAvatar=sanitizeProfileAvatarDataUrl(b.profileAvatar||'');
+  const bAvatarAt=Math.max(0,Math.floor(Number(b.profileAvatarAt)||0));
+  if(bAvatarAt>profileAvatarAt){profileAvatar=bAvatar;profileAvatarAt=bAvatarAt;}
+  else if(!profileAvatar&&bAvatar&&profileAvatarAt===0){profileAvatar=bAvatar;profileAvatarAt=bAvatarAt||nowMs;}
 
   const courses={},sideStateByLang={};
   for(const lang of CLOUD_SYNC_LANGS){
@@ -5866,6 +5908,8 @@ function mergeAccountCloudSnapshotsClient(localRaw,remoteRaw,nowMs=Date.now()){
     schema:ACCOUNT_CLOUD_STATE_SCHEMA,
     updatedAt:Math.max(Number(a.updatedAt)||0,Number(b.updatedAt)||0,nowMs),
     userName,
+    profileAvatar,
+    profileAvatarAt,
     level:Math.max(Number(a.level)||1,Number(b.level)||1,courses.en.level),
     placementDone:Boolean(a.placementDone||b.placementDone||courses.en.placementDone),
     streak,
@@ -5873,6 +5917,10 @@ function mergeAccountCloudSnapshotsClient(localRaw,remoteRaw,nowMs=Date.now()){
     learningDays:[...new Set([...(Array.isArray(a.learningDays)?a.learningDays:[]),...(Array.isArray(b.learningDays)?b.learningDays:[])])].sort().slice(-400),
     gems:mergeCloudGemsClient(a.gems,b.gems),
     dailyRewards,
+    gemMilestones:{
+      welcome1000:Boolean(a.gemMilestones?.welcome1000||b.gemMilestones?.welcome1000),
+      loyalty3000:Boolean(a.gemMilestones?.loyalty3000||b.gemMilestones?.loyalty3000)
+    },
     prasasti:{schema:'fiezel-prasasti-v1',earned:{...(a.prasasti?.earned||{}),...(b.prasasti?.earned||{})}},
     toursSeen:{
       menu:Boolean(a.toursSeen?.menu||b.toursSeen?.menu),
@@ -5897,14 +5945,15 @@ let accountCloudApplying=false;
 function applyAccountCloudSnapshot(remoteSnap){
   if(!remoteSnap||typeof remoteSnap!=='object')return false;
   const remoteScore=accountCloudRealEvidenceScore(remoteSnap);
-  if(remoteScore===0&&!remoteSnap.placementDone&&(Number(remoteSnap.level)||1)<=1&&(Number(remoteSnap.streak)||0)===0&&isPlaceholderAccountName(remoteSnap.userName))return false;
+  if(remoteScore===0&&!remoteSnap.placementDone&&!remoteSnap.profileAvatar&&(Number(remoteSnap.level)||1)<=1&&(Number(remoteSnap.streak)||0)===0&&isPlaceholderAccountName(remoteSnap.userName))return false;
   accountCloudApplying=true;
   try{
     const localSnap=buildAccountCloudSnapshot();
     const localScore=accountCloudRealEvidenceScore(localSnap);
     const merged=mergeAccountCloudSnapshotsClient(localSnap,remoteSnap);
     const prevLang=(function(){try{return activeTargetLang()}catch(_){return state?.preferences?.targetLang||'en'}}());
-    const nextLang=(localScore===0&&remoteScore>0&&CLOUD_SYNC_LANGS.includes(remoteSnap?.preferences?.targetLang))
+    const explicitNonDefaultCourse=(function(){try{const v=localStorage.getItem(FIEZEL_TARGET_COURSE_KEY);return (v==='ja'||v==='zh')?v:''}catch(_){return ''}}());
+    const nextLang=(!explicitNonDefaultCourse&&!isInteractivePracticeActive()&&prevLang==='en'&&localScore===0&&remoteScore>0&&CLOUD_SYNC_LANGS.includes(remoteSnap?.preferences?.targetLang))
       ?remoteSnap.preferences.targetLang
       :prevLang;
 
@@ -5913,11 +5962,14 @@ function applyAccountCloudSnapshot(remoteSnap){
     const baseObj=(dasar&&typeof dasar==='object')?{...defaultState,...dasar}:{...defaultState,...state};
     baseObj.ownerUuid=activeAccountUuid||state?.ownerUuid||'';
     if(merged.userName&&!isPlaceholderAccountName(merged.userName))baseObj.userName=merged.userName;
+    baseObj.profileAvatar=sanitizeProfileAvatarDataUrl(merged.profileAvatar||'');
+    baseObj.profileAvatarAt=Math.max(0,Math.floor(Number(merged.profileAvatarAt)||0));
     baseObj.streak=merged.streak;
     baseObj.daily=merged.daily;
     baseObj.learningDays=merged.learningDays;
     baseObj.gems=sanitizeGemsState(merged.gems);
     baseObj.dailyRewards=merged.dailyRewards;
+    baseObj.gemMilestones=merged.gemMilestones||{welcome1000:false,loyalty3000:false};
     baseObj.prasasti=merged.prasasti;
     baseObj.toursSeen=merged.toursSeen;
 
@@ -5983,6 +6035,8 @@ function applyAccountCloudSnapshot(remoteSnap){
 
     const currentView=state?.view||'home';
     const currentSession=state?.activeSession||null;
+    const prevQuizActive=state?.quizActive===true;
+    const prevQuizType=state?.quizType||null;
     const prevHomeSig=currentView==='home'
       ? `${state?.userName||''}|${state?.level||''}|${Number(state?.streak)||0}|${Number(state?.gems?.balance)||0}|${prevLang}|${Array.isArray(state?.history)?state.history.length:0}`
       : '';
@@ -5991,6 +6045,7 @@ function applyAccountCloudSnapshot(remoteSnap){
     Object.assign(state,reloaded);
     state.view=currentView;
     if(currentSession)state.activeSession=currentSession;
+    if(prevQuizActive){state.quizActive=true;if(prevQuizType)state.quizType=prevQuizType;}
     if(merged.userName&&!isPlaceholderAccountName(merged.userName))state.userName=merged.userName;
     state.gems=sanitizeGemsState(merged.gems);
     state.streak=merged.streak;
@@ -6000,16 +6055,18 @@ function applyAccountCloudSnapshot(remoteSnap){
     try{
       const xVal=$('topbarXpVal');
       if(xVal&&(state.xp===undefined||state.xp===null))xVal.textContent=String(gemsBalance());
+      const qGem=typeof document!=='undefined'?document.getElementById('quizTopbarGemCount'):null;
+      if(qGem)qGem.textContent=String(gemsBalance());
     }catch(_){}
     const nextHomeSig=currentView==='home'
       ? `${state?.userName||''}|${state?.level||''}|${Number(state?.streak)||0}|${Number(state?.gems?.balance)||0}|${nextLang}|${Array.isArray(state?.history)?state.history.length:0}`
       : '';
-    if(nextLang!==prevLang&&typeof load==='function'&&appOpened){
-      load({kontenSaja:true}).then(()=>{try{reconcileStateAfterBankLoad();render()}catch(_){}}).catch(()=>{});
-    }else if(appOpened){
+    if(nextLang!==prevLang&&typeof load==='function'&&appOpened&&!isInteractivePracticeActive()){
+      load({kontenSaja:true}).then(()=>{try{reconcileStateAfterBankLoad();repaintQuietly()}catch(_){}}).catch(()=>{});
+    }else if(appOpened&&!isInteractivePracticeActive()){
       // Avoid destructive full-#app innerHTML wipe on Home when visible stats did not change (prevents 3D Mochi & greeting flash)
       if(!(currentView==='home'&&prevHomeSig&&prevHomeSig===nextHomeSig)){
-        try{render()}catch(_){}
+        try{repaintQuietly()}catch(_){}
       }
     }
     return true;
@@ -6072,10 +6129,12 @@ async function accountCloudStateSync(opts={}){
         if(remoteSnap){
           applyAccountCloudSnapshot(remoteSnap);
         }
-        if(appOpened&&typeof checkDailyGemRewards==='function'){
+        if(appOpened){
           try{
-            const awardedDaily=checkDailyGemRewards(true);
-            if(awardedDaily&&typeof render==='function')render();
+            const inPractice=isInteractivePracticeActive();
+            const awardedCohort=typeof ensureCohortGemGrants==='function'?ensureCohortGemGrants(inPractice):false;
+            const awardedDaily=typeof checkDailyGemRewards==='function'?checkDailyGemRewards(true):false;
+            if((awardedCohort||awardedDaily)&&!inPractice)repaintQuietly();
           }catch(_){}
         }
       }
@@ -8276,7 +8335,7 @@ function feedbackSoundsOn(){return state.preferences?.feedbackSounds!==false}
 // dan sentuhan pertama itu juga memanaskan empat sampel tersibuk (preload tier-A).
 function bindAudioUnlockGestures(){if(bindAudioUnlockGestures.bound)return;bindAudioUnlockGestures.bound=true;const wake=()=>{try{self.FiezelUiSfx?.unlock?.(self)}catch{}};['pointerdown','touchstart','keydown'].forEach(name=>document.addEventListener?.(name,wake,{passive:true}))}
 function playFeedbackSound(kind){if(!feedbackSoundsOn())return false;return uiSfx(kind==='success'?'answer_correct':kind==='error'?'answer_wrong':'button_tap')}
-function showAnswerBurst(ok){const burst=$('answerBurst');if(!burst)return;clearTimeout(showAnswerBurst.timer);burst.className=`answer-burst ${ok?'success':'error'}`;/* i10 2026-08-28 (O5 §6.1): baris <small> dilepas — kalimat yang sama muncul sedetik
+function showAnswerBurst(ok){const burst=$('answerBurst');if(!burst)return;try{clearTimeout(showToast.timer);$('toast')?.classList?.remove?.('show')}catch(_){}clearTimeout(showAnswerBurst.timer);burst.className=`answer-burst ${ok?'success':'error'}`;/* i10 2026-08-28 (O5 §6.1): baris <small> dilepas — kalimat yang sama muncul sedetik
    kemudian di panel pembahasan/giliran tutor, dan kilasnya kini pil status ringkas
    (CSS .answer-burst), bukan panel yang menutup soal. id/kelas/nama fungsi TETAP. */
 burst.innerHTML=`<span class="answer-burst-icon"><i data-lucide="${ok?'circle-check-big':'circle-x'}"></i></span><strong>${FiezelI18n.t(ok?'quiz.burst-ok':'quiz.burst-miss')}</strong>`;burst.classList?.remove?.('hidden');refreshIcons();const show=()=>burst.classList?.add?.('show');if(window.requestAnimationFrame)window.requestAnimationFrame(show);else setTimeout(show,16);showAnswerBurst.timer=setTimeout(()=>{burst.classList?.remove?.('show');setTimeout(()=>burst.classList?.add?.('hidden'),320)},1500)}
@@ -9567,16 +9626,23 @@ function startReminderEngine(){
 // tur MENUNDA, bukan menyerah - ia mencoba lagi sampai layarnya benar-benar bersih, dengan
 // batas percobaan supaya tidak menjadi pewaktu abadi kalau sebuah gerbang memang menetap.
 let tourAttempts=0;
+function isTourActivelyLocking(){
+  try{
+    const el=document.querySelector('.fz-tour');
+    return !!(el&&el.style.display!=='none'&&!el.classList.contains('hidden'));
+  }catch{return false}
+}
 function homeScreenIsClear(){
   try{
     if(state.view!=='home')return false;
+    if(document.documentElement?.classList?.contains?.('fz-booting'))return false;
     if(document.body?.classList?.contains?.('auth-locked'))return false;
-    if(document.querySelector('.fiezel-splash,.fiezel-ob,.fz-tour,#fzPrasasti,#fzRitual'))return false;
+    if(document.querySelector('#fiezelBootSplash,.fiezel-splash:not([hidden]),.fiezel-ob:not([hidden]),.fz-tour,#fzPrasasti,#fzRitual,#fzGemRewardModal,.fz-gem-reward-overlay'))return false;
     const gate=$('welcome'),auth=$('authGate'),modal=$('modal');
     if(gate&&!gate.classList.contains('hidden'))return false;
     if(auth&&!auth.classList.contains('hidden'))return false;
     if(modal&&!modal.classList.contains('hidden'))return false;
-    return !!document.querySelector('#heroCard,.learning-launcher,.launcher-actions .primary');
+    return !!document.querySelector('.fz-arah2-welcome,.today-home-cockpit,#heroCard,.learning-launcher,.launcher-actions .primary');
   }catch{return false}
 }
 // m026-03: TUR BERSESI. Daftar langkahnya hidup di features/onboarding/fiezel-tour.js
@@ -9674,7 +9740,7 @@ function maybeStartTour(){
     const tour=self.FiezelTour,def=tourDef('menu');
     if(!tour||typeof tour.show!=='function'||!def)return false;
     if(tourSeen('menu'))return false;
-    if(!homeScreenIsClear()){
+    if(isInteractivePracticeActive()||!homeScreenIsClear()){
       if(tourAttempts++>=12)return false;
       const retry=setTimeout(maybeStartTour,1200);retry?.unref?.();
       return false;
@@ -9695,6 +9761,7 @@ const maybeStartMenuTour=maybeStartTour;
 //   2. PAKSA go('home') DULU. Sebelumnya replay dari view lain hanya menjadwalkan retry
 //      12x1200 ms yang habis tanpa tur, karena homeScreenIsClear() menuntut view 'home'.
 function replayTour(){try{
+  try{document.querySelectorAll('.fz-tour').forEach(e=>e.remove());document.documentElement?.classList?.remove?.('fz-tour-scroll-lock');document.body?.classList?.remove?.('fz-tour-scroll-lock')}catch(_){}
   state.toursSeen={menu:false,library:false,listening:false};save();
   self.FiezelTour?.reset?.(self);
   tourAttempts=0;tourFeatureAttempts.library=0;tourFeatureAttempts.listening=0;
@@ -9784,13 +9851,20 @@ function startRoleResolution(){
   return roleResolutionPromise;
 }
 function openApp(){
-  const cl=x=>x?.classList;cl(document.documentElement)?.remove('fz-booting');cl(document.body)?.remove('fz-booting','fz-auth-open','auth-locked','notification-locked');cl(document.documentElement)?.add('fz-app-open');cl(document.body)?.add('fz-app-open');
-  if(appOpened)return true;appOpened=true;
-  if(isVerifiedTeacher()){
-    state.view='tutor';
-    try{self.FiezelTeacherShell?.ensureCss?.()}catch(_){}document.body?.classList?.add?.('fz-teacher-mode');
+  const cl=x=>x?.classList;
+  if(appOpened){
+    cl(document.documentElement)?.remove('fz-booting');cl(document.body)?.remove('fz-booting','fz-auth-open','auth-locked','notification-locked');cl(document.documentElement)?.add('fz-app-open');cl(document.body)?.add('fz-app-open');
+    try{dismissBootSplash()}catch(_){}
+    return true;
   }
-  if(state.quizActive||stageStack.length)notifyAppUpdateIfNew();else{notifyAppUpdateIfNew();render();}try{dismissBootSplash()}catch(_){}try{updateTopbarCourseButton()}catch(_){}
+  appOpened=true;
+  cl(document.body)?.remove('fz-auth-open','auth-locked','notification-locked');
+  if(isVerifiedTeacher()){state.view='tutor';try{self.FiezelTeacherShell?.ensureCss?.()}catch(_){}document.body?.classList?.add?.('fz-teacher-mode')}else{try{ensureCohortGemGrants(false)}catch(_){}}
+  notifyAppUpdateIfNew();if(!state.quizActive&&!stageStack.length)render();
+  cl(document.documentElement)?.add('fz-app-open');cl(document.body)?.add('fz-app-open');
+  try{dismissBootSplash()}catch(_){}
+  cl(document.documentElement)?.remove('fz-booting');cl(document.body)?.remove('fz-booting');
+  try{updateTopbarCourseButton()}catch(_){}
   // Deteksi token undangan guru di URL (?token=...): langsung aktivasi & buka KelasKu untuk Guru
   try{checkUrlTeacherToken()}catch(_){}
   // PWA Shortcuts (?invite-hub=1, ?duel-hub=1): tangkap parameter pintasan PWA
@@ -10333,14 +10407,14 @@ function fzStageDrawerShell(){
       <div class="fz-stage-avatar-wrapper">
         <span class="fz-stage-acoustic-ripple" id="fzStagePartnerRipple"></span>
         <span class="fz-stage-avatar-circle">${esc((partner.name||'Teman').slice(0,2).toUpperCase())}</span>
-        <span class="fz-stage-mic-badge${partner.isMuted?' is-muted':''}" id="fzStagePartnerMic">${partner.isMuted?'🔇':'🎙️'}</span>
+        <span class="fz-stage-mic-badge${partner.isMuted?' is-muted':''}" id="fzStagePartnerMic">${partner.isMuted?fzIcon('mic_off',13):fzIcon('mic',13)}</span>
       </div>
       <span class="fz-stage-speaker-name">${esc(partner.name||t('stage.rekan','Rekan duet'))}</span>
       <span class="fz-stage-role-pill is-${partner.role}">${partner.role==='host'?'HOST':'PEMBICARA'}</span>
     </div>`:`
     <div class="fz-stage-speaker-slot">
       <div class="fz-stage-avatar-wrapper">
-        <span class="fz-stage-avatar-circle" style="opacity:0.4;">👥</span>
+        <span class="fz-stage-avatar-circle" style="opacity:0.4;">${fzIcon('users',20)}</span>
       </div>
       <span class="fz-stage-speaker-name" style="color:#64748B;">${esc(t('stage.menunggu-rekan','Menunggu rekan'))}</span>
       <span class="fz-stage-role-pill is-empty">${esc(t('stage.kosong','KOSONG'))}</span>
@@ -10350,11 +10424,11 @@ function fzStageDrawerShell(){
     <div class="fz-stage-topbar">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <span class="fz-stage-live-badge"><span class="fz-stage-live-dot"></span>${esc(t('stage.live','LIVE'))}</span>
-        <span class="fz-stage-room-chip" onclick="fzStageCopyRoomCode()" title="${esc(t('stage.salin-kode','Salin kode ruang'))}">🔑 <b>${room}</b></span>
-        <span class="fz-stage-viewer-pill">👥 <span id="fzStageAudienceCount">${fzStageAudienceCount}</span></span>
+        <span class="fz-stage-room-chip" onclick="fzStageCopyRoomCode()" title="${esc(t('stage.salin-kode','Salin kode ruang'))}">${fzIcon('key',13)} <b>${room}</b></span>
+        <span class="fz-stage-viewer-pill">${fzIcon('users',13)} <span id="fzStageAudienceCount">${fzStageAudienceCount}</span></span>
         <div class="fz-stage-meta" style="margin-left:4px;"><span>${esc(t('stage.skor','Skor'))}: <b id="fzStageScore">${score}</b></span></div>
       </div>
-      <button type="button" class="fz-stage-quiet-exit-btn" onclick="closeLiveVoiceStage()" aria-label="${esc(t('stage.tutup-aria','Tutup panggung suara'))}">🚪 ${esc(t('stage.keluar','Keluar'))}</button>
+      <button type="button" class="fz-stage-quiet-exit-btn" onclick="closeLiveVoiceStage()" aria-label="${esc(t('stage.tutup-aria','Tutup panggung suara'))}">${fzIcon('door',14)} ${esc(t('stage.keluar','Keluar'))}</button>
     </div>
 
     <div class="fz-stage-speakers">
@@ -10364,7 +10438,7 @@ function fzStageDrawerShell(){
             <span class="fz-stage-acoustic-ripple" id="fzStageLocalRipple"></span>
             <span class="fz-stage-speaking-pulse" id="fzStageLocalPulse"></span>
             <span class="fz-stage-avatar-circle">${esc(learnerName().slice(0,2).toUpperCase())}</span>
-            <span class="fz-stage-mic-badge${fzStageRtcClient&&fzStageRtcClient.isMuted?' is-muted':''}" id="fzStageLocalMic">${fzStageRtcClient&&fzStageRtcClient.isMuted?'🔇':'🎙️'}</span>
+            <span class="fz-stage-mic-badge${fzStageRtcClient&&fzStageRtcClient.isMuted?' is-muted':''}" id="fzStageLocalMic">${fzStageRtcClient&&fzStageRtcClient.isMuted?fzIcon('mic_off',13):fzIcon('mic',13)}</span>
           </div>
           <span class="fz-stage-speaker-name">${esc(learnerName())}</span>
           <span class="fz-stage-role-pill is-${myRole}">${myRole==='host'?'HOST':(myRole==='speaker'?'PEMBICARA':'PENDENGAR')}</span>
@@ -10381,7 +10455,7 @@ function fzStageDrawerShell(){
         ${audienceList.length?audienceList.map(a=>`
           <div class="fz-stage-audience-item" title="${esc(a.name||'')}">
             <span class="fz-stage-avatar-circle" style="width:34px;height:34px;font-size:12px;">${esc((a.name||'?').slice(0,2).toUpperCase())}</span>
-            ${a.raisedHand?`<span class="fz-stage-hand-indicator">✋</span>`:''}
+            ${a.raisedHand?`<span class="fz-stage-hand-indicator">${fzIcon('hand',13)}</span>`:''}
             <span class="fz-stage-audience-name">${esc(a.name||'')}</span>
           </div>
         `).join(''):`<span class="fz-stage-empty-audience">${esc(t('stage.belum-ada-pendengar','Belum ada penonton lain'))}</span>`}
@@ -10403,9 +10477,9 @@ function fzStageDrawerShell(){
         <div class="fz-stage-taboo-title">${esc(t('stage.kata-terlarang','Kata terlarang'))}</div>
         <div class="fz-stage-taboo-row">${taboo.length?taboo.map(w=>`<span class="fz-stage-taboo-tag">${esc(String(w))}</span>`).join(''):`<span class="fz-stage-chat-line">${esc(t('stage.belum-ada-kartu','Belum ada kartu aktif'))}</span>`}</div>
       </div>
-      ${isAudience?`<div class="fz-stage-audience-hud-note" style="text-align:center;padding:8px;font-size:12px;color:#94A3B8;">🎧 ${esc(t('stage.mode-penonton-info','Kamu menyimak permainan. Dengar petunjuk tanpa kata terlarang!'))}</div>`:`<div class="fz-stage-game-btns">
-        <button type="button" class="fz-stage-btn-correct" onclick="fzStageCorrectGuess()">&#9989; ${esc(t('stage.benar','Benar'))}</button>
-        <button type="button" class="fz-stage-btn-pass" onclick="fzStageNextCard()">&#9193; ${esc(t('stage.ganti','Ganti kartu'))}</button>
+      ${isAudience?`<div class="fz-stage-audience-hud-note" style="text-align:center;padding:8px;font-size:12px;color:#94A3B8;">${fzIcon('listening',14)} ${esc(t('stage.mode-penonton-info','Kamu menyimak permainan. Dengar petunjuk tanpa kata terlarang!'))}</div>`:`<div class="fz-stage-game-btns">
+        <button type="button" class="fz-stage-btn-correct" onclick="fzStageCorrectGuess()">✓ ${esc(t('stage.benar','Benar'))}</button>
+        <button type="button" class="fz-stage-btn-pass" onclick="fzStageNextCard()">${fzIcon('refresh',14)} ${esc(t('stage.ganti','Ganti kartu'))}</button>
         <button type="button" class="fz-stage-btn-test" onclick="fzStageToggleRound()">${active?esc(t('stage.hentikan-ronde','Hentikan ronde')):esc(t('stage.mulai-ronde','Mulai ronde'))}</button>
       </div>`}
     </div>
@@ -10414,13 +10488,13 @@ function fzStageDrawerShell(){
 
     <div class="fz-stage-bottom">
       ${isAudience?`
-        <button type="button" class="fz-stage-btn-request-speak${fzStageHandRequested?' is-pending':''}" id="fzStageBtnRequestSpeak" onclick="fzStageRequestToSpeak()">${fzStageHandRequested?'✋ '+esc(t('stage.menunggu-izin','Menunggu Izin Host...')):'✋ '+esc(t('stage.minta-naik','Minta Naik Panggung'))}</button>
+        <button type="button" class="fz-stage-btn-request-speak${fzStageHandRequested?' is-pending':''}" id="fzStageBtnRequestSpeak" onclick="fzStageRequestToSpeak()">${fzIcon('hand',15)} ${fzStageHandRequested?esc(t('stage.menunggu-izin','Menunggu Izin Host...')):esc(t('stage.minta-naik','Minta Naik Panggung'))}</button>
         <div class="fz-stage-deck-row" style="justify-content:center;margin-top:6px;">
           <div class="fz-stage-reactions">
-            <button type="button" onclick="fzStageReact('clap')" aria-label="${esc(t('stage.tepuk','Tepuk tangan'))}">&#128079;</button>
-            <button type="button" onclick="fzStageReact('fire')" aria-label="${esc(t('stage.semangat','Semangat'))}">&#128293;</button>
-            <button type="button" onclick="fzStageReact('laugh')" aria-label="${esc(t('stage.tawa','Tawa'))}">&#128514;</button>
-            <button type="button" onclick="fzStageReact('heart')" aria-label="${esc(t('stage.cinta','Suka'))}">&#128150;</button>
+            <button type="button" onclick="fzStageReact('clap')" aria-label="${esc(t('stage.tepuk','Tepuk tangan'))}">${fzIcon('clap',18)}</button>
+            <button type="button" onclick="fzStageReact('fire')" aria-label="${esc(t('stage.semangat','Semangat'))}">${fzIcon('flame',18)}</button>
+            <button type="button" onclick="fzStageReact('laugh')" aria-label="${esc(t('stage.tawa','Tawa'))}">${fzIcon('smile',18)}</button>
+            <button type="button" onclick="fzStageReact('heart')" aria-label="${esc(t('stage.cinta','Suka'))}">${fzIcon('heart',18)}</button>
           </div>
         </div>
         <p class="fz-stage-footer-note" id="fzStageFooterNote">${esc(t('stage.catatan-footer-penonton','Kamu berada dalam mode penonton. Angkat tangan untuk meminta izin bicara.'))}</p>
@@ -10428,17 +10502,17 @@ function fzStageDrawerShell(){
 
       ${isHost?`
         <div class="fz-stage-host-bar">
-          <button type="button" class="fz-stage-btn-ajak" onclick="fzStageOpenFriendPicker()">👥 ${esc(t('stage.ajak-teman','Ajak Teman'))}</button>
-          <button type="button" class="fz-stage-btn-hands" id="fzStageBtnHands" onclick="fzStageOpenHandsModal()">✋ ${esc(t('stage.izin-bicara','Izin Bicara'))} <span class="fz-stage-hands-badge" id="fzStageHandsBadge">${fzStageHandsList.length}</span></button>
+          <button type="button" class="fz-stage-btn-ajak" onclick="fzStageOpenFriendPicker()">${fzIcon('users',15)} ${esc(t('stage.ajak-teman','Ajak Teman'))}</button>
+          <button type="button" class="fz-stage-btn-hands" id="fzStageBtnHands" onclick="fzStageOpenHandsModal()">${fzIcon('hand',15)} ${esc(t('stage.izin-bicara','Izin Bicara'))} <span class="fz-stage-hands-badge" id="fzStageHandsBadge">${fzStageHandsList.length}</span></button>
         </div>
         <div class="fz-stage-deck-row">
           <div class="fz-stage-reactions">
-            <button type="button" onclick="fzStageReact('clap')" aria-label="${esc(t('stage.tepuk','Tepuk tangan'))}">&#128079;</button>
-            <button type="button" onclick="fzStageReact('fire')" aria-label="${esc(t('stage.semangat','Semangat'))}">&#128293;</button>
-            <button type="button" onclick="fzStageReact('laugh')" aria-label="${esc(t('stage.tawa','Tawa'))}">&#128514;</button>
-            <button type="button" onclick="fzStageReact('heart')" aria-label="${esc(t('stage.cinta','Suka'))}">&#128150;</button>
+            <button type="button" onclick="fzStageReact('clap')" aria-label="${esc(t('stage.tepuk','Tepuk tangan'))}">${fzIcon('clap',18)}</button>
+            <button type="button" onclick="fzStageReact('fire')" aria-label="${esc(t('stage.semangat','Semangat'))}">${fzIcon('flame',18)}</button>
+            <button type="button" onclick="fzStageReact('laugh')" aria-label="${esc(t('stage.tawa','Tawa'))}">${fzIcon('smile',18)}</button>
+            <button type="button" onclick="fzStageReact('heart')" aria-label="${esc(t('stage.cinta','Suka'))}">${fzIcon('heart',18)}</button>
           </div>
-          <button type="button" class="fz-stage-mic-btn${fzStageRtcClient&&fzStageRtcClient.isMuted?' is-muted':''}" id="fzStageMicBtn" onclick="fzStageToggleMic()" aria-label="${esc(t('stage.mikrofon','Hidup atau matikan mikrofon'))}">&#127908;</button>
+          <button type="button" class="fz-stage-mic-btn${fzStageRtcClient&&fzStageRtcClient.isMuted?' is-muted':''}" id="fzStageMicBtn" onclick="fzStageToggleMic()" aria-label="${esc(t('stage.mikrofon','Hidup atau matikan mikrofon'))}">${fzIcon('mic',19)}</button>
         </div>
         <div class="fz-stage-sfx-row">
           <button type="button" class="fz-stage-sfx-btn" onclick="fzStageSfx('ding')">${esc(t('stage.sfx-ding','Lonceng'))}</button>
@@ -10446,7 +10520,7 @@ function fzStageDrawerShell(){
           <button type="button" class="fz-stage-sfx-btn" onclick="fzStageSfx('alarm')">${esc(t('stage.sfx-alarm','Alarm'))}</button>
           <button type="button" class="fz-stage-sfx-btn" onclick="fzStageSfx('cheer')">${esc(t('stage.sfx-cheer','Sorak'))}</button>
         </div>
-        <button type="button" class="fz-stage-invite-btn" onclick="fzStageInvite()">&#128241; ${esc(t('stage.undang-wa','Bagikan tautan panggung'))}</button>
+        <button type="button" class="fz-stage-invite-btn" onclick="fzStageInvite()">${fzIcon('globe',15)} ${esc(t('stage.undang-wa','Bagikan tautan panggung'))}</button>
         ${localNote}
         <p class="fz-stage-footer-note" id="fzStageFooterNote">${esc(t('stage.catatan-footer','Suara berjalan dua arah lewat P2P. Saling bicara bergantian supaya tidak saling memotong.'))}</p>
       `:''}
@@ -10454,12 +10528,12 @@ function fzStageDrawerShell(){
       ${isSpeaker?`
         <div class="fz-stage-deck-row">
           <div class="fz-stage-reactions">
-            <button type="button" onclick="fzStageReact('clap')" aria-label="${esc(t('stage.tepuk','Tepuk tangan'))}">&#128079;</button>
-            <button type="button" onclick="fzStageReact('fire')" aria-label="${esc(t('stage.semangat','Semangat'))}">&#128293;</button>
-            <button type="button" onclick="fzStageReact('laugh')" aria-label="${esc(t('stage.tawa','Tawa'))}">&#128514;</button>
-            <button type="button" onclick="fzStageReact('heart')" aria-label="${esc(t('stage.cinta','Suka'))}">&#128150;</button>
+            <button type="button" onclick="fzStageReact('clap')" aria-label="${esc(t('stage.tepuk','Tepuk tangan'))}">${fzIcon('clap',18)}</button>
+            <button type="button" onclick="fzStageReact('fire')" aria-label="${esc(t('stage.semangat','Semangat'))}">${fzIcon('flame',18)}</button>
+            <button type="button" onclick="fzStageReact('laugh')" aria-label="${esc(t('stage.tawa','Tawa'))}">${fzIcon('smile',18)}</button>
+            <button type="button" onclick="fzStageReact('heart')" aria-label="${esc(t('stage.cinta','Suka'))}">${fzIcon('heart',18)}</button>
           </div>
-          <button type="button" class="fz-stage-mic-btn${fzStageRtcClient&&fzStageRtcClient.isMuted?' is-muted':''}" id="fzStageMicBtn" onclick="fzStageToggleMic()" aria-label="${esc(t('stage.mikrofon','Hidup atau matikan mikrofon'))}">&#127908;</button>
+          <button type="button" class="fz-stage-mic-btn${fzStageRtcClient&&fzStageRtcClient.isMuted?' is-muted':''}" id="fzStageMicBtn" onclick="fzStageToggleMic()" aria-label="${esc(t('stage.mikrofon','Hidup atau matikan mikrofon'))}">${fzIcon('mic',19)}</button>
         </div>
         <div class="fz-stage-sfx-row">
           <button type="button" class="fz-stage-sfx-btn" onclick="fzStageSfx('ding')">${esc(t('stage.sfx-ding','Lonceng'))}</button>
@@ -10517,12 +10591,13 @@ function fzStageHandleAudioLevel(data){
     pulse.style.opacity=speaking?'0.85':'0';
   }
 }
-function fzStageSpawnFloatEmoji(emoji){
+function fzStageSpawnFloatEmoji(svgOrText){
   try{
     const canvas=$('fzStageFloatCanvas');if(!canvas)return;
     const el=document.createElement('div');
     el.className='fz-stage-float-emoji';
-    el.textContent=emoji;
+    if(String(svgOrText||'').trim().startsWith('<svg')||String(svgOrText||'').trim().startsWith('<span'))el.innerHTML=svgOrText;
+    else el.textContent=svgOrText;
     const left=15+Math.random()*70;
     el.style.left=left+'%';
     const rotStart=-15+Math.random()*30;
@@ -10685,7 +10760,7 @@ function fzStageToggleMic(){
   try{fzStageRtcClient.setMuted(!fzStageRtcClient.isMuted)}catch(_){}
   const muted=!!fzStageRtcClient.isMuted;
   try{
-    const badge=$('fzStageLocalMic');if(badge){badge.classList.toggle('is-muted',muted);badge.textContent=muted?'🔇':'🎙️';}
+    const badge=$('fzStageLocalMic');if(badge){badge.classList.toggle('is-muted',muted);badge.innerHTML=muted?fzIcon('mic_off',13):fzIcon('mic',13);}
     const btn=$('fzStageMicBtn');if(btn)btn.classList.toggle('is-muted',muted);
   }catch(_){}
   try{showToast(muted?t('stage.mikrofon-mati','Mikrofon dimatikan.'):t('stage.mikrofon-hidup','Mikrofon menyala.'))}catch(_){}
@@ -10694,9 +10769,14 @@ function fzStageSfx(kind){
   try{fzStageCoordinator?.sfx?.play?.(kind)}catch(_){}
 }
 function fzStageReact(kind){
-  const emojiMap={clap:'👏',fire:'🔥',laugh:'😂',heart:'💖'};
-  const emoji=emojiMap[kind]||'👏';
-  fzStageSpawnFloatEmoji(emoji);
+  const iconMap={
+    clap:`<span style="color:#F59E0B">${fzIcon('clap',26)}</span>`,
+    fire:`<span style="color:#EA580C">${fzIcon('flame',26)}</span>`,
+    laugh:`<span style="color:#0284C7">${fzIcon('smile',26)}</span>`,
+    heart:`<span style="color:#E11D48">${fzIcon('heart',26)}</span>`
+  };
+  const badge=iconMap[kind]||iconMap.clap;
+  fzStageSpawnFloatEmoji(badge);
   const map={clap:'tepuk tangan',fire:'semangat',laugh:'tawa',heart:'suka'};
   try{fzStageAppendChat(learnerName(),t('stage.reaksi','Mengirim reaksi')+': '+(map[kind]||kind))}catch(_){}
   try{uiSfx('notif_achievement')}catch(_){}
@@ -10711,7 +10791,7 @@ async function fzStageRequestToSpeak(){
       const btn=$('fzStageBtnRequestSpeak');
       if(btn){
         btn.classList.add('is-pending');
-        btn.textContent='✋ '+t('stage.menunggu-izin','Menunggu Izin Host...');
+        btn.innerHTML=fzIcon('hand',15)+' '+esc(t('stage.menunggu-izin','Menunggu Izin Host...'));
       }
       showToast(t('stage.permintaan-terkirim','Permintaan bicara terkirim ke Host.'),'success');
     }else{
@@ -10723,18 +10803,18 @@ async function fzStageRequestToSpeak(){
 }
 function fzStageOpenHandsModal(){
   const list=fzStageHandsList;
-  const markup=`<div class="modal-mark">✋</div><h2>${esc(t('stage.permintaan-bicara','Permintaan Bicara'))}</h2><p class="muted">${esc(t('stage.permintaan-bicara-desc','Pilih penonton yang ingin kamu izinkan naik ke panggung.'))}</p>
+  const markup=`<div class="modal-mark">${fzIcon('hand',16)} IZIN BICARA</div><h2>${esc(t('stage.permintaan-bicara','Permintaan Bicara'))}</h2><p class="muted">${esc(t('stage.permintaan-bicara-desc','Pilih penonton yang ingin kamu izinkan naik ke panggung.'))}</p>
   <div style="max-height:40vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:12px 0;">
-    ${list.length?list.map(h=>`<div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:12px;">
+    ${list.length?list.map(h=>`<div style="display:flex;align-items:center;justify-content:space-between;background:#F8FAFC;border:1px solid #E2E8F0;padding:10px 12px;border-radius:12px;">
       <div style="display:flex;align-items:center;gap:10px;">
-        <span style="width:34px;height:34px;border-radius:50%;background:#1E293B;display:flex;align-items:center;justify-content:center;font-weight:700;">${esc(String(h.peerName||'?').slice(0,2).toUpperCase())}</span>
-        <div><b>${esc(h.peerName||'Penonton')}</b></div>
+        <span style="width:34px;height:34px;border-radius:50%;background:#1E293B;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;">${esc(String(h.peerName||'?').slice(0,2).toUpperCase())}</span>
+        <div><b style="color:#0F172A;">${esc(h.peerName||'Penonton')}</b></div>
       </div>
       <div style="display:flex;gap:6px;">
         <button type="button" class="primary" style="padding:6px 12px;font-size:12px;" onclick="fzStageDecideHand('${esc(h.peerId)}','approve')">Setujui</button>
         <button type="button" style="padding:6px 10px;font-size:12px;" onclick="fzStageDecideHand('${esc(h.peerId)}','reject')">Tolak</button>
       </div>
-    </div>`).join(''):`<div style="text-align:center;padding:16px;color:#94A3B8;">${esc(t('stage.tidak-ada-permintaan','Belum ada permintaan bicara.'))}</div>`}
+    </div>`).join(''):`<div style="text-align:center;padding:16px;color:#64748B;">${esc(t('stage.tidak-ada-permintaan','Belum ada permintaan bicara.'))}</div>`}
   </div>
   <div class="modal-actions"><button type="button" onclick="closeModal()">${esc(t('coach.close-aria','Tutup'))}</button></div>`;
   openModal(markup);
@@ -10771,7 +10851,7 @@ async function fzStageOpenFriendPicker(){
   overlay.onclick=function(e){if(e.target===overlay)closeStageFriendPicker()};
   overlay.innerHTML=`<div class="fz-stage-picker-sheet">
     <div class="fz-stage-picker-header">
-      <div class="fz-stage-picker-title">👥 ${esc(t('stage.ajak-teman-live','Ajak Teman ke Panggung'))}</div>
+      <div class="fz-stage-picker-title">${fzIcon('users',16)} ${esc(t('stage.ajak-teman-live','Ajak Teman ke Panggung'))}</div>
       <button type="button" class="fz-stage-close-btn" onclick="closeStageFriendPicker()" style="font-size:16px;">&#10005;</button>
     </div>
     <div class="fz-stage-picker-list">
@@ -10829,7 +10909,7 @@ function showStageIncomingCallBanner(inv){
   banner.innerHTML=`
     <div class="fz-stage-call-avatar">${esc(String(inv.fromName||inv.fromHandle||'?').charAt(0).toUpperCase())}</div>
     <div class="fz-stage-call-body">
-      <div class="fz-stage-call-title">🎙️ ${esc(inv.fromName||inv.fromHandle||'Teman')}</div>
+      <div class="fz-stage-call-title">${fzIcon('mic',15)} ${esc(inv.fromName||inv.fromHandle||'Teman')}</div>
       <div class="fz-stage-call-desc">${esc(t('stage.mengajak-ke-ruang','Mengajakmu ke panggung {kode}',{kode:inv.roomId}))}</div>
     </div>
     <div class="fz-stage-call-actions">
@@ -11070,8 +11150,17 @@ function showAuthGate(at,next){
       const finishReturningAndNext=()=>{
         try{
           /* m025-688 + m025-806: Setelah snapshot akun ditarik dari server, hidratkan status murid kembali tanpa menimpa GEM/nama/streak/kursus asli. */
+          const nonCohortGemEarned=(function(){
+            const ld=Array.isArray(state?.gems?.ledger)?state.gems.ledger:[];
+            let s=0;
+            for(const e of ld){
+              const sid=String(e?.sessionId||'');
+              if((Number(e?.delta)||0)>0&&!sid.startsWith('grant-welcome1000')&&!sid.startsWith('grant-loyalty3000'))s+=Number(e.delta)||0;
+            }
+            return s;
+          })();
           const hasLocalProgress=Boolean(
-            state&&(state.totalAnswered>0||state.placementDone||(Array.isArray(state.history)&&state.history.length>0)||gemsBalance()>0||Number(state.streak||0)>0||Number(state.level||1)>1)
+            state&&(state.totalAnswered>0||state.placementDone||(Array.isArray(state.history)&&state.history.length>0)||nonCohortGemEarned>0||Number(state.level||1)>1)
           );
           const isReturningStudent=role==='murid'&&(
             via==='guest'||
@@ -11080,14 +11169,25 @@ function showAuthGate(at,next){
           );
           if(isReturningStudent){
             const fallbackGName=gEmail?gEmail.split('@')[0].replace(/[._-]/g,' ').replace(/\b\w/g,c=>c.toUpperCase()):'';
-            const existingReal=(state?.userName&&!isPlaceholderAccountName(state.userName)&&state.userName!==FALLBACK_LEARNER_NAME)?state.userName:'';
-            const finalName=String(existingReal||h||fallbackGName||'').trim()||'Murid';
-            if(!existingReal){
+            let storedHumanName='';
+            try{
+              const obSaved=JSON.parse(localStorage.getItem('fiezel-onboarding-v1')||'{}');
+              const auSaved=JSON.parse(localStorage.getItem('fiezel-auth-v1')||'{}');
+              const cand=String(obSaved?.name||auSaved?.name||'').trim();
+              if(cand&&!isPlaceholderAccountName(cand)&&cand!==FALLBACK_LEARNER_NAME)storedHumanName=cand;
+            }catch(_){}
+            const existingReal=(state?.userName&&!isPlaceholderAccountName(state.userName)&&state.userName!==FALLBACK_LEARNER_NAME&&state.userName!==h)?state.userName:'';
+            const finalName=String(existingReal||storedHumanName||fallbackGName||h||'').trim()||'Murid';
+            if(!existingReal||state.userName===h){
               state.userName=finalName;
             }
             state.level=state.level||1;
-            if(!state.placementDone)state.placementDone=true;
-            state.streak=Math.max(Number(state.streak)||0,1);
+            if(!state.placementDone&&(via==='local_bypass'||Number(state.totalAnswered||0)>0||Number(state.level||1)>1)){
+              state.placementDone=true;
+            }
+            if(hasLocalProgress||via==='local_bypass'){
+              state.streak=Math.max(Number(state.streak)||0,1);
+            }
             if(!state.gems||typeof state.gems!=='object'||state.gems.schema!=='fiezel-gems-v1'){
               state.gems=sanitizeGemsState(state.gems);
             }
@@ -11117,9 +11217,16 @@ function showAuthGate(at,next){
                 localStorage.setItem('fiezel-onboarding-v1',JSON.stringify(ob));
               }
             }catch(_){}
-          }else if(h&&(!state.userName||isPlaceholderAccountName(state.userName))){
-            state.userName=h;
-            save();
+          }else{
+            if(role==='murid'&&(action==='daftar'||isNew===true)&&!hasLocalProgress){
+              /* Pendaftaran akun baru (mis. sesudah akun sebelumnya logout di perangkat yang sama)
+                 wajib menjalani Onboarding dari awal, tidak mewarisi penanda onboarding akun lama. */
+              try{localStorage.removeItem('fiezel-onboarding-v1')}catch(_){}
+            }
+            if(h&&(!state.userName||isPlaceholderAccountName(state.userName))){
+              state.userName=h;
+              save();
+            }
           }
         }catch(_){}
         if(role==='murid'&&classCode){
@@ -11224,7 +11331,7 @@ function dismissWelcome(){return declineStudyNotifications()}
    penolakan terbaca sebagai keberhasilan. Bawaannya kini netral (info); centang hanya untuk
    pemanggil yang menyatakan 'success', segitiga untuk 'warn'. */
 const TOAST_MARKS={success:'<path d="M20 6 9 17l-5-5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',warn:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>'};
-function showToast(text,kind){const t=$('toast');const k=Object.prototype.hasOwnProperty.call(TOAST_MARKS,kind)?kind:'info';t.innerHTML='<svg class="toast-mark" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-kind="'+k+'">'+TOAST_MARKS[k]+'</svg><span></span>';const slot=t.querySelector?.('span');if(slot)slot.textContent=text;else t.textContent=text;t.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove('show'),2600)}
+function showToast(text,kind){const t=$('toast');if(!t)return;try{clearTimeout(showAnswerBurst.timer);const ab=$('answerBurst');if(ab){ab.classList?.remove?.('show');ab.classList?.add?.('hidden')}}catch(_){}const k=Object.prototype.hasOwnProperty.call(TOAST_MARKS,kind)?kind:'info';t.innerHTML='<svg class="toast-mark" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-kind="'+k+'">'+TOAST_MARKS[k]+'</svg><span></span>';const slot=t.querySelector?.('span');if(slot)slot.textContent=text;else t.textContent=text;t.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove('show'),2600)}
 let speakingListeningController=null,speakingListeningMountToken=0;
 
 /* ---- m025-102 pencarian materi + feedback ---------------------------------------
@@ -11283,7 +11390,7 @@ function askView(){
   setApp(`<section class="fade ask-page"><div class="section-head"><div><h1>${FiezelI18n.t('ask.judul')}</h1><p>${FiezelI18n.t('ask.intro',{level:esc(getActiveLevel())})}</p></div>${levelControlMarkup()}</div>
 <div class="card ask-chat-promo" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding:12px 16px;background:var(--surface-tonal,#f5ede4);border:1px solid var(--border-soft,#e3d7cb);border-radius:12px;">
   <div>
-    <div style="font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;">💬 ${FiezelI18n.t('chat.promo-title','Ingin ngobrol interaktif?')}</div>
+    <div style="font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;">${fzIcon('grammar',16)} ${FiezelI18n.t('chat.promo-title','Ingin ngobrol interaktif?')}</div>
     <div style="font-size:12px;opacity:0.85;">${FiezelI18n.t('chat.promo-desc','Latihan percakapan audio dua arah.')}</div>
   </div>
   <button class="primary" style="white-space:nowrap;padding:8px 14px;font-size:13px;" onclick="go('chat')">${FiezelI18n.t('chat.promo-btn','Buka Chat')}</button>
@@ -11342,7 +11449,11 @@ async function askFiezel(query){
     // tidak ada apa-apa, permintaan materi adalah langkah berikutnya yang masuk akal.
     host.innerHTML=`<div class="card ask-answer"><b>${FiezelI18n.t('ask.galat-judul')}</b><p class="muted">${esc(String(error?.message||error))}</p><button class="primary" id="askReport"><i data-lucide="send"></i> ${FiezelI18n.t('ask.minta-materi')}</button></div>`;
     enhanceUI();
-    $('askReport')?.addEventListener('click',()=>sendFeedback({kind:'missing_material',query:text}));
+    $('askReport')?.addEventListener('click',()=>{
+      const doReport=()=>sendFeedback({kind:'missing_material',query:text,contact:self.FiezelGoogle?.rememberedEmail?.()||''});
+      if(self.FiezelGoogleGate&&!self.FiezelGoogleGate.guardFeedback(doReport))return;
+      doReport();
+    });
   }
 }
 /**
@@ -11355,26 +11466,37 @@ async function askFiezel(query){
  */
 async function sendFeedback(payload){
   const body={kind:payload?.kind||'note',query:String(payload?.query||'').slice(0,80),
-    message:String(payload?.message||'').slice(0,600),build:String(self.FIEZEL_PAGE_BUILD||'')};
+    message:String(payload?.message||'').slice(0,600),contact:String(payload?.contact||'').trim().slice(0,120),
+    course:String(activeTargetLang()||'en').slice(0,8),build:String(self.FIEZEL_PAGE_BUILD||'')};
   if(!body.query&&!body.message){showToast(FiezelI18n.t('masukan.tulis-dulu'));return false}
   try{
-    const response=await coreWorkerExec('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    try{await identityEvidenceEnsureAnon()}catch(_){}
+    const reqInit={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+    let response=await coreWorkerExec('/api/feedback',reqInit);
+    if(response&&response.status===401){
+      try{await identityEvidenceEnsureAnon()}catch(_){}
+      response=await coreWorkerExec('/api/feedback',reqInit);
+    }
+    if(response&&typeof response.status==='number'&&!response.ok)throw new Error('feedback_http_'+response.status);
     if(response&&response.ok===false)throw new Error('feedback_rejected');
     showToast(FiezelI18n.t('masukan.terkirim'),'success');haptic('success');return true;
   }catch(error){showToast(FiezelI18n.t('masukan.gagal'),'warn');return false}
 }
 function openFeedback(prefill){
-  openModal(`<div class="modal-mark">FIEZEL</div><h2>${FiezelI18n.t('masukan.judul')}</h2><p>${FiezelI18n.t('masukan.penjelasan')}</p><label class="endpoint-label">${FiezelI18n.t('masukan.label-pesan')}<textarea id="feedbackText" rows="5" placeholder="${FiezelI18n.t('masukan.placeholder')}">${esc(prefill||'')}</textarea></label><div class="modal-actions"><button id="feedbackCancel">${FiezelI18n.t('masukan.batal')}</button><button class="primary" id="feedbackSend">${FiezelI18n.t('masukan.kirim')}</button></div>`);
+  if(self.FiezelGoogleGate&&!self.FiezelGoogleGate.guardFeedback(()=>openFeedback(prefill)))return;
+  const verifiedGmail=String(self.FiezelGoogle?.rememberedEmail?.()||'').trim();
+  const verifiedBadge=verifiedGmail?`<p class="fz-feedback-verified-note" style="margin:6px 0 0;font-size:0.78rem;font-weight:600">✓ ${esc(FiezelI18n.t('ggate.feedback-verified-as',{email:verifiedGmail}))}</p>`:'';
+  openModal(`<div class="modal-mark">FIEZEL</div><h2 class="fz-feedback-title">${FiezelI18n.t('masukan.judul')}</h2><p>${FiezelI18n.t('masukan.penjelasan')}</p><label class="endpoint-label">${FiezelI18n.t('masukan.label-pesan')}<textarea id="feedbackText" rows="5" placeholder="${FiezelI18n.t('masukan.placeholder')}">${esc(prefill||'')}</textarea></label><label class="endpoint-label" style="margin-top:10px">${FiezelI18n.t('masukan.label-kontak')}<input id="feedbackContact" type="text" maxlength="120" value="${esc(verifiedGmail)}" placeholder="${FiezelI18n.t('masukan.placeholder-kontak')}" autocomplete="email">${verifiedBadge}</label><div class="modal-actions"><button id="feedbackCancel">${FiezelI18n.t('masukan.batal')}</button><button class="primary" id="feedbackSend">${FiezelI18n.t('masukan.kirim')}</button></div>`);
   $('feedbackCancel').onclick=closeModal;
   $('feedbackSend').onclick=async()=>{
     const btn=$('feedbackSend');btn.disabled=true;
-    const okSent=await sendFeedback({kind:'note',message:$('feedbackText')?.value||''});
+    const okSent=await sendFeedback({kind:'note',message:$('feedbackText')?.value||'',contact:$('feedbackContact')?.value||verifiedGmail});
     btn.disabled=false;
     if(okSent)closeModal();
   };
   enhanceUI();
 }
-function render(){const __renderStartedAt=Date.now();try{document.documentElement.classList.add('fz-app-open')}catch(_){}try{const __r=renderInner();try{updateTopbarCourseButton()}catch(_){}return __r}finally{window.__fiezelLastRenderMs=Date.now()-__renderStartedAt;/* [FASE-4] pasang ulang timer kantuk 90 dtk tiap layar dicat (mati sendiri di luar layar santai). */try{pawIdleArm()}catch(_){}/* [OUTFIT G5'] konteks layar untuk resolver outfit (19 §6.1) */try{self.FiezelPawOutfit?.screen?.(state.view)}catch(_){}}}
+function render(){const __renderStartedAt=Date.now();try{document.documentElement.classList.add('fz-app-open')}catch(_){}try{const __r=renderInner();try{updateTopbarCourseButton()}catch(_){}return __r}finally{_inRenderInner=false;window.__fiezelLastRenderMs=Date.now()-__renderStartedAt;/* [FASE-4] pasang ulang timer kantuk 90 dtk tiap layar dicat (mati sendiri di luar layar santai). */try{pawIdleArm()}catch(_){}/* [OUTFIT G5'] konteks layar untuk resolver outfit (19 §6.1) */try{self.FiezelPawOutfit?.screen?.(state.view)}catch(_){}}}
 // m025-41: render duration is recorded so the diagnostic scanner can see a slow screen,
 // which is how OWNER experienced the Classroom regression before any error was logged.
 let isViewChange=true,lastRenderedView=null;
@@ -11390,15 +11512,15 @@ let isViewChange=true,lastRenderedView=null;
 let vtViewPaint=false;
 function captureActiveElement(container){try{const act=document.activeElement;if(act&&container&&container.contains(act)&&/^(INPUT|TEXTAREA)$/i.test(act.tagName||'')){return{id:act.id,name:act.name,testId:act.getAttribute('data-testid'),val:act.value,s:act.selectionStart,e:act.selectionEnd}}}catch(_){}return null}
 function restoreActiveElement(container,saved){if(!saved||!container)return;try{let r=null;if(saved.id)r=container.querySelector('#'+saved.id);if(!r&&saved.testId)r=container.querySelector('[data-testid="'+saved.testId+'"]');if(!r&&saved.name)r=container.querySelector('[name="'+saved.name+'"]');if(r){if(saved.val!=null&&r.value!==saved.val)r.value=saved.val;r.focus();if(typeof r.setSelectionRange==='function'&&saved.s!=null)r.setSelectionRange(saved.s,saved.e)}}catch(_){}}
-const TAB_PARENT={chat:'latihan',nujum:'home',kana:'latihan',test:'home',vocab:'latihan',grammar:'latihan',reading:'latihan',writing:'latihan',library:'latihan',skills:'latihan',listening:'latihan',speaking:'latihan',learn:'home',arena:'online',profile:'online'};
-function syncNavActivePill(targetEl){try{const pill=document.getElementById('navActivePill'),nav=document.querySelector('.bottomnav');if(!pill||!nav)return;let activeEl=targetEl;if(!activeEl||!activeEl.getBoundingClientRect||!nav.contains(activeEl)){const curV=(typeof state!=='undefined'&&state?.view)?state.view:'home';activeEl=nav.querySelector(`[data-view="${curV}"]`)||(TAB_PARENT[curV]?nav.querySelector(`[data-view="${TAB_PARENT[curV]}"]`):null)||(curV==='profile'?nav.querySelector('[data-view="online"]'):null)||nav.querySelector('.nav.active')||nav.querySelector('[data-view="home"]')}if(!activeEl){pill.style.setProperty('opacity','0','important');return}const navRect=nav.getBoundingClientRect();if(navRect.width===0){pill.style.setProperty('opacity','0','important');nav._pillNavRetries=(nav._pillNavRetries||0)+1;if(nav._pillNavRetries<=6&&getComputedStyle(nav).display!=='none'){requestAnimationFrame(()=>syncNavActivePill(activeEl))}return}nav._pillNavRetries=0;const elRect=activeEl.getBoundingClientRect();if(elRect.width===0){activeEl._pillRetries=(activeEl._pillRetries||0)+1;if(activeEl._pillRetries<=6){requestAnimationFrame(()=>syncNavActivePill(activeEl))}return}activeEl._pillRetries=0;const left=elRect.left-navRect.left;pill.style.setProperty('width',elRect.width+'px','important');/* m025-575: di tablet/desktop navigasi menjadi rail/sidebar vertikal (fiezel-tactile-clay.css 15.8), jadi pil ikut bergerak 2D; di dok HP tetap geser horizontal. */if(getComputedStyle(nav).flexDirection==='column'){const top=elRect.top-navRect.top+nav.scrollTop;pill.style.setProperty('top','0px','important');pill.style.setProperty('height',elRect.height+'px','important');pill.style.setProperty('transform',`translate3d(${left}px,${top}px,0)`,'important')}else{pill.style.removeProperty('top');pill.style.removeProperty('height');pill.style.setProperty('transform',`translateX(${left}px)`,'important')}pill.style.setProperty('opacity','1','important');nav.classList.add('pill-synced')}catch(_){}}
+const TAB_PARENT={chat:'chat',nujum:'home',kana:'latihan',test:'home',vocab:'latihan',grammar:'latihan',reading:'latihan',writing:'latihan',library:'latihan',skills:'latihan',listening:'latihan',speaking:'latihan',learn:'home',arena:'online',profile:'online'};
+function syncNavActivePill(targetEl){try{const pill=document.getElementById('navActivePill'),nav=document.querySelector('.bottomnav');if(!pill||!nav)return;let activeEl=targetEl;if(!activeEl||!activeEl.getBoundingClientRect||!nav.contains(activeEl)){const curV=(typeof state!=='undefined'&&state?.view)?state.view:'home';activeEl=nav.querySelector(`[data-view="${curV}"]`)||(TAB_PARENT[curV]?nav.querySelector(`[data-view="${TAB_PARENT[curV]}"]`):null)||(curV==='profile'?nav.querySelector('[data-view="online"]'):null)||nav.querySelector('.nav.active')||nav.querySelector('[data-view="home"]')}const isCol=getComputedStyle(nav).flexDirection==='column';if(!activeEl||activeEl.classList?.contains?.('nav-kaiwa-crown')||(!isCol&&activeEl.classList?.contains?.('nav-desktop-only'))){pill.style.setProperty('opacity','0','important');nav.classList.add('pill-synced');return}const navRect=nav.getBoundingClientRect();if(navRect.width===0){pill.style.setProperty('opacity','0','important');nav._pillNavRetries=(nav._pillNavRetries||0)+1;if(nav._pillNavRetries<=6&&getComputedStyle(nav).display!=='none'){requestAnimationFrame(()=>syncNavActivePill(activeEl))}return}nav._pillNavRetries=0;const elRect=activeEl.getBoundingClientRect();if(elRect.width===0){activeEl._pillRetries=(activeEl._pillRetries||0)+1;if(activeEl._pillRetries<=6){requestAnimationFrame(()=>syncNavActivePill(activeEl))}return}activeEl._pillRetries=0;const left=elRect.left-navRect.left;pill.style.setProperty('width',elRect.width+'px','important');/* m025-575: di tablet/desktop navigasi menjadi rail/sidebar vertikal (fiezel-tactile-clay.css 15.8), jadi pil ikut bergerak 2D; di dok HP tetap geser horizontal. */if(isCol){const top=elRect.top-navRect.top+nav.scrollTop;pill.style.setProperty('top','0px','important');pill.style.setProperty('height',elRect.height+'px','important');pill.style.setProperty('transform',`translate3d(${left}px,${top}px,0)`,'important')}else{pill.style.removeProperty('top');pill.style.removeProperty('height');pill.style.setProperty('transform',`translateX(${left}px)`,'important')}pill.style.setProperty('opacity','1','important');nav.classList.add('pill-synced')}catch(_){}}
 window.syncNavActivePill=syncNavActivePill;
 try{window.addEventListener('resize',()=>syncNavActivePill(),{passive:true});window.addEventListener('orientationchange',()=>{syncNavActivePill();setTimeout(syncNavActivePill,120)},{passive:true})}catch(_){}
 /* m025-573: topbar mendapat tepi (garis + bayangan tipis) HANYA ketika isi halaman sudah lewat di bawahnya, pola app bar Material/iOS. Tanpa tepi, latar topbar yang nyaris sama dengan latar halaman membuat kartu tampak terpotong garis tak terlihat saat di-scroll. CSS-nya di fiezel-tactile-clay.css (header.topbar.is-scrolled).
    Yang digulir bisa jendela ATAU panel dalam #app (cangkang 100dvh menggulir #app > section, bukan jendela), jadi listener-nya fase capture di document: event scroll elemen tidak menggelembung, tetapi tetap lewat capture. Penggulir horizontal (deret tab, karosel) diabaikan karena tingginya tidak bisa digulir. renderInner() memanggil syncTopbarScrolled() saat pindah layar supaya tepi dari layar lama tidak tertinggal. */
 function syncTopbarScrolled(source){const bar=document.querySelector('header.topbar');if(!bar)return;let y=window.scrollY||document.documentElement?.scrollTop||0;if(y<=2&&source&&source.nodeType===1){if(source.scrollHeight<=source.clientHeight+1||!document.getElementById('app')?.contains(source))return;y=Math.max(y,source.scrollTop||0)}bar.classList.toggle('is-scrolled',y>2)}
 try{let topbarScrollRaf=0,topbarScrollSrc=null;document.addEventListener('scroll',e=>{topbarScrollSrc=e.target;if(typeof requestAnimationFrame!=='function'){syncTopbarScrolled(topbarScrollSrc);return}if(topbarScrollRaf)return;topbarScrollRaf=requestAnimationFrame(()=>{topbarScrollRaf=0;syncTopbarScrolled(topbarScrollSrc)})},{capture:true,passive:true})}catch(_){}
-function renderInner(){if(isVerifiedTeacher()&&state.view!=='tutor'){state.view='tutor'}/* Kursus Jepang berbicara dengan istilahnya sendiri (Kotoba, Bunpō, Renshū): lapisan kunci 'kursus-ja.*' di FiezelI18n dinyalakan SEBELUM layar dilukis, dan tabel/elemen statis yang sudah memegang kalimat lama disegarkan sekali saat kursus berganti. */try{const __course=activeTargetLang()==='ja'&&!isVerifiedTeacher()?'ja':null;if(self.FiezelI18n?.getCourse&&FiezelI18n.getCourse()!==__course){FiezelI18n.setCourse(__course);__fzRefreshI18nTables();/* Soal, jawaban, dan pembahasan kursus Jepang diberi furigana + romaji dari bank kosakata, dan tiap kuis mendapat tombol ふりがな/ローマ字. */try{if(__course==='ja')self.FiezelJaUi?.observe?.($('app'),()=>V);else self.FiezelJaUi?.unobserve?.()}catch(_){}}}catch(_){}/* m025-314: go() menolak permukaan yang salah bahasa, tetapi state.view juga bisa datang dari sesi SEBELUM murid berganti kursus (ia tersimpan dan dipulihkan saat boot) — jadi pemulihan itu ikut dijepit di sini, bukan hanya jalur navigasi. */if(targetLangSurfaceBlocked(state.view)||state.view==='game'){state.view='home'}if(document.body?.classList?.contains?.('fz-teacher-mode')&&state.view!=='tutor'){try{self.FiezelTeacherShell?.unmount?.()}catch(_){}}isViewChange=state.view!==lastRenderedView;lastRenderedView=state.view;const appContainer=$('app'),savedActive=captureActiveElement(appContainer);if(appContainer)appContainer.classList.add('is-repaint');speakingListeningMountToken++;if(speakingListeningController){speakingListeningController.destroy();speakingListeningController=null;/* m026-01: satu-satunya tempat sesi dengar benar-benar bubar. Di dalam if, bukan di luar - kalau tidak, tiap navigasi biasa akan memaksa maskot kembali idle dan memotong selebrasi yang sedang jalan. */pawReact('listening-stop')}if(state.view!=='chat'&&(document.body?.classList?.contains?.('fz-view-chat')||document.documentElement?.classList?.contains?.('fz-view-chat'))){try{self.FiezelInteractiveChat?.unmount?.()}catch(_){}}if(state.view!=='nujum'){try{self.FiezelNujum?.unmount?.()}catch(_){}}if(state.view!=='pte'){try{self.FiezelPteUi?.unmount?.()}catch(_){}}if(state.view!=='story'&&state.view!=='news'){try{self.FiezelStoryReader?.stopAudio?.()}catch(_){}}document.querySelectorAll('.nav').forEach(x=>x.classList.remove('active'));try{if(state.view==='home')home();if(state.view==='latihan')latihan();if(state.view==='vocab')vocab();if(state.view==='grammar')grammar();if(state.view==='reading')reading();if(state.view==='skills')skillsLab();if(state.view==='listening')skillsLab('listening');if(state.view==='speaking')skillsLab('speaking');if(state.view==='writing')writing();if(state.view==='classroom')classHubView();if(state.view==='library')library();if(state.view==='ask'||state.view==='search')askView();if(state.view==='test')placement();if(state.view==='progress')progress();if(state.view==='online'||state.view==='profile')onlineView();if(state.view==='learn')learnerFlowView();if(state.view==='arena')arenaView();if(state.view==='tutor')tutorCenterView();if(state.view==='kana')kanaView();if(state.view==='nujum')nujumView();if(state.view==='chat')interactiveChatView();if(state.view==='story'||state.view==='news')japaneseStoryView(state.view==='news'?'shinkansen-trip':undefined);if(state.view==='pte')pteAcademicView();}catch(viewErr){console.error('[renderInner view error]',viewErr);const appContainer=$('app');if(appContainer){appContainer.innerHTML=`<div class="card" style="padding:24px;text-align:center;margin:32px auto;max-width:420px"><h3 style="margin-bottom:8px">Error</h3><p style="color:#64748B;font-size:14px;margin-bottom:16px">${esc(String(viewErr?.message||viewErr))}</p><button class="btn btn-primary" onclick="go('home')">OK</button></div>`;}}/* merge SLOT 7 sosial 2026-08-29 *//* Audit F12: layar tanpa tab sendiri tetap menandai tab induknya - Tes awal milik Hari ini, hub latihan milik Latihan. */const TAB_PARENT={chat:'latihan',nujum:'home',kana:'latihan',test:'home',vocab:'latihan',grammar:'latihan',reading:'latihan',writing:'latihan',library:'latihan',skills:'latihan',listening:'latihan',speaking:'latihan',learn:'home',arena:'online',profile:'online',story:'latihan',news:'latihan',pte:'latihan'};const activeTabEl=document.querySelector(`[data-view="${state.view}"]`)||(state.view==='profile'?document.querySelector('[data-view="online"]'):state.view==='online'?document.querySelector('[data-view="profile"]'):TAB_PARENT[state.view]?document.querySelector(`.bottomnav [data-view="${TAB_PARENT[state.view]}"]`):null);activeTabEl?.classList.add('active');if(state.view!=='chat'){const _bn=document.querySelector('.bottomnav');if(_bn){_bn.style.removeProperty('display');_bn.style.removeProperty('visibility');_bn.style.removeProperty('opacity');}}syncNavActivePill(activeTabEl);try{requestAnimationFrame(()=>syncNavActivePill(activeTabEl))}catch(_){}/* m028 fase3: bendera panggung Skills Lab. Addon listening memaku blok tombolnya ke dasar layar (speaking-listening-addon.css), jadi ia panggung kedua yang bisa ditutupi gelembung. */document.body?.classList?.toggle?.('fz-stage-sl',['skills','listening','speaking'].includes(state.view));/* m028 fase3 (QA §9): Peta Belajar ikut jadi panggung ber-kontrol sejak panel NEXT SESSION punya tombol "Mulai sesi" di dekat dasar layar - screenshot QA menunjukkan gelembung PAW menutupinya utuh. Aturannya sama dengan kuis: peek dilarang, dok mengecil, layar diberi ruang bawah. */document.body?.classList?.toggle?.('fz-stage-map',state.view==='progress');/* 2026-08-29 overhaul I12 (O6 #10): bendera panggung Home. Wajah coach-strip adalah SATU-SATUNYA Pau di Home; gelembung FAB pengambang (Pau kedua, terukur menimpa lipatan hero/skill-hub di 390px) disembunyikan lewat CSS body.fz-stage-home — pola yang sama dengan fz-stage-sl/fz-stage-map, modul gelembung tidak disentuh. */document.body?.classList?.toggle?.('fz-stage-home',state.view==='home');/* q16-P2-2 2026-08-29: hub juga panggung ber-CTA-dekat-dasar (Review Due, Buka flashcards, Mulai 25 soal) \u2014 peek dilarang, dok mengecil, pola sama dengan sl/map. */document.body?.classList?.toggle?.('fz-stage-hub',['vocab','grammar','reading','library','test'].includes(state.view));document.body?.classList?.toggle?.('fz-stage-writing',state.view==='writing');/* v24-F2 2026-08-29: Writing = layar mengarang; FAB disembunyikan via CSS (pola fz-stage-home), modul gelembung tidak disentuh. *//* Kursus Jepang berpakaian sendiri: palet shu/ai/washi di fiezel-2.css menempel lewat bendera ini, jadi layar Inggris tidak tersentuh sama sekali; KelasKu guru punya palet sendiri (teacher-shell.css). */document.body?.classList?.toggle?.('fz-lang-ja',self.FiezelI18n?.getCourse?.()==='ja');document.body?.classList?.toggle?.('fz-view-classroom',state.view==='classroom');document.body?.classList?.toggle?.('fz-view-profile',state.view==='online'||state.view==='profile');document.body?.classList?.toggle?.('fz-view-progress',state.view==='progress');document.body?.classList?.toggle?.('fz-view-latihan',state.view==='latihan');document.body?.classList?.toggle?.('fz-view-grammar',state.view==='grammar');document.body?.classList?.toggle?.('fz-view-vocab',state.view==='vocab');document.body?.classList?.toggle?.('fz-view-kana',state.view==='kana');document.body?.classList?.toggle?.('fz-view-library',state.view==='library');if(state.view!=='library'){document.body?.classList?.remove?.('has-library-reader');document.documentElement?.classList?.remove?.('has-library-reader');}document.body?.classList?.toggle?.('fz-view-story',state.view==='story');document.body?.classList?.toggle?.('fz-view-news',state.view==='news');document.documentElement?.classList?.toggle?.('fz-view-chat',state.view==='chat');document.body?.classList?.toggle?.('fz-view-chat',state.view==='chat');try{const _topBrandNormal=$('topBrandWrap'),_topBrandK=$('topBrandKelasKu'),_topContextWrap=$('topContextWrap'),_topContextBackBtn=$('topContextBackBtn'),_topContextTitle=$('topContextTitle'),_topContextActions=$('topContextActions'),_topActionsNormal=$('topGamifyCluster'),_topClusterK=$('topKelasKuCluster'),_isHome=state.view==='home',_isK=state.view==='classroom',_isP=state.view==='online'||state.view==='profile',_setBtn=$('topSettingsBtn'),_cBtn=$('fzCourseSwitchBtn'),_frBtn=$('topProfileFriendBtn'),_notifBtn=$('fzNotifBtn');if(_isP&&_frBtn){const _fb=$('topProfileFriendBadge');if(_fb){if(socialRequestCount>0){_fb.textContent=String(socialRequestCount);_fb.classList.remove('hidden');}else{_fb.classList.add('hidden');}}}if(_isHome){if(_topBrandNormal)_topBrandNormal.style.display='flex';if(_topBrandK)_topBrandK.style.display='none';if(_topContextWrap)_topContextWrap.style.display='none';if(_topContextActions)_topContextActions.style.display='none';if(_topActionsNormal)_topActionsNormal.style.display='flex';if(_topClusterK)_topClusterK.style.display='none';if(_cBtn)_cBtn.style.display='inline-flex';if(_setBtn)_setBtn.style.display='none';if(_notifBtn)_notifBtn.style.display='inline-flex';if(_frBtn)_frBtn.style.display='none';}else if(_isK){if(_topBrandNormal)_topBrandNormal.style.display='none';if(_topBrandK)_topBrandK.style.display='flex';if(_topContextWrap)_topContextWrap.style.display='none';if(_topContextActions)_topContextActions.style.display='none';if(_topActionsNormal)_topActionsNormal.style.display='none';if(_topClusterK)_topClusterK.style.display='flex';updateTopbarClassState();if(_cBtn)_cBtn.style.display='none';if(_setBtn)_setBtn.style.display='none';if(_notifBtn)_notifBtn.style.display='none';if(_frBtn)_frBtn.style.display='none';}else if(_isP){if(_topBrandNormal)_topBrandNormal.style.display='none';if(_topBrandK)_topBrandK.style.display='none';if(_topContextWrap){_topContextWrap.style.display='flex';if(_topContextBackBtn)_topContextBackBtn.style.display='none';if(_topContextTitle)_topContextTitle.textContent=FiezelI18n.t('nav.profile','Profil');}if(_topContextActions)_topContextActions.style.display='none';if(_topActionsNormal)_topActionsNormal.style.display='flex';if(_topClusterK)_topClusterK.style.display='none';if(_cBtn)_cBtn.style.display='none';if(_setBtn)_setBtn.style.display='inline-flex';if(_notifBtn)_notifBtn.style.display='none';if(_frBtn)_frBtn.style.display='inline-flex';}else{if(_topBrandNormal)_topBrandNormal.style.display='none';if(_topBrandK)_topBrandK.style.display='none';if(_topActionsNormal)_topActionsNormal.style.display='none';if(_topClusterK)_topClusterK.style.display='none';if(_cBtn)_cBtn.style.display='none';if(_setBtn)_setBtn.style.display='none';if(_notifBtn)_notifBtn.style.display='none';if(_frBtn)_frBtn.style.display='none';if(_topContextWrap){_topContextWrap.style.display='flex';const _hasBack=['grammar','vocab','reading','writing','skills','listening','speaking','library','kana','ask','search','chat','story','news','test','pte'].includes(state.view);if(_topContextBackBtn)_topContextBackBtn.style.display=_hasBack?'inline-flex':'none';let _title=FiezelI18n.t('nav.latihan');if(state.view==='test')_title=FiezelI18n.t('placement.tes-kemampuan-dasar');else if(state.view==='latihan')_title=FiezelI18n.t('nav.latihan');else if(state.view==='grammar')_title=FiezelI18n.t('student.grammar-title');else if(state.view==='vocab')_title=FiezelI18n.t('student.vocab-title');else if(state.view==='skills'||state.view==='listening'||state.view==='speaking')_title=state.view==='listening'?FiezelI18n.t('view.listening'):state.view==='speaking'?FiezelI18n.t('view.speaking'):FiezelI18n.t('student.skills-title');else if(state.view==='reading')_title=FiezelI18n.t('skill.reading');else if(state.view==='writing')_title=FiezelI18n.t('skill.writing');else if(state.view==='library')_title=FiezelI18n.t('library.title');else if(state.view==='progress')_title=FiezelI18n.t('nav.progres');else if(state.view==='arena')_title=FiezelI18n.t('view.arena');else if(state.view==='tutor')_title=FiezelI18n.t('view.tutor');else if(state.view==='kana')_title=FiezelI18n.t('view.kana');else if(state.view==='nujum')_title=FiezelI18n.t('view.nujum');else if(state.view==='chat')_title=FiezelI18n.t('chat.title');else if(state.view==='story')_title=FiezelI18n.t('view.story');else if(state.view==='news')_title=FiezelI18n.t('view.news');else if(state.view==='pte')_title=FiezelI18n.t('view.pte');else if(state.view==='ask'||state.view==='search')_title=FiezelI18n.t('ask.judul');if(_topContextTitle)_topContextTitle.textContent=_title;}if(_topContextActions){const _hasLevel=['latihan','grammar','vocab','reading','writing','skills','listening','speaking','progress','library'].includes(state.view);if(_hasLevel){_topContextActions.style.display='flex';_topContextActions.innerHTML=levelControlMarkup();}else{_topContextActions.style.display='none';}}}const _bTag=$('topBrandTag')||document.querySelector('#topBrandWrap .fiezel-brand-tag');if(_bTag){let _t=FiezelI18n.t('topbar.tag-aktif');if(state.view==='test')_t=FiezelI18n.t('topbar.tag-tes');else if(state.view==='latihan'||['vocab','grammar','reading','skills','listening','speaking','writing','library','kana','ask','search','chat','story','news'].includes(state.view)||TAB_PARENT[state.view]==='latihan')_t=FiezelI18n.t('topbar.tag-latihan');else if(state.view==='progress')_t=FiezelI18n.t('topbar.tag-progres');else if(state.view==='arena')_t=FiezelI18n.t('topbar.tag-arena');else if(state.view==='online'||state.view==='profile')_t=FiezelI18n.t('topbar.tag-profil');else if(state.view==='classroom')_t=FiezelI18n.t('topbar.tag-kelas');else if(state.view==='tutor')_t=FiezelI18n.t('topbar.tag-tutor');else if(state.view==='nujum')_t=FiezelI18n.t('topbar.tag-mentor');else if(state.view==='chat')_t=FiezelI18n.t('topbar.tag-chat');_bTag.textContent=_t;}const _sVal=$('topbarStreakVal'),_xVal=$('topbarXpVal');if(_sVal)_sVal.textContent=String(state.streak||3);if(_xVal)_xVal.textContent=String(state.xp||(state.gems?.balance)||120);}catch(_){}try{self.FiezelJaUi?.applyPrefs?.()}catch(_){}try{self.FiezelMandarinPinyinEngine?.applyDisplayPrefs?.()}catch(_){}enhanceUI();syncExamLockForView();syncCoachBubble();try{refreshNotifBadge()}catch(_){}try{updateTopbarCourseButton()}catch(_){}restoreActiveElement($('app'),savedActive);if(isViewChange){try{const _rEl=document.getElementById('fzRitual');if(_rEl&&state.view!=='home'){clearTimeout(_rEl._fzAutoClose);_rEl.remove()}}catch(_){}window.scrollTo(0,0);syncTopbarScrolled()}}
+function renderInner(){_inRenderInner=true;if(isVerifiedTeacher()&&state.view!=='tutor'){state.view='tutor'}/* Kursus Jepang berbicara dengan istilahnya sendiri (Kotoba, Bunpō, Renshū): lapisan kunci 'kursus-ja.*' di FiezelI18n dinyalakan SEBELUM layar dilukis, dan tabel/elemen statis yang sudah memegang kalimat lama disegarkan sekali saat kursus berganti. */try{const __course=activeTargetLang()==='ja'&&!isVerifiedTeacher()?'ja':null;if(self.FiezelI18n?.getCourse&&FiezelI18n.getCourse()!==__course){FiezelI18n.setCourse(__course);__fzRefreshI18nTables();}/* Soal, jawaban, dan pembahasan kursus Jepang diberi furigana + romaji dari bank kosakata, dan tiap kuis mendapat tombol ふりがな/ローマ字 — termasuk saat boot awal ketika FiezelI18n sudah berstatus 'ja'. */try{if(__course==='ja')self.FiezelJaUi?.observe?.($('app'),()=>V);else self.FiezelJaUi?.unobserve?.()}catch(_){}}catch(_){}/* m025-314: go() menolak permukaan yang salah bahasa, tetapi state.view juga bisa datang dari sesi SEBELUM murid berganti kursus (ia tersimpan dan dipulihkan saat boot) — jadi pemulihan itu ikut dijepit di sini, bukan hanya jalur navigasi. */if(targetLangSurfaceBlocked(state.view)||state.view==='game'){state.view='home'}if(document.body?.classList?.contains?.('fz-teacher-mode')&&state.view!=='tutor'){try{self.FiezelTeacherShell?.unmount?.()}catch(_){}}isViewChange=state.view!==lastRenderedView;lastRenderedView=state.view;const appContainer=$('app'),savedActive=captureActiveElement(appContainer);if(appContainer)appContainer.classList.add('is-repaint');speakingListeningMountToken++;if(speakingListeningController){speakingListeningController.destroy();speakingListeningController=null;/* m026-01: satu-satunya tempat sesi dengar benar-benar bubar. Di dalam if, bukan di luar - kalau tidak, tiap navigasi biasa akan memaksa maskot kembali idle dan memotong selebrasi yang sedang jalan. */pawReact('listening-stop')}if(state.view!=='chat'&&(document.body?.classList?.contains?.('fz-view-chat')||document.documentElement?.classList?.contains?.('fz-view-chat'))){try{self.FiezelInteractiveChat?.unmount?.()}catch(_){}}if(state.view!=='nujum'){try{self.FiezelNujum?.unmount?.()}catch(_){}}if(state.view!=='pte'){try{self.FiezelPteUi?.unmount?.()}catch(_){}}if(state.view!=='scholarships'){try{self.FiezelScholarshipRadar?.unmount?.()}catch(_){}}if(state.view!=='story'&&state.view!=='news'){try{self.FiezelStoryReader?.stopAudio?.()}catch(_){}}document.querySelectorAll('.nav').forEach(x=>x.classList.remove('active'));try{if(state.view==='home')home();if(state.view==='latihan')latihan();if(state.view==='vocab')vocab();if(state.view==='grammar')grammar();if(state.view==='reading')reading();if(state.view==='skills')skillsLab();if(state.view==='listening')skillsLab('listening');if(state.view==='speaking')skillsLab('speaking');if(state.view==='writing')writing();if(state.view==='classroom')classHubView();if(state.view==='library')library();if(state.view==='ask'||state.view==='search')askView();if(state.view==='test')placement();if(state.view==='progress')progress();if(state.view==='online'||state.view==='profile')onlineView();if(state.view==='learn')learnerFlowView();if(state.view==='arena')arenaView();if(state.view==='tutor')tutorCenterView();if(state.view==='kana')kanaView();if(state.view==='nujum')nujumView();if(state.view==='chat')interactiveChatView();if(state.view==='story'||state.view==='news')japaneseStoryView(state.view==='news'?'shinkansen-trip':undefined);if(state.view==='pte')pteAcademicView();if(state.view==='scholarships')scholarshipRadarView();}catch(viewErr){console.error('[renderInner view error]',viewErr);const appContainer=$('app');if(appContainer){appContainer.innerHTML=`<div class="card" style="padding:24px;text-align:center;margin:32px auto;max-width:420px"><h3 style="margin-bottom:8px">Error</h3><p style="color:#64748B;font-size:14px;margin-bottom:16px">${esc(String(viewErr?.message||viewErr))}</p><button class="btn btn-primary" onclick="go('home')">OK</button></div>`;}}/* merge SLOT 7 sosial 2026-08-29 *//* Audit F12: layar tanpa tab sendiri tetap menandai tab induknya - Tes awal milik Hari ini, hub latihan milik Latihan. */const TAB_PARENT={chat:'chat',nujum:'home',kana:'latihan',test:'home',vocab:'latihan',grammar:'latihan',reading:'latihan',writing:'latihan',library:'latihan',skills:'latihan',listening:'latihan',speaking:'latihan',learn:'home',arena:'online',profile:'online',story:'latihan',news:'latihan',pte:'latihan'};const activeTabEl=document.querySelector(`[data-view="${state.view}"]`)||(state.view==='profile'?document.querySelector('[data-view="online"]'):state.view==='online'?document.querySelector('[data-view="profile"]'):TAB_PARENT[state.view]?document.querySelector(`.bottomnav [data-view="${TAB_PARENT[state.view]}"]`):null);activeTabEl?.classList.add('active');if(state.view!=='chat'){const _bn=document.querySelector('.bottomnav');if(_bn){_bn.style.removeProperty('display');_bn.style.removeProperty('visibility');_bn.style.removeProperty('opacity');}}syncNavActivePill(activeTabEl);try{requestAnimationFrame(()=>syncNavActivePill(activeTabEl))}catch(_){}/* m028 fase3: bendera panggung Skills Lab. Addon listening memaku blok tombolnya ke dasar layar (speaking-listening-addon.css), jadi ia panggung kedua yang bisa ditutupi gelembung. */document.body?.classList?.toggle?.('fz-stage-sl',['skills','listening','speaking'].includes(state.view));/* m028 fase3 (QA §9): Peta Belajar ikut jadi panggung ber-kontrol sejak panel NEXT SESSION punya tombol "Mulai sesi" di dekat dasar layar - screenshot QA menunjukkan gelembung PAW menutupinya utuh. Aturannya sama dengan kuis: peek dilarang, dok mengecil, layar diberi ruang bawah. */document.body?.classList?.toggle?.('fz-stage-map',state.view==='progress');/* 2026-08-29 overhaul I12 (O6 #10): bendera panggung Home. Wajah coach-strip adalah SATU-SATUNYA Pau di Home; gelembung FAB pengambang (Pau kedua, terukur menimpa lipatan hero/skill-hub di 390px) disembunyikan lewat CSS body.fz-stage-home — pola yang sama dengan fz-stage-sl/fz-stage-map, modul gelembung tidak disentuh. */document.body?.classList?.toggle?.('fz-stage-home',state.view==='home');/* q16-P2-2 2026-08-29: hub juga panggung ber-CTA-dekat-dasar (Review Due, Buka flashcards, Mulai 25 soal) \u2014 peek dilarang, dok mengecil, pola sama dengan sl/map. */document.body?.classList?.toggle?.('fz-stage-hub',['vocab','grammar','reading','library','test'].includes(state.view));document.body?.classList?.toggle?.('fz-stage-writing',state.view==='writing');/* v24-F2 2026-08-29: Writing = layar mengarang; FAB disembunyikan via CSS (pola fz-stage-home), modul gelembung tidak disentuh. *//* Kursus Jepang berpakaian sendiri: palet shu/ai/washi di fiezel-2.css menempel lewat bendera ini, jadi layar Inggris tidak tersentuh sama sekali; KelasKu guru punya palet sendiri (teacher-shell.css). */document.body?.classList?.toggle?.('fz-lang-ja',self.FiezelI18n?.getCourse?.()==='ja');document.body?.classList?.toggle?.('fz-view-classroom',state.view==='classroom');document.body?.classList?.toggle?.('fz-view-profile',state.view==='online'||state.view==='profile');document.body?.classList?.toggle?.('fz-view-progress',state.view==='progress');document.body?.classList?.toggle?.('fz-view-latihan',state.view==='latihan');document.body?.classList?.toggle?.('fz-view-grammar',state.view==='grammar');document.body?.classList?.toggle?.('fz-view-vocab',state.view==='vocab');document.body?.classList?.toggle?.('fz-view-kana',state.view==='kana');document.body?.classList?.toggle?.('fz-view-library',state.view==='library');if(state.view!=='library'){document.body?.classList?.remove?.('has-library-reader');document.documentElement?.classList?.remove?.('has-library-reader');}document.body?.classList?.toggle?.('fz-view-story',state.view==='story');document.body?.classList?.toggle?.('fz-view-news',state.view==='news');document.documentElement?.classList?.toggle?.('fz-view-chat',state.view==='chat');document.body?.classList?.toggle?.('fz-view-chat',state.view==='chat');try{const _topBrandNormal=$('topBrandWrap'),_topBrandK=$('topBrandKelasKu'),_topContextWrap=$('topContextWrap'),_topContextBackBtn=$('topContextBackBtn'),_topContextTitle=$('topContextTitle'),_topContextActions=$('topContextActions'),_topActionsNormal=$('topGamifyCluster'),_topClusterK=$('topKelasKuCluster'),_isHome=state.view==='home',_isK=state.view==='classroom',_isP=state.view==='online'||state.view==='profile',_setBtn=$('topSettingsBtn'),_cBtn=$('fzCourseSwitchBtn'),_frBtn=$('topProfileFriendBtn'),_notifBtn=$('fzNotifBtn');if(_isP&&_frBtn){const _fb=$('topProfileFriendBadge');if(_fb){if(socialRequestCount>0){_fb.textContent=String(socialRequestCount);_fb.classList.remove('hidden');}else{_fb.classList.add('hidden');}}}if(_isHome){if(_topBrandNormal)_topBrandNormal.style.display='flex';if(_topBrandK)_topBrandK.style.display='none';if(_topContextWrap)_topContextWrap.style.display='none';if(_topContextActions)_topContextActions.style.display='none';if(_topActionsNormal)_topActionsNormal.style.display='flex';if(_topClusterK)_topClusterK.style.display='none';if(_cBtn)_cBtn.style.display='inline-flex';if(_setBtn)_setBtn.style.display='none';if(_notifBtn)_notifBtn.style.display='inline-flex';if(_frBtn)_frBtn.style.display='none';}else if(_isK){if(_topBrandNormal)_topBrandNormal.style.display='none';if(_topBrandK)_topBrandK.style.display='flex';if(_topContextWrap)_topContextWrap.style.display='none';if(_topContextActions)_topContextActions.style.display='none';if(_topActionsNormal)_topActionsNormal.style.display='none';if(_topClusterK)_topClusterK.style.display='flex';updateTopbarClassState();if(_cBtn)_cBtn.style.display='none';if(_setBtn)_setBtn.style.display='none';if(_notifBtn)_notifBtn.style.display='none';if(_frBtn)_frBtn.style.display='none';}else if(_isP){if(_topBrandNormal)_topBrandNormal.style.display='none';if(_topBrandK)_topBrandK.style.display='none';if(_topContextWrap){_topContextWrap.style.display='flex';if(_topContextBackBtn)_topContextBackBtn.style.display='none';if(_topContextTitle)_topContextTitle.textContent=FiezelI18n.t('nav.profile','Profil');}if(_topContextActions)_topContextActions.style.display='none';if(_topActionsNormal)_topActionsNormal.style.display='flex';if(_topClusterK)_topClusterK.style.display='none';if(_cBtn)_cBtn.style.display='none';if(_setBtn)_setBtn.style.display='inline-flex';if(_notifBtn)_notifBtn.style.display='none';if(_frBtn)_frBtn.style.display='inline-flex';}else{if(_topBrandNormal)_topBrandNormal.style.display='none';if(_topBrandK)_topBrandK.style.display='none';if(_topActionsNormal)_topActionsNormal.style.display='none';if(_topClusterK)_topClusterK.style.display='none';if(_cBtn)_cBtn.style.display='none';if(_setBtn)_setBtn.style.display='none';if(_notifBtn)_notifBtn.style.display=state.view==='scholarships'?'inline-flex':'none';if(_frBtn)_frBtn.style.display='none';if(_topContextWrap){_topContextWrap.style.display='flex';const _hasBack=['grammar','vocab','reading','writing','skills','listening','speaking','library','kana','ask','search','chat','story','news','test','pte','progress'].includes(state.view);if(_topContextBackBtn)_topContextBackBtn.style.display=_hasBack?'inline-flex':'none';let _title=FiezelI18n.t('nav.latihan');if(state.view==='test')_title=FiezelI18n.t('placement.tes-kemampuan-dasar');else if(state.view==='latihan')_title=FiezelI18n.t('nav.latihan');else if(state.view==='grammar')_title=FiezelI18n.t('student.grammar-title');else if(state.view==='vocab')_title=FiezelI18n.t('student.vocab-title');else if(state.view==='skills'||state.view==='listening'||state.view==='speaking')_title=state.view==='listening'?FiezelI18n.t('view.listening'):state.view==='speaking'?FiezelI18n.t('view.speaking'):FiezelI18n.t('student.skills-title');else if(state.view==='reading')_title=FiezelI18n.t('skill.reading');else if(state.view==='writing')_title=FiezelI18n.t('skill.writing');else if(state.view==='library')_title=FiezelI18n.t('library.title');else if(state.view==='progress')_title=FiezelI18n.t('nav.progres');else if(state.view==='arena')_title=FiezelI18n.t('view.arena');else if(state.view==='tutor')_title=FiezelI18n.t('view.tutor');else if(state.view==='kana')_title=FiezelI18n.t('view.kana');else if(state.view==='nujum')_title=FiezelI18n.t('view.nujum');else if(state.view==='chat')_title=FiezelI18n.t('chat.title');else if(state.view==='story')_title=FiezelI18n.t('view.story');else if(state.view==='news')_title=FiezelI18n.t('view.news');else if(state.view==='pte')_title=FiezelI18n.t('view.pte');else if(state.view==='scholarships')_title=FiezelI18n.t('nav.scholarships');else if(state.view==='ask'||state.view==='search')_title=FiezelI18n.t('ask.judul');if(_topContextTitle)_topContextTitle.textContent=_title;}if(_topContextActions){const _hasLevel=['latihan','grammar','vocab','reading','writing','skills','listening','speaking','progress','library'].includes(state.view);if(_hasLevel){_topContextActions.style.display='flex';_topContextActions.innerHTML=levelControlMarkup();}else{_topContextActions.style.display='none';}}}const _bTag=$('topBrandTag')||document.querySelector('#topBrandWrap .fiezel-brand-tag');if(_bTag){let _t=FiezelI18n.t('topbar.tag-aktif');if(state.view==='test')_t=FiezelI18n.t('topbar.tag-tes');else if(state.view==='latihan'||['vocab','grammar','reading','skills','listening','speaking','writing','library','kana','ask','search','chat','story','news'].includes(state.view)||TAB_PARENT[state.view]==='latihan')_t=FiezelI18n.t('topbar.tag-latihan');else if(state.view==='progress')_t=FiezelI18n.t('topbar.tag-progres');else if(state.view==='arena')_t=FiezelI18n.t('topbar.tag-arena');else if(state.view==='online'||state.view==='profile')_t=FiezelI18n.t('topbar.tag-profil');else if(state.view==='classroom')_t=FiezelI18n.t('topbar.tag-kelas');else if(state.view==='tutor')_t=FiezelI18n.t('topbar.tag-tutor');else if(state.view==='nujum')_t=FiezelI18n.t('topbar.tag-mentor');else if(state.view==='chat')_t=FiezelI18n.t('topbar.tag-chat');_bTag.textContent=_t;}const _sVal=$('topbarStreakVal'),_xVal=$('topbarXpVal'),_topStreakNum=$('fzTopStreakNum'),_topProgBtn=$('fzTopProgressBtn'),_topAvBtn=$('fzTopAvatarBtn'),_topAvMono=$('fzTopAvatarMono'),_topAvImg=$('fzTopAvatarImg');if(_sVal)_sVal.textContent=String(state.streak||0);if(_topStreakNum)_topStreakNum.textContent=String(state.streak||0);if(_topProgBtn){_topProgBtn.classList.toggle('is-active',state.view==='progress');_topProgBtn.style.display=(state.view==='home'||state.view==='progress')?'inline-flex':'none';}if(_topAvBtn){_topAvBtn.classList.toggle('is-active',state.view==='online'||state.view==='profile');_topAvBtn.style.display=(state.view==='home'||state.view==='online'||state.view==='profile')?'inline-grid':'none';}const _avSrc=sanitizeProfileAvatarDataUrl(state?.profileAvatar||'');if(_topAvImg){if(_avSrc){if(_topAvImg.getAttribute('src')!==_avSrc)_topAvImg.setAttribute('src',_avSrc);_topAvImg.classList.remove('hidden');_topAvBtn?.classList.add('has-photo');}else{_topAvImg.removeAttribute('src');_topAvImg.classList.add('hidden');_topAvBtn?.classList.remove('has-photo');}}if(_topAvMono){const _rawU=String(state?.userName||'').trim();const _accH=String(self.FiezelAccount?.state?.()?.handle||'').trim();const _gEm=String(self.FiezelGoogle?.rememberedEmail?.()||'').split('@')[0].trim();const _nm=(_rawU&&!isPlaceholderAccountName(_rawU)&&_rawU!==FALLBACK_LEARNER_NAME)?_rawU:((_accH&&_accH!=='pengguna_uji')?_accH:(_gEm||String(typeof learnerName==='function'?learnerName():'').trim()));const _pts=_nm.replace(/[._-]+/g,' ').split(/\s+/).filter(Boolean);_topAvMono.textContent=(_pts.length>=2?(_pts[0][0]+_pts[1][0]):(_nm.replace(/[^A-Za-z0-9]/g,'').slice(0,2)||'FZ')).toUpperCase();_topAvMono.style.display=_avSrc?'none':'';}if(_xVal)_xVal.textContent=String(state.xp??gemsBalance());}catch(_){}try{self.FiezelJaUi?.applyPrefs?.()}catch(_){}try{self.FiezelMandarinPinyinEngine?.applyDisplayPrefs?.()}catch(_){}enhanceUI();syncExamLockForView();syncCoachBubble();try{refreshNotifBadge()}catch(_){}try{updateTopbarCourseButton()}catch(_){}restoreActiveElement($('app'),savedActive);if(isViewChange){try{closeConfidencePop(true)}catch(_){}try{const _rEl=document.getElementById('fzRitual');if(_rEl&&state.view!=='home'){clearTimeout(_rEl._fzAutoClose);_rEl.remove()}}catch(_){}window.scrollTo(0,0);syncTopbarScrolled()}}
 // m025-115 - pembimbing yang ikut ke mana pun murid pergi (brief bagian 7).
 //
 // Gelembungnya dipasang SEKALI ke <body> dan tidak pernah ikut dicat ulang; yang dikirim
@@ -11465,7 +11587,7 @@ function syncCoachBubble(){
    tautan dalam layar, dan tur semuanya membawa nama view yang sudah ada, dan menghapus
    satu nama dari himpunan ini akan membuat go() menampilkan toast "halaman tak tersedia"
    pada perjalanan yang benar-benar valid. */
-const VALID_VIEWS=new Set(['kana','home','latihan','vocab','grammar','reading','skills','listening','speaking','writing','test','progress','classroom','library','ask','search','online','profile','learn','tutor','arena','nujum','chat','story','news','pte']);
+const VALID_VIEWS=new Set(['kana','home','latihan','vocab','grammar','reading','skills','listening','speaking','writing','test','progress','classroom','library','ask','search','online','profile','learn','tutor','arena','nujum','chat','story','news','pte','scholarships']);
 function prefersReducedMotion(){try{return !!(self.matchMedia&&self.matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(_){return false}}
 // m026-01 - maskot PAW. Tiga pembungkus di bawah ini adalah SATU-SATUNYA cara app.js
 // berbicara dengan <fiezel-mascot>. Alasannya:
@@ -11730,7 +11852,7 @@ function examWatchSync(){
          itu tertulis di docs/handoffs/EXAM-FOCUS-GUARD-HANDOFF.md. */
       /* Audit F01/F03: kalimat "gurumu menerima catatannya" hanya benar untuk murid yang
          punya kelas; untuk tes awal (dijanjikan "bukan ujian") nadanya pun harus tes awal. */
-      try{const inClass=!!learnerClassCode(),kind=examLock()?.kind()||'';showToast(kind==='placement'&&!inClass?FiezelI18n.t('ujian.mode-aktif-tes-awal'):inClass?FiezelI18n.t('ujian.mode-aktif','Mode ujian: pembimbing FIEZEL nonaktif, dan kalau kamu keluar dari layar ini gurumu menerima catatannya.'):FiezelI18n.t('ujian.mode-aktif-tanpa-kelas'))}catch(_){}
+      try{const inClass=!!learnerClassCode(),kind=examLock()?.kind()||'';showToast(kind==='placement'&&!inClass?(state?.placementGuidedMochi?FiezelI18n.t('placement.guided-start-toast','Tes Level dimulai! Ketuk Mochi kalau butuh petunjuk suara.'):FiezelI18n.t('ujian.mode-aktif-tes-awal')):inClass?FiezelI18n.t('ujian.mode-aktif','Mode ujian: pembimbing FIEZEL nonaktif, dan kalau kamu keluar dari layar ini gurumu menerima catatannya.'):FiezelI18n.t('ujian.mode-aktif-tanpa-kelas'))}catch(_){}
     }
     if(examWatchBound)return;
     examWatchBound={
@@ -11780,6 +11902,10 @@ function dismissAllModalsDefensive(){
     if(rModal){rModal.classList.remove('show','open');rModal.classList.add('hidden')}
   }catch(_){}
   try{
+    const ritEl=document.getElementById('fzRitual');
+    if(ritEl){clearTimeout(ritEl._fzAutoClose);ritEl.remove()}
+  }catch(_){}
+  try{
     document.body.style.overflow='';
     const appEl=$('app')||document.getElementById('app');
     if(appEl){
@@ -11796,7 +11922,7 @@ function dismissAllModalsDefensive(){
 }
 window.dismissAllModalsDefensive=dismissAllModalsDefensive;
 
-function go(v,opts){if((v==='ask'||v==='search')&&!aiDoorAllowed())return false;if(v==='chat'&&!aiDoorAllowed())return false;dismissAllModalsDefensive();if(isVerifiedTeacher()&&v!=='tutor'){v='tutor'}if(!VALID_VIEWS.has(v)){showToast(FiezelI18n.t('nav.halaman-tak-tersedia'));return false}/* m025-314: penolakan berbahasa duduk DI SINI, bukan di daftar kartu — setiap pintu ke permukaan yang belum punya isi bahasa target lewat go(), termasuk pintu yang belum ditulis. */if(targetLangSurfaceBlocked(v)){showToast(FiezelI18n.t('bahasa.permukaan-terkunci',{bahasa:FiezelI18n.t('bahasa.'+activeTargetLang())}));return false}if(state.view&&state.view!==v&&state.view!=='chat'){state._previousView=state.view;}if(state.view==='chat'&&v!=='chat'){try{self.FiezelInteractiveChat?.unmount?.()}catch(_){}}if(opts?.viaHistory!==true)haptic('tap');uiSfx('nav');dropStages();if(opts?.viaHistory!==true)pushBackNavView(v);state.view=v;if(v==='classroom'||v==='home'){try{inboxPoll(v==='classroom')}catch(_){}}if(v==='home'){try{const cur=Number(sessionStorage.getItem('fz_today_vocab_visit')||0);sessionStorage.setItem('fz_today_vocab_visit',String(cur+1))}catch(_){}}try{const _targetView=(typeof TAB_PARENT!=='undefined'&&TAB_PARENT[v])?TAB_PARENT[v]:v;const _targetBtn=document.querySelector(`.bottomnav [data-view="${_targetView}"]`);if(_targetBtn)syncNavActivePill(_targetBtn)}catch(_){}const swap=()=>{save();if(!stageStack.length&&state.view===v)render()};const isBottomTab=['home','latihan','classroom','progress','online','profile'].includes(v);if(!isBottomTab&&document.startViewTransition&&state.preferences?.motion!==false&&!prefersReducedMotion()){vtViewPaint=true;try{const __vt=document.startViewTransition(swap);const __done=()=>{vtViewPaint=false};if(__vt&&__vt.finished&&typeof __vt.finished.finally==='function')__vt.finished.finally(__done);else setTimeout(__done,300)}catch(_){try{swap()}finally{vtViewPaint=false}}}else swap();return true} window.go=go;
+function go(v,opts){if((v==='ask'||v==='search')&&!aiDoorAllowed())return false;if(isTourActivelyLocking())return false;if(v==='chat'&&!aiDoorAllowed())return false;dismissAllModalsDefensive();if(isVerifiedTeacher()&&v!=='tutor'){v='tutor'}if(!VALID_VIEWS.has(v)){showToast(FiezelI18n.t('nav.halaman-tak-tersedia'));return false}/* m025-314: penolakan berbahasa duduk DI SINI, bukan di daftar kartu — setiap pintu ke permukaan yang belum punya isi bahasa target lewat go(), termasuk pintu yang belum ditulis. */if(targetLangSurfaceBlocked(v)){showToast(FiezelI18n.t('bahasa.permukaan-terkunci',{bahasa:FiezelI18n.t('bahasa.'+activeTargetLang())}));return false}if(state.view&&state.view!==v&&state.view!=='chat'){state._previousView=state.view;}if(state.view==='chat'&&v!=='chat'){try{self.FiezelInteractiveChat?.unmount?.()}catch(_){}}if(opts?.viaHistory!==true)haptic('tap');uiSfx('nav');dropStages();if(opts?.viaHistory!==true)pushBackNavView(v);state.view=v;if(v==='classroom'||v==='home'){try{inboxPoll(v==='classroom')}catch(_){}}if(v==='home'){try{const cur=Number(sessionStorage.getItem('fz_today_vocab_visit')||0);sessionStorage.setItem('fz_today_vocab_visit',String(cur+1))}catch(_){}}try{const _targetView=(typeof TAB_PARENT!=='undefined'&&TAB_PARENT[v])?TAB_PARENT[v]:v;const _targetBtn=document.querySelector(`.bottomnav [data-view="${_targetView}"]`);if(_targetBtn)syncNavActivePill(_targetBtn)}catch(_){}const swap=()=>{save();if(!stageStack.length&&!state.quizActive&&state.view===v)render()};const isBottomTab=['home','latihan','classroom','progress','online','profile'].includes(v);if(!isBottomTab&&document.startViewTransition&&state.preferences?.motion!==false&&!prefersReducedMotion()){vtViewPaint=true;try{const __vt=document.startViewTransition(swap);const __done=()=>{vtViewPaint=false};if(__vt&&__vt.finished&&typeof __vt.finished.then==='function')__vt.finished.catch(()=>{}).finally(__done);else setTimeout(__done,300)}catch(_){try{swap()}finally{vtViewPaint=false}}}else swap();return true} window.go=go;
 function handleTopbarBack(){if(typeof go!=='function')return;if(state.view==='chat'){const prev=state._previousView;if(prev&&VALID_VIEWS.has(prev)&&prev!=='chat'){go(prev);return;}if(typeof self.FiezelBackNav?.depth==='function'&&self.FiezelBackNav.depth()>0){try{if(self.FiezelBackNav.back())return;}catch(_){}}go('home');return;}const subViews=['grammar','vocab','skills','listening','speaking','reading','writing','library','kana','ask','search','story','news','pte'];if(subViews.includes(state.view)){go('latihan')}else{go('home')}} window.handleTopbarBack=handleTopbarBack;
 function pushBackNavView(v){try{return self.FiezelBackNav?.pushView?.(v)===true}catch{return false}}
 /* ---- m025-117 lapisan layar-di-dalam-view (stage) ---------------------------------
@@ -11847,7 +11973,18 @@ function disarmStageLayerSwap(){stageSwapArmed=false}
    (preseden "SATU pintu masuk stage" pada komentar W1 di bawah). 'quiz' mencakup semua
    sesi bernilai (grammar/vocab/reading/listening/adaptive/placement/level-exam/skip);
    teach-preview & classroom sengaja BUKAN lesson - itu layar keputusan, nav tetap ada. */
-const LESSON_STAGE_KINDS=new Set(['quiz','vocab-flashcards','vocab-review']);
+const LESSON_STAGE_KINDS=new Set(['quiz','grammar-lesson','vocab-flashcards','vocab-review']);
+function isInteractivePracticeActive(){
+  try{
+    if(stageStack.length>0||state?.quizActive===true)return true;
+    if(typeof document!=='undefined'&&document){
+      const cl=document.body?.classList;
+      if(cl&&(cl.contains('fz-lesson-mode')||cl.contains('fz-stage-quiz')||cl.contains('fz-view-chat')))return true;
+      if(typeof document.querySelector==='function'&&document.querySelector('#app .quiz-shell,#app .grammar-lesson-page,#app .writing-stage,#app .kana-quiz-shell,#fzMitraKaiwaStudioFrame,#modal.show .fz-zh-lesson-modal,#modal.show .fz-zh-lab-modal'))return true;
+    }
+  }catch(_){}
+  return false;
+}
 function syncLessonMode(){try{document.body?.classList?.toggle?.('fz-lesson-mode',stageStack.some(e=>e.lesson===true))}catch{}}
 function enterStage(kind,spec){
   const draw=typeof spec==='function'?spec:spec&&spec.draw;
@@ -11895,7 +12032,7 @@ function resumeDeferredWelcome(){
    Chromium: satu render() di tengah tes awal = kuis hilang, fz-stage-quiz lepas. Selama
    ada stage, tidak ada yang perlu digambar ulang: stage teratas memegang layarnya sendiri,
    dan view dasar dicat ulang saat stage terakhir ditinggalkan. */
-function repaintQuietly(){if(stageStack.length||_bootSplashBlockingAppRender())return false;try{render()}catch(_){}return true}
+function repaintQuietly(){if(isInteractivePracticeActive()||_bootSplashBlockingAppRender())return false;try{render()}catch(_){}return true}
 /**
  * Dipanggil HANYA oleh jalur riwayat. False berarti stage ini sudah tidak ada di layar
  * (murid meninggalkannya lewat navigasi bawah, misalnya), sehingga tekanan kembali tidak
@@ -11955,7 +12092,7 @@ function exitStage(){if(!leaveStage())return false;uiSfx('nav');drawTopScreen();
    ke dismiss(), yang ikut membawa semua yang menumpuk di atasnya. */
 function dropStages(){if(!stageStack.length)return false;const first=stageStack[0];runStageLeave(stageStack.splice(0).reverse());syncLessonMode();try{self.FiezelBackNav?.dismiss?.(first.id)}catch{}return true}
 function stageDepth(){return stageStack.length}
-self.FiezelStage={enter:enterStage,leave:leaveStage,leaveAll:leaveAllStages,depth:stageDepth,lessonMode:()=>document.body?.classList?.contains?.('fz-lesson-mode')===true};
+self.FiezelStage={enter:enterStage,leave:leaveStage,leaveAll:leaveAllStages,depth:stageDepth,lessonMode:()=>document.body?.classList?.contains?.('fz-lesson-mode')===true,isInteractiveActive:isInteractivePracticeActive};
 window.exitStage=exitStage;
 function levelControlMarkup(){const level=getActiveLevel();return `<button type="button" class="active-level-control" onclick="openLevelPanel()" aria-label="${FiezelI18n.t('level.aria-ganti')}"><span>${FiezelI18n.t('level.label-tombol')}</span><strong>${esc(jaCourseOn()?FiezelJaUi.jlptLabel(level):level)}</strong><small>${FiezelI18n.t('level.ganti')}</small></button>`}
 function setActiveLevel(level){const next=String(level||'').toUpperCase();if(!LEVELS.includes(next))return false;/* m028-06: DEFAULT-ALLOW. Guard hanya menolak level yang benar-benar TERKUNCI akibat
@@ -11968,7 +12105,7 @@ function usePlacementLevel(){try{if(state.activeSession)abandonActiveSession('le
    benar disabled. Penolakannya tetap ada di setActiveLevel(), jadi menyembunyikan tombol
    bukan satu-satunya pertahanan. Nama fungsi ini sengaja tetap openLevelPanel: kontrak
    tests/level-grammar-contract-test.js hanya mengizinkan iterasi LEVELS di pemilih level. */
-function openLevelPanel(){const current=getActiveLevel(),estimated=placementLevel(),manual=activeLevelIsManual(),verified=verifiedLevel(state),trust=levelTrustState(state),examLevel=nextVerifiableLevel(state),examWait=examLevel?levelExamCooldownRemaining(examLevel,state):0;
+function openLevelPanel(){if(isTourActivelyLocking())return false;const current=getActiveLevel(),estimated=placementLevel(),manual=activeLevelIsManual(),verified=verifiedLevel(state),trust=levelTrustState(state),examLevel=nextVerifiableLevel(state),examWait=examLevel?levelExamCooldownRemaining(examLevel,state):0;
  const shownLevels = (typeof jaCourseOn==='function'&&jaCourseOn()) ? LEVELS.filter(l=>l!=='C2') : LEVELS;
  const cards=shownLevels.map(level=>{
   const locked=isLevelLocked(state,level),position=LEVELS.indexOf(level)-LEVELS.indexOf(verified);
@@ -12427,6 +12564,15 @@ function pteAcademicView(){
   }
 }
 window.pteAcademicView=pteAcademicView;
+function scholarshipRadarView(){
+  if(self.FiezelScholarshipRadar && typeof self.FiezelScholarshipRadar.mount==='function'){
+    self.FiezelScholarshipRadar.mount($('app'));
+  } else {
+    shell(FiezelI18n.t('beasiswa.hub.title'),FiezelI18n.t('beasiswa.hub.subtitle'),
+      '<div class="card"><p>' + esc(FiezelI18n.t('beasiswa.loading')) + '</p></div>');
+  }
+}
+window.scholarshipRadarView=scholarshipRadarView;
 function latihanCards(){
   const punyaSkillsJa=!targetLangSurfaceBlocked('skills');
   const cards=[
@@ -12443,14 +12589,15 @@ function latihanCards(){
   if(activeTargetLang()==='en'){
     cards.push({view:'pte',icon:'test',label:FiezelI18n.t('pte.title'),note:FiezelI18n.t('latihan.pte-note')});
   }
-  /* Kursus Jepang membuka dengan tabel kana, chokai, kanji, moshi & cerita dokkai: fitur latihan lengkap JLPT. */
+  /* Kursus Jepang membuka dengan tabel kana, dojo visual interaktif, chokai, kanji, moshi & cerita dokkai. */
   const kanaCard=jaCourseOn()?FiezelJaUi.kanaCardMarkup():'';
+  const visualDojoCard=(jaCourseOn()&&typeof FiezelJaUi.visualDojoCardMarkup==='function')?FiezelJaUi.visualDojoCardMarkup():'';
   const chokaiCard=jaCourseOn()?FiezelJaUi.chokaiCardMarkup():'';
   const kanjiCard=jaCourseOn()?FiezelJaUi.kanjiCardMarkup():'';
   const moshiCard=jaCourseOn()?FiezelJaUi.moshiCardMarkup():'';
   const storyCard=jaCourseOn()?`
     <button type="button" class="launch-card ja-story-card" onclick="go('story')" aria-label="${esc(FiezelI18n.t('story.library_title'))}">
-      <span class="launch-icon ja-glyph" aria-hidden="true" style="font-size:22px;">👘</span>
+      <span class="launch-icon" aria-hidden="true"><i class="fz-i" data-fz-icon="torii" aria-hidden="true"></i></span>
       <span><small>${FiezelI18n.t('story.library_card_sub')}</small><b>${FiezelI18n.t('story.library_card_title')}</b></span>
       <i data-lucide="arrow-up-right"></i>
     </button>
@@ -12458,7 +12605,7 @@ function latihanCards(){
   if(zhCourseOn()&&typeof FiezelMandarinUI!=='undefined'&&typeof FiezelMandarinUI.renderLatihanCards==='function'){
     return FiezelMandarinUI.renderLatihanCards();
   }
-  return kanaCard+chokaiCard+kanjiCard+moshiCard+storyCard+cards.map(c=>{
+  return kanaCard+visualDojoCard+chokaiCard+kanjiCard+moshiCard+storyCard+cards.map(c=>{
     const iconSpan = `<span class="launch-icon"><i class="fz-i" data-fz-icon="${esc(c.icon)}" aria-hidden="true"></i></span>`;
     return `<button class="launch-card" onclick="go('${esc(c.view)}')" aria-label="${esc(c.label)}">${iconSpan}<span><small>${esc(c.note)}</small><b>${esc(c.label)}</b></span><i data-lucide="arrow-up-right"></i></button>`;
   }).join('');
@@ -12581,8 +12728,9 @@ function latihan(){
   /* levelControlMarkup() sudah dipasang shell() di kanan judul, jadi level aktif tetap
      terbaca DAN tetap bisa diganti dari layar ini - tanpa keping level kedua yang
      mengulang angka yang sama beberapa piksel di sebelahnya. */
+  const schBanner=(typeof self!=='undefined'&&self.FiezelScholarshipRadar&&typeof self.FiezelScholarshipRadar.activeStudyBannerMarkup==='function')?self.FiezelScholarshipRadar.activeStudyBannerMarkup():'';
   shell(FiezelI18n.t('latihan.judul'),FiezelI18n.t('latihan.lead'),
-    `${jaCourseOn()?FiezelJaUi.togglesMarkup():(zhCourseOn()?zhTogglesMarkup():'')}${continueLearningCard()}<div class="learning-launcher">${latihanCards()}</div>${aiBoosterCard()}`);
+    `${schBanner}${jaCourseOn()?FiezelJaUi.togglesMarkup():(zhCourseOn()?zhTogglesMarkup():'')}${continueLearningCard()}<div class="learning-launcher">${latihanCards()}</div>${aiBoosterCard()}`);
 }
 
 function openKanjiPractice(){
@@ -13057,7 +13205,7 @@ function todayHomeMarkup(){
   const primaryBtnText = hasTestedLevel ? label : FiezelI18n.t('home.kartu1-cta-tes');
   const primaryBtnAction = hasTestedLevel
     ? (aksi || 'startAdaptive()')
-    : "go('test')";
+    : 'openPlacementPreflightModal()';
 
   /* Tanggal & jam menurut locale murid (Intl), bukan tabel nama hari/bulan buatan tangan. */
   const nowObj = new Date();
@@ -13093,132 +13241,90 @@ function todayHomeMarkup(){
     timeGreeting = FiezelI18n.t(timeKey);
   } catch(_) {}
 
-  const homeTop = `<div class="fz-vissol-bg-motion" aria-hidden="true">`
-    + `<div class="fz-motion-aura"></div>`
-    + `<div class="fz-motion-rings-wrap">`
-    + `<svg class="fz-motion-rings" viewBox="0 0 640 640">`
-    + `<circle class="fx-ring fx-ring-1" cx="320" cy="320" r="280"/>`
-    + `<circle class="fx-ring fx-ring-2" cx="320" cy="320" r="210"/>`
-    + `<circle class="fx-ring fx-ring-3" cx="320" cy="320" r="140"/>`
-    + `<path class="fx-draw fx-draw-1" d="M30 460 C150 460 180 290 320 290 C460 290 490 140 610 140"/>`
-    + `<path class="fx-draw fx-draw-2" d="M40 180 C160 180 190 360 320 360 C450 360 520 480 600 480"/>`
+  const hasPersonalName = !learnerNameMissing() && currentLearner !== FALLBACK_LEARNER_NAME && !isPlaceholderAccountName(currentLearner);
+  const defaultFocusKey = activeTargetLang() === 'ja' ? 'skill.vocab' : (activeTargetLang() === 'zh' ? 'skill.vocab' : 'skill.grammar');
+  const focusLabel = (typeof braincoreFocusName === 'function' ? braincoreFocusName() : '') || FiezelI18n.t(defaultFocusKey);
+  const motif06Svg = `<div class="fz-arah2-welcome-motif" aria-hidden="true">`
+    + `<svg viewBox="-260 -260 520 520" focusable="false">`
+    + `<circle cx="0" cy="0" r="54" fill="none" stroke="#EA580C" stroke-width="1.2"/>`
+    + `<circle cx="0" cy="0" r="68" fill="none" stroke="#F59E0B" stroke-width="1.2"/>`
+    + `<circle cx="0" cy="0" r="82" fill="none" stroke="#EA580C" stroke-width="1.15"/>`
+    + `<circle cx="0" cy="0" r="96" fill="none" stroke="#F59E0B" stroke-width="1.15"/>`
+    + `<circle cx="0" cy="0" r="112" fill="none" stroke="#EA580C" stroke-width="1.1"/>`
+    + `<circle cx="0" cy="0" r="128" fill="none" stroke="#F59E0B" stroke-width="1.1"/>`
+    + `<circle cx="0" cy="0" r="146" fill="none" stroke="#EA580C" stroke-width="1.05"/>`
+    + `<circle cx="0" cy="0" r="166" fill="none" stroke="#F59E0B" stroke-width="1.05"/>`
+    + `<circle cx="0" cy="0" r="188" fill="none" stroke="#EA580C" stroke-width="1"/>`
+    + `<circle cx="0" cy="0" r="212" fill="none" stroke="#F59E0B" stroke-width="1"/>`
+    + `<circle cx="0" cy="0" r="238" fill="none" stroke="#EA580C" stroke-width="0.95"/>`
+    + `<path d="M -82 0 A 82 82 0 0 1 -41 -71" fill="none" stroke="#EA580C" stroke-width="7.5" stroke-linecap="round"/>`
+    + `<path d="M -110.3 19.4 A 112 112 0 0 1 -72 -85.8" fill="none" stroke="#F59E0B" stroke-width="7.5" stroke-linecap="round"/>`
+    + `<path d="M -141 37.8 A 146 146 0 0 1 -105 -101.4" fill="none" stroke="#EA580C" stroke-width="7.5" stroke-linecap="round"/>`
+    + `<path d="M -178.8 58.1 A 188 188 0 0 1 -148.1 -115.7" fill="none" stroke="#F59E0B" stroke-width="7.5" stroke-linecap="round"/>`
     + `</svg>`
-    + `</div>`
-    + `<svg class="fzflow-net" viewBox="0 0 800 450" preserveAspectRatio="none">`
-    + `<line x1="380" y1="180" x2="310" y2="120"/>`
-    + `<line x1="380" y1="180" x2="450" y2="100"/>`
-    + `<line x1="380" y1="180" x2="280" y2="230"/>`
-    + `<line x1="380" y1="180" x2="460" y2="240"/>`
-    + `<line x1="380" y1="180" x2="380" y2="50"/>`
-    + `<line x1="380" y1="180" x2="350" y2="310"/>`
-    + `<line x1="380" y1="180" x2="520" y2="180"/>`
-    + `<line x1="380" y1="180" x2="220" y2="170"/>`
-    + `<circle cx="380" cy="180" r="4.5" class="fzflow-node-core"/>`
-    + `<circle cx="310" cy="120" r="3"/>`
-    + `<circle cx="450" cy="100" r="3"/>`
-    + `<circle cx="280" cy="230" r="3"/>`
-    + `<circle cx="460" cy="240" r="3"/>`
-    + `<circle cx="380" cy="50" r="2.8"/>`
-    + `<circle cx="350" cy="310" r="2.8"/>`
-    + `<circle cx="520" cy="180" r="3"/>`
-    + `<circle cx="220" cy="170" r="3"/>`
-    + `</svg>`
-    + `<span class="spark sp1"></span><span class="spark sp2"></span><span class="spark sp3"></span><span class="spark sp4"></span>`
-    + `<span class="spark sp5"></span><span class="spark sp6"></span><span class="spark sp7"></span><span class="spark sp8"></span>`
-    + `</div>`
-    + `<div class="fz-welcome-header tactile-welcome-bar fz-vissol-welcome">`
-    + `<div class="fz-vissol-header-wave-bg" aria-hidden="true">`
-    + `<svg viewBox="0 0 420 180" width="100%" height="100%" preserveAspectRatio="none">`
-    + `<defs>`
-    + `<linearGradient id="fzDuneGrad1" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FDE68A" stop-opacity="0.85"/><stop offset="55%" stop-color="#FEF08A" stop-opacity="0.5"/><stop offset="100%" stop-color="#FFFDF7" stop-opacity="0"/></linearGradient>`
-    + `<linearGradient id="fzDuneGrad2" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FCD34D" stop-opacity="0.45"/><stop offset="70%" stop-color="#FDE68A" stop-opacity="0.2"/><stop offset="100%" stop-color="#FFFDF7" stop-opacity="0"/></linearGradient>`
-    + `</defs>`
-    + `<path d="M 120 0 C 190 20, 240 60, 270 100 C 300 135, 340 160, 420 150 L 420 0 Z" fill="url(#fzDuneGrad2)"/>`
-    + `<path d="M 180 0 C 235 25, 275 70, 305 110 C 335 145, 370 170, 420 170 L 420 0 Z" fill="url(#fzDuneGrad1)"/>`
-    + `</svg>`
-    + `</div>`
-    + `<div class="tactile-welcome-inner fz-vissol-welcome-inner">`
-    + `<div class="tactile-welcome-left fz-vissol-welcome-left">`
-    + `<div class="tactile-kicker-row fz-vissol-kicker-row">`
-    + `<span class="tactile-kicker-dot" aria-hidden="true" style="display:none;"></span>`
-    + `<span class="tactile-kicker-text" style="display:none;">${esc(FiezelI18n.t('home.kicker-sesi', 'SESI HARI INI'))}</span>`
-    + `<span class="fz-vissol-greeting-time">${timeGreeting},</span>`
-    + `</div>`
-    + `<h1 class="fz-greet-title fz-vissol-title">${esc(currentLearner || 'Haiza')}!<span class="sr-only" style="display:none;">${esc(FiezelI18n.t('home.sapa', { nama: currentLearner }))}</span></h1>`
-    + `<div class="fz-vissol-sub">`
-    + `<span>${esc(FiezelI18n.t('home.semangat-sub-1', 'Semangat terus belajar hari ini.'))}</span>`
-    + `<span>${esc(FiezelI18n.t('home.semangat-sub-2', 'Kamu pasti bisa!'))}</span>`
+    + `</div>`;
+  const homeTop = `<div class="fz-welcome-header tactile-welcome-bar fz-vissol-welcome fz-arah2-welcome">`
+    + motif06Svg
+    + `<div class="tactile-welcome-inner fz-vissol-welcome-inner fz-arah2-welcome-inner">`
+    + `<div class="tactile-welcome-left fz-vissol-welcome-left fz-arah2-welcome-left">`
+    + (hasPersonalName
+        ? `<span class="fz-arah2-greet-kicker">${esc(timeGreeting)}</span><h1 class="fz-greet-title fz-vissol-title">${esc(currentLearner)}</h1>`
+        : `<h1 class="fz-greet-title fz-vissol-title is-solo-greet">${esc(timeGreeting)}</h1>`)
+    + `<div class="fz-arah2-spec-row">`
+    +   `<button type="button" class="fz-arah2-spec-key is-level" onclick="openLevelPanel()" aria-label="${esc(FiezelI18n.t('home.level-title-attr'))}"><i class="fz-spec-dot" aria-hidden="true"></i><small class="fz-spec-desk-lbl">LVL</small><span>${esc(displayLevel(todayLevel))}</span><em aria-hidden="true">▾</em></button>`
+    +   `<button type="button" class="fz-arah2-spec-key is-gem" id="homeGemChip" onclick="go('progress')" aria-label="Saldo Gem Diamond"><svg viewBox="0 0 24 24" width="13" height="13" fill="#38BDF8" stroke="#0284C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex-shrink:0;"><polygon points="6 3 18 3 22 9 12 22 2 9"/><path d="M2 9h20" stroke="#E0F2FE" stroke-width="1.5"/></svg><span>${gemsBalance()}</span></button>`
+    +   `<button type="button" class="fz-arah2-spec-key is-focus" onclick="${primaryBtnAction}"><small>${esc(FiezelI18n.t('home.arah2.fokus-tag'))}</small><span>${esc(focusLabel)}</span></button>`
     + `</div>`
     + `</div>`
-    + `<div class="fz-vissol-mascot-wrap${(typeof window !== 'undefined' && !(window.FiezelMochiCompanion?.isFailed?.()) && !(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)) ? ' has-3d-mochi' : ''}" role="button" tabindex="0" aria-label="Mochi 3D Mascot" data-testid="home-mochi-mascot" onclick="try{window.FiezelMochiCompanion?.interact?.();}catch(_){}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();try{window.FiezelMochiCompanion?.interact?.();}catch(_){}}">`
-    + `<div class="fz-vissol-mascot-cloud-bg" aria-hidden="true"></div>`
-    + `<img src="./assets/brand/paw-mochi-idle.svg" alt="Mochi Mascot" class="fz-vissol-mascot-img"${(typeof window !== 'undefined' && !(window.FiezelMochiCompanion?.isFailed?.()) && !(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)) ? ' style="display:none;"' : ''} />`
-    + `</div>`
-    + (currentStreak > 0 ? `<div class="tactile-streak-badge" style="display:none;" title="${esc(FiezelI18n.t('today.streak', { days: currentStreak }))}">`
-    + flameSvg
-    + `<span class="tactile-streak-val">${currentStreak}</span>`
-    + `<span class="tactile-streak-lbl">${esc(FiezelI18n.t('home.streak-hari', 'HARI'))}</span>`
-    + `</div>` : '')
+    + (() => {
+        const home3dMochiOk = (typeof window !== 'undefined' && !(window.FiezelMochiCompanion?.isFailed?.()) && !(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) && state?.preferences?.motion !== false);
+        const calmMochiFallbackSvg = `<svg class="fz-vissol-mascot-fallback-svg" viewBox="0 0 120 112" width="118" height="110" aria-hidden="true" focusable="false"><defs><radialGradient id="fzHomeMochiBody" cx="46%" cy="36%" r="60%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="72%" stop-color="#FAF6F2"/><stop offset="100%" stop-color="#F2E6E2"/></radialGradient></defs><ellipse cx="60" cy="100" rx="34" ry="5.5" fill="rgba(22,22,24,0.10)"/><path d="M35 32 C31 16, 44 14, 50 26 Z" fill="#FAF5F2" stroke="#F0E2DE" stroke-width="1.2"/><path d="M37 29 C35 20, 43 19, 47 26 Z" fill="#F9A8C4" opacity="0.78"/><path d="M85 32 C89 16, 76 14, 70 26 Z" fill="#FAF5F2" stroke="#F0E2DE" stroke-width="1.2"/><path d="M83 29 C85 20, 77 19, 73 26 Z" fill="#F9A8C4" opacity="0.78"/><path d="M22 64 C22 35, 38 24, 60 24 C82 24, 98 35, 98 64 C98 84, 84 92, 60 92 C36 92, 22 84, 22 64 Z" fill="url(#fzHomeMochiBody)" stroke="rgba(22,22,24,0.05)" stroke-width="1"/><ellipse cx="36" cy="67" rx="7.5" ry="4" fill="#FDA4AF" opacity="0.42"/><ellipse cx="84" cy="67" rx="7.5" ry="4" fill="#FDA4AF" opacity="0.42"/><circle cx="45" cy="59" r="7.5" fill="#3B282A"/><circle cx="42.6" cy="56.4" r="2.5" fill="#FFFFFF"/><circle cx="47.5" cy="61.6" r="1.2" fill="#FFFFFF" opacity="0.85"/><circle cx="75" cy="59" r="7.5" fill="#3B282A"/><circle cx="72.6" cy="56.4" r="2.5" fill="#FFFFFF"/><circle cx="77.5" cy="61.6" r="1.2" fill="#FFFFFF" opacity="0.85"/><path d="M55.5 63.5 Q57.8 66.4 60 63.8 Q62.2 66.4 64.5 63.5" fill="none" stroke="#3B282A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        return `<div class="fz-vissol-mascot-wrap${home3dMochiOk ? ' has-3d-mochi' : ''}" role="button" tabindex="0" aria-label="Mochi 3D Mascot" data-testid="home-mochi-mascot" onclick="try{window.FiezelMochiCompanion?.interact?.();}catch(_){}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();try{window.FiezelMochiCompanion?.interact?.();}catch(_){}}">${home3dMochiOk ? '' : calmMochiFallbackSvg}</div>`;
+      })()
     + `</div>`
     + `</div>`;
 
-  /* Quick Practice (4-Grid Learning Cards) */
+  /* Quick Practice (Arah II: 1 Wide SRS Flashcard + 3 Physical Synthesizer Keycaps) */
+  const hiddenTargetChip = `<div style="display:none !important;" aria-hidden="true">${targetLangChipMarkup()}</div>`;
   const quickPracticeCard = `
-    <section class="quick-practice-section fz-vissol-learning-hub" aria-label="${esc(FiezelI18n.t('home.latihan-singkat'))}">
-      ${targetLangChipMarkup()}
-      <div class="fz-vissol-grid">
-        <div class="fz-vissol-tile is-vocab" role="button" tabindex="0" onclick="go('vocab')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('vocab')}">
-          <div class="fz-vissol-tile-top">
-            <span class="fz-vissol-tile-icon is-vocab-icon">ABC</span>
-            <span class="fz-vissol-tile-chevron is-vocab-chevron">›</span>
-          </div>
-          <div class="fz-vissol-tile-bottom">
-            <h3 class="fz-vissol-tile-title">${esc(FiezelI18n.t('skill.vocab', 'Vocabulary'))}</h3>
-            <p class="fz-vissol-tile-sub">${esc(FiezelI18n.t('home.tile-vocab-sub', 'Kosakata'))}</p>
+    <section class="quick-practice-section fz-vissol-learning-hub fz-arah2-skill-deck" aria-label="${esc(FiezelI18n.t('home.latihan-singkat'))}">
+      <div class="fz-arah2-srs-wide" role="button" tabindex="0" onclick="go('vocab')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('vocab')}">
+        <div class="fz-arah2-srs-left">
+          <span class="fz-arah2-srs-ico" aria-hidden="true"><i class="fz-i" data-fz-icon="vocab"></i></span>
+          <div class="fz-arah2-srs-copy">
+            <h3 class="fz-vissol-tile-title">${esc(FiezelI18n.t('skill.vocab'))}</h3>
           </div>
         </div>
-
-        <div class="fz-vissol-tile is-grammar" role="button" tabindex="0" onclick="go('grammar')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('grammar')}">
+        <span class="fz-arah2-srs-pill">${esc((typeof homeVocabStats === 'function' && homeVocabStats().due > 0) ? FiezelI18n.t('home.arah2.srs-due-pill', { n: homeVocabStats().due }) : displayLevel(todayLevel))} <i aria-hidden="true">›</i></span>
+      </div>
+      <div class="fz-vissol-grid fz-arah2-synth-grid">
+        <div class="fz-vissol-tile fz-arah2-synth-key is-grammar" role="button" tabindex="0" onclick="go('grammar')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('grammar')}">
           <div class="fz-vissol-tile-top">
-            <span class="fz-vissol-tile-icon is-grammar-icon">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
-              </svg>
-            </span>
-            <span class="fz-vissol-tile-chevron is-grammar-chevron">›</span>
+            <span class="fz-arah2-key-idx">02</span>
+            <span class="fz-arah2-key-glyph" aria-hidden="true"><i class="fz-i" data-fz-icon="grammar"></i></span>
           </div>
           <div class="fz-vissol-tile-bottom">
-            <h3 class="fz-vissol-tile-title">${esc(FiezelI18n.t('skill.grammar', 'Grammar'))}</h3>
-            <p class="fz-vissol-tile-sub">${esc(FiezelI18n.t('home.tile-grammar-sub', 'Tata bahasa'))}</p>
+            <h3 class="fz-vissol-tile-title">${esc(FiezelI18n.t('skill.grammar'))}</h3>
+            <p class="fz-vissol-tile-sub">${esc(FiezelI18n.t('home.tile-grammar-sub'))}</p>
           </div>
         </div>
-
-        <div class="fz-vissol-tile is-reading" role="button" tabindex="0" onclick="go('reading')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('reading')}">
+        <div class="fz-vissol-tile fz-arah2-synth-key is-reading" role="button" tabindex="0" onclick="go('reading')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('reading')}">
           <div class="fz-vissol-tile-top">
-            <span class="fz-vissol-tile-icon is-reading-icon">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-              </svg>
-            </span>
-            <span class="fz-vissol-tile-chevron is-reading-chevron">›</span>
+            <span class="fz-arah2-key-idx">03</span>
+            <span class="fz-arah2-key-glyph" aria-hidden="true"><i class="fz-i" data-fz-icon="reading"></i></span>
           </div>
           <div class="fz-vissol-tile-bottom">
-            <h3 class="fz-vissol-tile-title">${esc(FiezelI18n.t('skill.reading', 'Reading'))}</h3>
-            <p class="fz-vissol-tile-sub">${esc(FiezelI18n.t('home.tile-reading-sub', 'Pemahaman teks'))}</p>
+            <h3 class="fz-vissol-tile-title">${esc(FiezelI18n.t('skill.reading'))}</h3>
+            <p class="fz-vissol-tile-sub">${esc(FiezelI18n.t('home.tile-reading-sub'))}</p>
           </div>
         </div>
-
-        <div class="fz-vissol-tile is-listening" role="button" tabindex="0" onclick="if(activeTargetLang()==='ja'&&window.openListeningPanel)openListeningPanel(typeof FiezelJaUi!=='undefined'?FiezelJaUi.jlptLabel('${esc(todayLevel||'A1')}'):'N5');else go('skills');" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();if(activeTargetLang()==='ja'&&window.openListeningPanel)openListeningPanel(typeof FiezelJaUi!=='undefined'?FiezelJaUi.jlptLabel('${esc(todayLevel||'A1')}'):'N5');else go('skills');}">
+        <div class="fz-vissol-tile fz-arah2-synth-key is-listening" role="button" tabindex="0" onclick="if(activeTargetLang()==='ja'&&window.openListeningPanel)openListeningPanel(typeof FiezelJaUi!=='undefined'?FiezelJaUi.jlptLabel('${esc(todayLevel||'A1')}'):'N5');else if(activeTargetLang()==='zh'&&self.FiezelMandarinUI?.openListeningModal)FiezelMandarinUI.openListeningModal();else go('skills');" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();if(activeTargetLang()==='ja'&&window.openListeningPanel)openListeningPanel(typeof FiezelJaUi!=='undefined'?FiezelJaUi.jlptLabel('${esc(todayLevel||'A1')}'):'N5');else if(activeTargetLang()==='zh'&&self.FiezelMandarinUI?.openListeningModal)FiezelMandarinUI.openListeningModal();else go('skills');}">
           <div class="fz-vissol-tile-top">
-            <span class="fz-vissol-tile-icon is-listening-icon">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
-              </svg>
-            </span>
-            <span class="fz-vissol-tile-chevron is-listening-chevron">›</span>
+            <span class="fz-arah2-key-idx">04</span>
+            <span class="fz-arah2-key-glyph" aria-hidden="true"><i class="fz-i" data-fz-icon="listening"></i></span>
           </div>
           <div class="fz-vissol-tile-bottom">
-            <h3 class="fz-vissol-tile-title">${esc(FiezelI18n.t('home.tile-listening-title', 'Listening & Writing'))}</h3>
+            <h3 class="fz-vissol-tile-title">${esc(FiezelI18n.t('home.chip-dengar'))}</h3>
             <p class="fz-vissol-tile-sub">${esc(FiezelI18n.t('home.chip-dengar-sub'))}</p>
           </div>
         </div>
@@ -13520,117 +13626,36 @@ function todayHomeMarkup(){
   const heroKickerText=selesai?FiezelI18n.t('today.selesai-judul'):heroModel.kicker;
   const heroBtnLabel=selesai?FiezelI18n.t('today.selesai-cta'):heroCtaText;
   const heroPills=selesai?[{kind:'selesai',icon:'check-circle-2',text:FiezelI18n.t('today.selesai-body')}]:heroModel.pil;
+  const showPlacementHighlight = !hasTestedLevel && !selesai;
+  const placementCompassSvg = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg>`;
   const heroCard = `
-    <section class="hero-card fz-vissol-hero-card${heroModel.kata.mode==='rawan'?' is-rawan':''}${selesai?' is-done':''}" id="heroCard" data-testid="hero-rencana" data-done="${selesai?'1':'0'}">
-      <div class="fz-vissol-hero-bg-curve" aria-hidden="true">
-        <svg viewBox="0 0 260 200" width="260" height="200" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="fzHeroDuneGrad" x1="1" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.45"/>
-              <stop offset="60%" stop-color="#FEF3C7" stop-opacity="0.30"/>
-              <stop offset="100%" stop-color="#FFFDF7" stop-opacity="0"/>
-            </linearGradient>
-          </defs>
-          <path d="M 70 0 C 120 30, 155 75, 175 120 C 195 160, 225 185, 260 190 L 260 0 Z" fill="url(#fzHeroDuneGrad)"/>
-        </svg>
-      </div>
-      <div class="fz-vissol-hero-content">
-        <div class="fz-vissol-hero-left">
-          <div class="fz-vissol-hero-badge-row">
-            <span class="fz-vissol-target-icon">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10" stroke="#EA580C" stroke-width="2" fill="#FFEDD5"/>
-                <circle cx="12" cy="12" r="6" stroke="#C2410C" stroke-width="2" fill="#FED7AA"/>
-                <circle cx="12" cy="12" r="2" fill="#9A3412"/>
+    <section class="hero-card fz-vissol-hero-card fz-arah2-cmd-card${heroModel.kata.mode==='rawan'?' is-rawan':''}${selesai?' is-done':''}${showPlacementHighlight?' is-placement-highlight':''}" id="heroCard" data-testid="hero-rencana" data-done="${selesai?'1':'0'}" data-placement-needed="${showPlacementHighlight?'1':'0'}" onclick="${primaryBtnAction}">
+      <div class="fz-arah2-cmd-left">
+        ${showPlacementHighlight
+          ? `<div class="fz-arah2-cmd-ring is-placement-badge" aria-hidden="true">${placementCompassSvg}</div>`
+          : `<div class="fz-arah2-cmd-ring" aria-hidden="true">
+              <svg viewBox="0 0 44 44" width="44" height="44">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="#ECEAE3" stroke-width="4"/>
+                <circle cx="22" cy="22" r="18" fill="none" stroke="#E59A23" stroke-width="4" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="${(113.1 * (1 - Math.max(0.08, (Number(rhythmPct) || 0) / 100))).toFixed(2)}" transform="rotate(-90 22 22)"/>
               </svg>
-            </span>
-            <span class="fz-vissol-badge-text">${esc(FiezelI18n.t('home.mulai-sesi-badge', 'Mulai Sesi Hari Ini'))}</span>
-          </div>
-
-          <h2 class="fz-vissol-hero-title">${esc(selesai ? FiezelI18n.t('today.selesai-judul') : (hasTestedLevel ? FiezelI18n.t('today.cta-lanjut') : FiezelI18n.t('home.cari-level')))}</h2>
-          <p class="fz-vissol-hero-desc">${esc(FiezelI18n.t('home.hero-desc', 'Uji pemahamanmu hari ini dan lihat perkembangan belajarmu.'))}</p>
-
-          <div class="fz-vissol-chips-row">
-            <span class="fz-vissol-meta-chip">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-              </svg>
-              <span>${esc(FiezelI18n.t('home.meta-menit', { menit: shape.menit || 8 }, `± ${shape.menit || 8} menit`))}</span>
-            </span>
-            <span class="fz-vissol-meta-chip">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
-              </svg>
-              <span>${esc(FiezelI18n.t('home.meta-soal', { level: displayLevel(todayLevel), soal: shape.soal || 6 }, `Level ${displayLevel(todayLevel)} • ${shape.soal || 6}`))}</span>
-            </span>
-          </div>
-        </div>
-
-        <div class="fz-vissol-hero-illus" aria-hidden="true">
-          <svg viewBox="0 0 160 140" width="100" height="88" style="display:block; overflow:visible;">
-            <defs>
-              <filter id="padGlow" x="-20%" y="-20%" width="145%" height="145%">
-                <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#F59E0B" flood-opacity="0.14"/>
-              </filter>
-              <filter id="pencilShad" x="-25%" y="-25%" width="150%" height="150%">
-                <feDropShadow dx="2" dy="5" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.15"/>
-              </filter>
-              <linearGradient id="padGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#FFFFFF"/>
-                <stop offset="100%" stop-color="#FDFBF7"/>
-              </linearGradient>
-              <linearGradient id="pBodyMid" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#FDE047"/>
-                <stop offset="100%" stop-color="#FBBF24"/>
-              </linearGradient>
-              <linearGradient id="pBodyDark" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#F59E0B"/>
-                <stop offset="100%" stop-color="#D97706"/>
-              </linearGradient>
-            </defs>
-
-            <!-- Tilted Pure White Checklist Sheet -->
-            <g transform="translate(42, 12) rotate(-4 50 55)" filter="url(#padGlow)">
-              <rect x="0" y="0" width="84" height="104" rx="16" fill="url(#padGrad)" stroke="#F8FAFC" stroke-width="1.5"/>
-
-              <!-- Item 1 (Checked Golden-Orange Checkbox) -->
-              <rect x="13" y="16" width="16" height="16" rx="4.5" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2.2"/>
-              <path d="M16.5 24 L20 27.5 L25.5 20.5" fill="none" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-              <rect x="35" y="21.5" width="36" height="5" rx="2.5" fill="#E2E8F0"/>
-
-              <!-- Item 2 (Clean Empty Checkbox) -->
-              <rect x="13" y="42" width="16" height="16" rx="4.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
-              <rect x="35" y="47.5" width="30" height="5" rx="2.5" fill="#EEF2F6"/>
-
-              <!-- Item 3 (Clean Empty Checkbox) -->
-              <rect x="13" y="68" width="16" height="16" rx="4.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
-              <rect x="35" y="73.5" width="24" height="5" rx="2.5" fill="#EEF2F6"/>
-            </g>
-
-            <!-- 3D Yellow Pencil Angled Across Sheet -->
-            <g transform="translate(44, 24) rotate(-42 50 60)" filter="url(#pencilShad)">
-              <rect x="42" y="6" width="16" height="12" rx="4" fill="#C084FC"/>
-              <rect x="42" y="18" width="16" height="6" fill="#E2E8F0"/>
-              <line x1="42" y1="21" x2="58" y2="21" stroke="#94A3B8" stroke-width="0.8"/>
-              <rect x="42" y="24" width="10" height="58" fill="url(#pBodyMid)"/>
-              <rect x="52" y="24" width="6" height="58" fill="url(#pBodyDark)"/>
-              <polygon points="42,82 58,82 50,98" fill="#FEF3C7"/>
-              <polygon points="47,92 53,92 50,98" fill="#1E293B"/>
-            </g>
-          </svg>
+              <span>${Number(rhythmPct) || 0}%</span>
+            </div>`}
+        <div class="fz-arah2-cmd-copy">
+          ${showPlacementHighlight ? `<span class="fz-placement-kicker">${esc(FiezelI18n.t('home.arah2.tes-level-tag'))}</span>` : ''}
+          <h2 class="fz-vissol-hero-title${showPlacementHighlight?' is-placement-title':''}">${esc(selesai ? FiezelI18n.t('today.selesai-judul') : (hasTestedLevel ? FiezelI18n.t('today.cta-lanjut') : FiezelI18n.t('home.arah2.tes-level-title')))}</h2>
+          <p class="fz-vissol-hero-desc${showPlacementHighlight?' is-placement-desc':''}">${showPlacementHighlight
+            ? esc(FiezelI18n.t('home.arah2.tes-level-desc', { menit: placementMinutes() || 5 }))
+            : `${esc(FiezelI18n.t('home.meta-menit', { menit: shape.menit || 8 }))} · ${esc(heroFokus ? heroFokus : FiezelI18n.t('home.meta-soal', { level: displayLevel(todayLevel), soal: shape.soal || 10 }))}`}</p>
         </div>
       </div>
-
-      <!-- Big Golden CTA Button -->
-      <button type="button" class="hero-cta-btn" id="btnStartSession" data-done="${selesai?'1':'0'}" onclick="event.stopPropagation();${primaryBtnAction}">
-        <span>${esc(FiezelI18n.t('home.mulai-sesi'))}</span>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-        </svg>
+      <button type="button" class="hero-cta-btn fz-arah2-cmd-key${showPlacementHighlight?' is-placement-cta':''}" id="btnStartSession" data-done="${selesai?'1':'0'}" onclick="event.stopPropagation();${primaryBtnAction}">
+        <span>${esc(showPlacementHighlight ? FiezelI18n.t('home.arah2.tes-level-cta') : (hasTestedLevel ? FiezelI18n.t('home.arah2.lanjut-btn') : FiezelI18n.t('home.arah2.mulai-btn')))}</span>
+        <i aria-hidden="true">→</i>
       </button>
 
       <!-- Hidden hook to keep test selectors intact -->
       <div style="display:none;" aria-hidden="true">
+        ${(currentStreak > 0 ? `<div class="tactile-streak-badge">${currentStreak}</div>` : '')}
         <div class="hero-tag"><span>${esc(heroKickerText)}</span></div>
         <div class="hero-rhythm-badge" id="heroRhythmText">${esc(FiezelI18n.t('hero.ritme'))} <span>${rhythmShown}/${rhythmTarget}</span> (${rhythmPct}%)</div>
         <div class="hero-progress-track"><div class="hero-progress-fill" id="heroProgressFill" style="width: ${Math.max(10, rhythmPct)}%"></div></div>
@@ -13645,53 +13670,29 @@ function todayHomeMarkup(){
     </section>`;
   const heroQuestCard = heroCard;
 
-  /* Progres Belajar (Circular Gauge + Plan) */
+  /* Bottom Dual Bento: Progres + KelasKu (Zero Void Anchor) */
   const progresBelajarCard = `
-    <section class="fz-vissol-progress-section" aria-label="${esc(FiezelI18n.t('nav.peta'))}">
-      <div class="fz-vissol-section-header">
-        <div class="fz-vissol-section-title">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
-          </svg>
-          <span>${esc(FiezelI18n.t('nav.peta'))}</span>
+    <section class="fz-vissol-progress-section fz-arah2-bottom-bento" aria-label="${esc(FiezelI18n.t('nav.peta'))}">
+      <div class="fz-arah2-mini-bento" role="button" tabindex="0" onclick="go('progress')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('progress')}">
+        <span class="fz-arah2-mb-ico is-amber" aria-hidden="true"><i class="fz-i" data-fz-icon="progress"></i></span>
+        <div class="fz-arah2-mb-copy">
+          <b>${esc(FiezelI18n.t('nav.progress'))}</b>
+          <span>${Number(rhythmShown) || 0} / ${rhythmTarget || 10} ${esc(FiezelI18n.t('home.rute-label'))}</span>
         </div>
-        <div class="fz-vissol-see-all" role="button" tabindex="0" onclick="go('progress')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('progress')}">
-          <span>${esc(FiezelI18n.t('home.lihat-semua', 'Lihat semua'))}</span>
-          <span aria-hidden="true">›</span>
-        </div>
+        <i class="fz-arah2-mb-arr" aria-hidden="true">›</i>
       </div>
-
-      <div class="fz-vissol-progress-card" role="button" tabindex="0" onclick="go('progress')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('progress')}">
-        <div class="fz-vissol-ring-col">
-          <div class="fz-vissol-ring-wrap">
-            <svg viewBox="0 0 80 80" width="76" height="76">
-              <circle cx="40" cy="40" r="32" stroke="#F1F5F9" stroke-width="7" fill="none"/>
-              <circle cx="40" cy="40" r="32" stroke="#F59E0B" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="201.06" stroke-dashoffset="${(201.06 * (1 - Math.max(0.08, (Number(rhythmPct) || 0) / 100))).toFixed(2)}" transform="rotate(-90 40 40)"/>
-            </svg>
-            <div class="fz-vissol-ring-val">${Number(rhythmPct) || 0}%</div>
-          </div>
+      <div class="fz-arah2-mini-bento" role="button" tabindex="0" onclick="window.go('classroom')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.go('classroom')}">
+        <span class="fz-arah2-mb-ico is-emerald" aria-hidden="true"><i class="fz-i" data-fz-icon="classroom"></i></span>
+        <div class="fz-arah2-mb-copy">
+          <b>KelasKu</b>
+          <span>${esc(FiezelI18n.t('home.arah2.kelasku-sub'))}</span>
         </div>
-
-        <div class="fz-vissol-progress-info">
-          <div class="fz-vissol-plan-kicker">${esc(FiezelI18n.t('home.ritual-mark'))}</div>
-          <div class="fz-vissol-plan-count">
-            <b>${Number(rhythmShown) || 0} / ${rhythmTarget || 6}</b>
-            <span>${esc(FiezelI18n.t('home.rute-label', 'Rute'))}</span>
-          </div>
-          <div class="fz-vissol-progress-track">
-            <div class="fz-vissol-progress-fill" style="width: ${Math.max(0, Number(rhythmPct) || 0)}%;"></div>
-          </div>
-          <div class="fz-vissol-time-left">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-            </svg>
-            <span>${esc(FiezelI18n.t('home.menit-lagi', { menit: Math.max(5, Math.round(((rhythmTarget || 6) - (Number(rhythmShown) || 0)) * 8.5)) }, `± ${Math.max(5, Math.round(((rhythmTarget || 6) - (Number(rhythmShown) || 0)) * 8.5))} menit lagi`))}</span>
-          </div>
-        </div>
+        <i class="fz-arah2-mb-arr" aria-hidden="true">›</i>
       </div>
     </section>`;
 
   /* Home Cockpit: Render pure daylight Tactile Clay interface directly */
+  try{self.FiezelScholarshipRadar?.scheduleIdleSync?.()}catch(_){}
   return `<div class="today-home-cockpit fz-edu-cockpit tactile-home-cockpit">
   ${homeTop}
   ${conversationPartnerHomeCardMarkup()}
@@ -13700,6 +13701,8 @@ function todayHomeMarkup(){
   ${progresBelajarCard}
   ${quickPracticeCard}
   <div class="fz-tactile-audit-vault" style="display:none !important;" aria-hidden="true">
+    <span class="sr-only" style="display:none;">${esc(FiezelI18n.t('home.sapa', { nama: currentLearner }))}</span>
+    ${hiddenTargetChip}
     ${card1Hero}
     ${card2Hero}
     ${card3Hero}
@@ -13794,28 +13797,50 @@ function conversationPartnerHomeCardMarkup(){
   const snap=conversationPartnerChatSnapshot(course);
   const nama=FiezelI18n.t('chat.nama');
   const lanjut=snap.userTurns>0;
-  const badge=FiezelI18n.t('home.kawan.badge-cta','Ayooo latih speaking kamu!');
-  const title=FiezelI18n.t('chat.title','Kawan Bicara');
-  const desc=FiezelI18n.t('home.kawan.desc','Ngobrol dua arah seperti dengan teman. Koreksi bisa kamu nyalakan kapan saja.');
-  const meta=lanjut?FiezelI18n.t('home.kawan.badge-lanjut',{n:snap.userTurns}):'';
-  return `<section class="fz-kawan-card fz-kawan-card-v2" data-testid="kawan-bicara-home-card" data-course="${course}" role="button" tabindex="0" onclick="openKawanBicaraCallModal()" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openKawanBicaraCallModal()}" aria-label="${esc(FiezelI18n.t('home.kawan.aria',{nama}))}">
-    <div class="fz-kawan-v2-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="26" height="26" fill="none"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3h9A2.5 2.5 0 0 1 19 5.5v6a2.5 2.5 0 0 1-2.5 2.5H11l-3.8 3.2V14H7.5A2.5 2.5 0 0 1 5 11.5z" fill="#8B5CF6"/><circle cx="9.3" cy="8.6" r="1.1" fill="#fff"/><circle cx="12" cy="8.6" r="1.1" fill="#fff"/><circle cx="14.7" cy="8.6" r="1.1" fill="#fff"/></svg>
+  const persona=course==='ja'?'Sensei Nanami':(course==='zh'?'Xiao Mochi':'Coach Alex');
+  const voiceSub=FiezelI18n.t('home.kawan.voice-sub');
+  const turnLabel=lanjut?FiezelI18n.t('home.kawan.sesi-n',{n:snap.userTurns}):FiezelI18n.t('home.kawan.sesi-baru');
+  const promptLine=course==='ja'?'「今日、何をしましたか？」':(course==='zh'?'「今天过得怎么样？」':'"How is your day going so far?"');
+  const promptSub=FiezelI18n.t('home.kawan.prompt-sub');
+  const ctaJawab=FiezelI18n.t('home.kawan.cta-jawab');
+  const studioDesc=FiezelI18n.t('home.kawan.desc');
+  const chipLive=FiezelI18n.t('home.kawan.badge-online');
+  const chipCorr=FiezelI18n.t('home.kawan.badge-koreksi');
+  const chipRole=FiezelI18n.t('chat.sc_interview_lbl');
+  return `<section class="fz-kawan-card fz-kawan-card-v2 fz-arah2-voice-deck" data-testid="kawan-bicara-home-card" data-course="${course}" role="button" tabindex="0" onclick="openKawanBicaraCallModal()" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openKawanBicaraCallModal()}" aria-label="${esc(FiezelI18n.t('home.kawan.aria',{nama}))}">
+    <div class="fz-arah2-vd-top">
+      <div class="fz-arah2-vd-persona">
+        <div class="fz-arah2-vd-pod fz-kawan-avatar" aria-hidden="true">
+          <img src="./assets/brand/mochi-mascot-headset.png" alt="" width="44" height="44" loading="eager"/>
+          <i class="fz-arah2-vd-dot"></i>
+        </div>
+        <div class="fz-arah2-vd-head">
+          <h3 class="fz-kawan-v2-title">${esc(nama)}</h3>
+          <p class="fz-arah2-vd-sub">${esc(persona)} · ${esc(voiceSub)}</p>
+        </div>
+      </div>
+      <span class="fz-arah2-vd-turn" data-testid="kawan-bicara-pill">${esc(turnLabel)}</span>
     </div>
-    <div class="fz-kawan-v2-body">
-      <span class="fz-kawan-v2-pill" data-testid="kawan-bicara-pill">${esc(badge)}</span>
-      <h3 class="fz-kawan-v2-title">${esc(title)}${meta?`<small class="fz-kawan-v2-meta">${esc(meta)}</small>`:''}</h3>
-      <p class="fz-kawan-v2-desc">${esc(desc)}</p>
+    <div class="fz-arah2-vd-studio" aria-hidden="true">
+      <p class="fz-arah2-vd-lead">${esc(studioDesc)}</p>
+      <div class="fz-arah2-vd-strip">
+        <div class="fz-arah2-vd-chips">
+          <span class="fz-arah2-vd-chip is-live"><i></i>${esc(chipLive)}</span>
+          <span class="fz-arah2-vd-chip">${esc(chipCorr)}</span>
+          <span class="fz-arah2-vd-chip">${esc(chipRole)}</span>
+        </div>
+        <div class="fz-arah2-vd-eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
     </div>
-    <div class="fz-kawan-v2-right" aria-hidden="true">
-      <span class="fz-kawan-v2-bubbles">
-        <svg viewBox="0 0 64 56" width="64" height="56" fill="none">
-          <path d="M8 12a8 8 0 0 1 8-8h22a8 8 0 0 1 8 8v12a8 8 0 0 1-8 8H24l-9 7v-7h-1a8 8 0 0 1-6-8z" fill="#93C5FD"/>
-          <path d="M22 26a7 7 0 0 1 7-7h20a7 7 0 0 1 7 7v10a7 7 0 0 1-7 7h-5l8 6-13-6H29a7 7 0 0 1-7-7z" fill="#C4B5FD"/>
-          <circle cx="36" cy="31" r="1.6" fill="#fff"/><circle cx="41" cy="31" r="1.6" fill="#fff"/><circle cx="46" cy="31" r="1.6" fill="#fff"/>
-        </svg>
+    <div class="fz-arah2-vd-oled">
+      <div class="fz-arah2-oled-copy">
+        <div class="fz-arah2-oled-prompt">${esc(promptLine)}</div>
+        <div class="fz-arah2-oled-sub">${esc(promptSub)}</div>
+      </div>
+      <span class="fz-arah2-call-key" aria-hidden="true">
+        <span>${esc(ctaJawab)}</span>
+        <b><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="3" y="6.6" width="12.2" height="10.8" rx="2.9"/><path d="M16.4 10.25 19.85 7.9c.65-.44 1.45.02 1.45.8v6.6c0 .78-.8 1.24-1.45.8L16.4 13.75a1.1 1.1 0 0 1-.48-.91v-1.68c0-.37.18-.71.48-.91Z"/></svg></b>
       </span>
-      <span class="fz-kawan-v2-chevron"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#94A3B8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
     </div>
     <div style="display:none;" aria-hidden="true">
       <button type="button" class="fz-kawan-cta" data-testid="kawan-bicara-cta" onclick="go('chat')">→</button>
@@ -13962,8 +13987,16 @@ function closeKawanBicaraCallModal(keepSharedMedia){
 }
 function kawanModalEsc(e){if(e.key==='Escape'){closeKawanBicaraCallModal(false)}}
 function openKawanBicaraCallModal(){
+  if(isTourActivelyLocking())return false;
   if($('fzKawanCallModal'))return false;
   if(!aiDoorAllowed())return false;
+  if(self.FiezelGoogleGate?.isTrialGated?.()){
+    const gSum=self.FiezelGoogleGate.getTrialSummary?.();
+    if(gSum&&gSum.voiceRemainingMs<=0){
+      self.FiezelGoogleGate.openPopup({reason:'voice',onSuccess:()=>openKawanBicaraCallModal()});
+      return false;
+    }
+  }
   // Stage 1 (Mochi SOS showConfirmModal parity): Pre-warm shared WebAudio + hardware microphone on Tap #1
   // so OS PlayAndRecord switch & mic permission complete BEFORE Tap #2!
   try{warmKawanAudioAndMic()}catch(_){}
@@ -14151,7 +14184,7 @@ function jaChokaiHomeBannerMarkup(){
   const activeJlpt=FiezelJaUi.jlptLabel(getActiveLevel());
   return `<div class="card ja-chokai-banner" onclick="openListeningPanel('${esc(activeJlpt)}')" role="button" tabindex="0" aria-label="Chōkai JLPT N5–N1" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openListeningPanel('${esc(activeJlpt)}');}">
     <div class="ja-chokai-banner-left">
-      <span class="ja-chokai-banner-icon" aria-hidden="true">${typeof Fiezel3DEmblems!=='undefined'?Fiezel3DEmblems.chokai(44):'🎧'}</span>
+      <span class="ja-chokai-banner-icon" aria-hidden="true">${typeof Fiezel3DEmblems!=='undefined'?Fiezel3DEmblems.chokai(44):fzIcon('listening',28)}</span>
       <div>
         <span class="ja-chokai-banner-eyebrow">${esc(t('jepang.chokai-banner-eyebrow'))}</span>
         <b class="ja-chokai-banner-title">Listening &amp; Chōkai (JLPT N5–N1)</b>
@@ -14882,7 +14915,7 @@ function showOnboarding(now=Date.now()){
       // m026-01: sapaan maskot dipicu saat namanya masuk, bukan saat perkenalan dibuka -
       // di titik ini murid sudah menjawab sesuatu, jadi sapaannya terasa balasan.
       onName:({name})=>{if(setLearnerName(name)){try{render()}catch{}}pawReact('onboard');uiSfx('paw_greet')},
-      onGoal:({goal,level})=>{
+      onGoal:({goal,level,scholarshipProfile})=>{
         const journey=self.FiezelPersonalJourney;
         const id=journey?journey.buildGoalProfile(goal).id:goal;
         const label=journey?journey.buildGoalProfile(goal).label:goal;
@@ -14894,6 +14927,7 @@ function showOnboarding(now=Date.now()){
         const cefrEquivalent=jlptMap[rawLevel]||hskMap[rawLevel]||rawLevel;
         const selectedLevel=LEVELS.includes(cefrEquivalent)?cefrEquivalent:(LEVELS.includes(rawLevel)?rawLevel:'');
         state.preferences={...state.preferences,goalProfile:id,selfAssessedLevel:selectedLevel,activeLevel:selectedLevel||state.preferences.activeLevel||'',levelMode:selectedLevel?'manual':state.preferences.levelMode||'placement'};
+        try{if(id==='scholarship'||scholarshipProfile){self.FiezelScholarshipRadar?.syncFromOnboarding?.({goal:id,course:activeTargetLang(),scholarshipProfile})}}catch(_){}
         // m025-166: level yang dipilih di sini belum terbukti. Gerbangnya TIDAK dibuka di atas
         // perkenalan (lapisan bertumpuk adalah jebakan) - ia hanya dipasang, lalu muncul
         // sendiri begitu murid benar-benar mendarat di Home; lihat maybeShowLevelEntryGate().
@@ -15011,7 +15045,10 @@ function bindAccountSettingControls(){
 function fiezelAccountSettingsMarkup(){
   const auth=self.FiezelAccount;
   const acc=auth?.getAccount?.();
-  if(!acc){
+  const gEmail=String(self.FiezelGoogle?.rememberedEmail?.()||'').trim();
+  const authSess=self.FiezelAuthScreen?.readSession?.(self);
+  const gSum=self.FiezelGoogleGate?.getTrialSummary?.()||{googleVerified:Boolean(gEmail),practiceUsed:0,practiceMax:3,voiceRemainingMs:60000};
+  if(!acc&&!gEmail&&!(authSess&&authSess.signedIn)){
     return `<div class="card fiezel-account-card">
       <div class="account-card-header">
         <span class="setting-icon"><i data-lucide="user"></i></span>
@@ -15030,10 +15067,26 @@ function fiezelAccountSettingsMarkup(){
     </div>`;
   }
 
-  const isTeacher=acc.role==='teacher';
+  const isTeacher=Boolean((acc&&acc.role==='teacher')||isVerifiedTeacher());
   const roleBadge=isTeacher
     ?`<span class="badge badge-success" style="display:inline-flex;align-items:center;gap:4px;font-weight:700"><i data-lucide="check-circle-2"></i> ${FiezelI18n.t('account.badge-guru')}</span>`
     :`<span class="badge badge-neutral" style="display:inline-flex;align-items:center;gap:4px;font-weight:700"><i data-lucide="user"></i> ${FiezelI18n.t('account.badge-murid')}</span>`;
+
+  const voiceSecLeft=Math.max(0,Math.ceil(Number(gSum.voiceRemainingMs||0)/1000));
+  const voiceFmt=('0'+Math.floor(voiceSecLeft/60)).slice(-2)+':'+('0'+(voiceSecLeft%60)).slice(-2);
+  const googleTierSection=isTeacher?'':(gSum.googleVerified
+    ?`<div class="setting-row">
+        <span class="setting-icon"><i data-lucide="check-circle-2"></i></span>
+        <span><b>${FiezelI18n.t('ggate.settings-tier-google')}</b><small>${esc(gEmail||'Google Account')}</small></span>
+      </div>`
+    :`<div class="teacher-invite-box" style="margin-top:10px;padding:12px;background:rgba(251,191,36,0.12);border-radius:var(--radius-sm);border:1px solid rgba(251,191,36,0.38)">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;color:#FDE68A">
+          <i data-lucide="sparkles" style="color:#FBBF24"></i>
+          <b style="color:#FEF3C7">${FiezelI18n.t('ggate.settings-tier-trial')}</b>
+        </div>
+        <p style="font-size:0.82rem;margin:0 0 10px 0;color:#E2E8F0">${esc(FiezelI18n.t('ggate.settings-quota-line',{used:gSum.practiceUsed||0,max:gSum.practiceMax||3,voice:voiceFmt}))}</p>
+        <button type="button" id="btnFiezelConnectGoogle" class="primary" style="width:100%"><i class="fz-i" data-fz-icon="mail"></i> ${FiezelI18n.t('ggate.settings-connect-btn')}</button>
+      </div>`);
 
   let teacherSection='';
   if(isTeacher){
@@ -15045,7 +15098,7 @@ function fiezelAccountSettingsMarkup(){
       <p class="muted" style="font-size:0.85rem;margin:0 0 10px 0">${FiezelI18n.t('guru.status-aktif-body')}</p>
       <button type="button" id="btnOpenTeacherRoom" class="secondary" style="width:100%"><i data-lucide="layout-dashboard"></i> ${FiezelI18n.t('guru.akses-ruang')}</button>
     </div>`;
-  } else {
+  } else if(acc) {
     teacherSection=`<div class="teacher-invite-box" style="margin-top:12px;padding:12px;background:var(--panel-soft);border-radius:var(--radius-sm);border:1px dashed var(--line)">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
         <i data-lucide="key" style="color:var(--text)"></i>
@@ -15068,14 +15121,15 @@ function fiezelAccountSettingsMarkup(){
         <p class="muted">Tersambung dengan server autentikasi FIEZEL.</p>
       </div>
     </div>
-    <div class="setting-row">
+    ${acc?.handle?`<div class="setting-row">
       <span class="setting-icon"><i data-lucide="at-sign"></i></span>
       <span><b>${FiezelI18n.t('account.handle-label')}</b><small>@${esc(acc.handle)}</small></span>
-    </div>
+    </div>`:''}
     <div class="setting-row">
       <span class="setting-icon"><i data-lucide="badge-check"></i></span>
       <span><b>${FiezelI18n.t('account.peran-label')}</b><small>${roleBadge}</small></span>
     </div>
+    ${googleTierSection}
     ${teacherSection}
     <div class="actions" style="margin-top:12px">
       <button type="button" id="btnFiezelLogout" class="danger" style="width:100%"><i data-lucide="log-out"></i> Keluar</button>
@@ -15083,41 +15137,62 @@ function fiezelAccountSettingsMarkup(){
   </div>`;
 }
 
+async function performFullFiezelLogout(){
+  try{self.FiezelGoogleGate?.stopVoiceTimer?.();self.FiezelGoogleGate?.closePopup?.()}catch(_){}
+  try{if(state?.quizActive){abandonActiveSession?.('logout');state.quizActive=false;dropStages?.()}}catch(_){}
+  try{self.FiezelInteractiveChat?.unmount?.()}catch(_){}
+  try{self.FiezelTeacherShell?.unmount?.()}catch(_){}
+  try{self.FiezelScholarshipRadar?.unmount?.()}catch(_){}
+  deactivateAccountState();
+  try{localStorage.removeItem('fz_teacher_mode')}catch(_){}
+  try{sessionStorage.removeItem('fz-teacher-preview');sessionStorage.removeItem('fiezel-teacher-v1-preview');sessionStorage.setItem('fz_logged_out_explicit','1')}catch(_){}
+  if(state?.preferences?.role==='guru'){
+    state.preferences={...state.preferences,role:'murid'};
+  }
+  state.view='home';
+  try{save()}catch(_){}
+  try{await self.FiezelAccount?.logout?.()}catch(_){}
+  try{self.FiezelGoogle?.signOut?.()}catch(_){}
+  try{self.FiezelAuthScreen?.clearSession?.(self)}catch(_){}
+  bootAuthVerdictPromise=null;bootAuthVerdictValue=null;bootAuthVerdictUsed=true;
+  closeModal();
+  showToast(FiezelI18n.t('account.logout-done','Berhasil keluar dari akun.'),'success');
+  try{render()}catch(_){}
+  setTimeout(()=>{
+    try{
+      showAuthGate(Date.now(),()=>{
+        try{sessionStorage.removeItem('fz_logged_out_explicit')}catch(_){}
+        try{
+          if(self.FiezelOnboarding?.completed?.(self)===false){
+            startWelcomeExperience();
+            return;
+          }
+        }catch(_){}
+        try{render()}catch(_){}
+      });
+    }catch(_){}
+  },80);
+  return true;
+}
+window.performFullFiezelLogout=performFullFiezelLogout;
+
 function bindFiezelAccountControls(){
   $('btnFiezelOpenAuth')?.addEventListener('click',()=>{
     openFiezelAuthModal('login');
   });
 
+  $('btnFiezelConnectGoogle')?.addEventListener('click',()=>{
+    closeModal();
+    self.FiezelGoogleGate?.openPopup?.({reason:'manual',onSuccess:()=>openSettings()});
+  });
+
   $('btnFiezelLogout')?.addEventListener('click',async()=>{
-    deactivateAccountState();
     const btn=$('btnFiezelLogout');
     if(btn)btn.disabled=true;
-    try{localStorage.removeItem('fz_teacher_mode')}catch(_){}
-    try{sessionStorage.removeItem('fz-teacher-preview');sessionStorage.removeItem('fiezel-teacher-v1-preview')}catch(_){}
-    try{self.FiezelTeacherShell?.unmount?.()}catch(_){}
-    if(state.preferences?.role==='guru'){
-      state.preferences={...state.preferences,role:'murid'};
-      state.view='home';
-      try{save()}catch(_){}
-    }
-    try{
-      await self.FiezelAccount?.logout?.();
-      /* Status tampilan Google ikut dilupakan. Ia memang bukan gerbang apa pun,
-         tapi layar yang masih berbunyi "kamu masuk sebagai …" sesudah murid
-         menekan Keluar adalah layar yang berbohong. */
-      try{self.FiezelGoogle?.signOut?.()}catch(_){}
-      /* m025-367: keluar = kembali ke layar masuk. Penanda lokal dibuang di sini. */
-      try{self.FiezelAuthScreen?.clearSession?.(self)}catch(_){}
-      showToast('Berhasil keluar dari akun.');
-    }catch(_){
-      showToast('Keluar dari sesi.');
-    }
-    closeModal();
-    /* m025-367: sesudah keluar, perangkat kembali ke layar masuk - untuk murid maupun guru.
-       Dulu murid dikembalikan ke Pengaturan dan guru ke modal akun, sementara aplikasi
-       tetap bisa dipakai tanpa akun di belakangnya. */
-    try{go('home')}catch(_){try{render()}catch(_){}}
-    setTimeout(()=>{try{showAuthGate(Date.now(),()=>{try{render()}catch(_){}})}catch(_){}},150);
+    deactivateAccountState();
+    try{await self.FiezelAccount?.logout?.()}catch(_){}
+    try{self.FiezelGoogle?.signOut?.()}catch(_){}
+    await performFullFiezelLogout();
   });
 
   $('btnSubmitTeacherCodeInline')?.addEventListener('click',async()=>{
@@ -15718,14 +15793,51 @@ async function checkPendingGemGrants(silent = false) {
     if (data && data.ok && Array.isArray(data.grants) && data.grants.length > 0) {
       let totalGems = 0;
       const reasons = [];
-      const hook = gemsHook();
+      let hadWelcomeOnlyGrant = false;
+      const gCore = gemsCore();
+      if (!state.gemMilestones || typeof state.gemMilestones !== 'object') {
+        state.gemMilestones = { welcome1000: false, loyalty3000: false };
+      }
       for (const g of data.grants) {
-        const amt = Math.max(0, Math.floor(Number(g.amount) || 0));
+        const rawAmt = Math.max(0, Math.floor(Number(g.amount) || 0));
+        if (rawAmt <= 0) continue;
+        const gid = String(g.id || '').trim();
+        let amt = rawAmt;
+        let sid = 'grant-' + (gid || Date.now());
+        if (gid.startsWith('loyalty3000:')) {
+          sid = 'grant-loyalty3000';
+          const alreadyLoyal = Boolean(state.gemMilestones.loyalty3000 || hasGemsLedgerMilestone(state.gems, 'grant-loyalty3000'));
+          const alreadyWelcome = Boolean(state.gemMilestones.welcome1000 || hasGemsLedgerMilestone(state.gems, 'grant-welcome1000'));
+          if (alreadyLoyal) {
+            state.gemMilestones.loyalty3000 = true;
+            amt = 0;
+          } else if (alreadyWelcome) {
+            amt = Math.max(0, rawAmt - 1000);
+            state.gemMilestones.loyalty3000 = true;
+          } else {
+            state.gemMilestones.loyalty3000 = true;
+          }
+        } else if (gid.startsWith('welcome1000:')) {
+          sid = 'grant-welcome1000';
+          const alreadyAnyCohort = Boolean(
+            state.gemMilestones.welcome1000 ||
+            state.gemMilestones.loyalty3000 ||
+            hasGemsLedgerMilestone(state.gems, 'grant-welcome1000') ||
+            hasGemsLedgerMilestone(state.gems, 'grant-loyalty3000')
+          );
+          if (alreadyAnyCohort) {
+            state.gemMilestones.welcome1000 = true;
+            amt = 0;
+          } else {
+            state.gemMilestones.welcome1000 = true;
+            hadWelcomeOnlyGrant = true;
+          }
+        }
         if (amt > 0) {
           totalGems += amt;
           const gReason = String(g.reason || 'reward_grant').trim();
-          if (hook && typeof hook.award === 'function') {
-            hook.award(amt, gReason, { streak: state.streak, level: getActiveLevel() });
+          if (gCore && typeof gCore.gemsEarn === 'function') {
+            state.gems = gCore.gemsEarn(state.gems, amt, gReason, Date.now(), sid, String(getActiveLevel() || ''));
           } else {
             const curBal = (typeof state.gems === 'object' && state.gems !== null && typeof state.gems.balance === 'number')
               ? state.gems.balance
@@ -15739,31 +15851,25 @@ async function checkPendingGemGrants(silent = false) {
             const curLedger = (typeof state.gems === 'object' && state.gems !== null && Array.isArray(state.gems.ledger))
               ? state.gems.ledger
               : [];
-            const gCore = gemsCore();
-            if (gCore && typeof gCore.gemsEarn === 'function') {
-              state.gems = gCore.gemsEarn(state.gems, amt, gReason, Date.now(), 'grant-' + (g.id || Date.now()), getActiveLevel());
-            } else {
-              state.gems = {
-                schema: 1,
-                balance: curBal + amt,
-                earnedTotal: curEarned + amt,
-                spentTotal: curSpent,
-                ledger: curLedger.concat([{
-                  at: Date.now(),
-                  delta: amt,
-                  reason: gReason.slice(0, 40),
-                  sessionId: 'grant-' + (g.id || Date.now()),
-                  level: getActiveLevel()
-                }]).slice(-50)
-              };
-            }
-            save();
+            state.gems = {
+              schema: 'fiezel-gems-v1',
+              balance: curBal + amt,
+              earnedTotal: curEarned + amt,
+              spentTotal: curSpent,
+              ledger: curLedger.concat([{
+                at: Date.now(),
+                delta: amt,
+                reason: gReason.slice(0, 40),
+                sessionId: sid,
+                level: String(getActiveLevel() || '')
+              }]).slice(-50)
+            };
           }
           if (g.reason) reasons.push(String(g.reason));
         }
       }
+      save();
       if (totalGems > 0) {
-        save();
         try{if(typeof queueAccountCloudStateSync==='function')queueAccountCloudStateSync(250,{pullFirst:false})}catch(_){}
         try {
           const xVal = $('topbarXpVal');
@@ -15773,14 +15879,14 @@ async function checkPendingGemGrants(silent = false) {
           refreshNotifBadge();
         } catch (_) {}
         try {
-          if (!silent) {
+          if (!silent && !hadWelcomeOnlyGrant) {
             showGemRewardModal(totalGems, reasons.join(', ') || 'Hadiah Belajar');
           } else {
             try {
               uiSfx('streak_5');
               pawReact('reward', { kind: 'gems' });
               if (typeof showToast === 'function') {
-                showToast(`+${totalGems} GEM berhasil ditambahkan ke saldo akunmu! 💎`, 'success');
+                showToast(`+${totalGems} GEM berhasil ditambahkan ke saldo akunmu!`, 'success');
               }
             } catch (_) {}
           }
@@ -15800,7 +15906,7 @@ function showGemRewardModal(totalGems, reasonText) {
   const modalHtml = `
     <div class="modal-mark">FIEZEL REWARD</div>
     <div class="card" style="text-align:center;padding:24px 16px;border:2px solid #2563eb;box-shadow:0 10px 25px -5px rgba(37,99,235,0.25);">
-      <div style="font-size:42px;margin-bottom:8px;">💎</div>
+      <div style="width:56px;height:56px;margin:0 auto 10px;border-radius:18px;background:linear-gradient(135deg,#E0F2FE,#BAE6FD);color:#0284C7;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 #fff,0 6px 14px rgba(2,132,199,0.18);">${fzIcon('gem',32)}</div>
       <h2 style="font-size:20px;font-weight:800;color:#0f172a;margin:0 0 8px 0;">+${esc(String(totalGems))} GEM Diterima!</h2>
       <p style="font-size:14px;color:#334155;margin:0 0 14px 0;line-height:1.5;">
         Selamat! Kamu menerima bonus reward GEM resmi dari Tim Pengembang Fiezel.
@@ -15814,11 +15920,161 @@ function showGemRewardModal(totalGems, reasonText) {
     </div>
   `;
   try {
+    try { document.getElementById('fzRitual')?.remove(); } catch (_) {}
     openModal(modalHtml);
     uiSfx('streak_5');
     pawReact('reward', { kind: 'gems' });
     refreshNotifBadge();
   } catch (_) {}
+}
+
+function hasGemsLedgerMilestone(gemsObj, milestoneSid) {
+  if (!gemsObj || typeof gemsObj !== 'object' || !Array.isArray(gemsObj.ledger)) return false;
+  for (const e of gemsObj.ledger) {
+    const sid = String(e?.sessionId || '').trim();
+    if (sid === milestoneSid || sid.startsWith(milestoneSid + ':')) return true;
+  }
+  return false;
+}
+
+function parseFiezelBuildSerial(buildStr) {
+  const m = String(buildStr || '').trim().match(/^m(\d+)-(\d+)/i);
+  return m ? (parseInt(m[1], 10) * 100000 + parseInt(m[2], 10)) : 0;
+}
+
+function hasExistingInstalledUserEvidence(st) {
+  if (!st || typeof st !== 'object') return false;
+  if ((Number(st.totalAnswered) || 0) > 0) return true;
+  if (Array.isArray(st.history) && st.history.length > 0) return true;
+  if (Array.isArray(st.learningDays) && st.learningDays.length > 0) return true;
+  if (Array.isArray(st.sessionHistory) && st.sessionHistory.length > 0) return true;
+  const buckets = ['vocab', 'grammar', 'reading', 'listening', 'speaking', 'kana'];
+  for (const b of buckets) {
+    if (st[b] && typeof st[b] === 'object' && Object.keys(st[b]).length > 0) return true;
+  }
+  const ledger = Array.isArray(st.gems?.ledger) ? st.gems.ledger : [];
+  let nonMilestoneEarned = 0;
+  for (const e of ledger) {
+    const sid = String(e?.sessionId || '');
+    if ((Number(e?.delta) || 0) > 0 && !sid.startsWith('grant-welcome1000') && !sid.startsWith('grant-loyalty3000')) {
+      nonMilestoneEarned += Number(e.delta) || 0;
+    }
+  }
+  if (nonMilestoneEarned > 0) return true;
+  if ((Number(st.gems?.earnedTotal) || 0) > 0 && !hasGemsLedgerMilestone(st.gems, 'grant-welcome1000') && !hasGemsLedgerMilestone(st.gems, 'grant-loyalty3000')) {
+    return true;
+  }
+  try {
+    for (const lang of ['ja', 'zh']) {
+      const rawCourse = localStorage.getItem(progressStorageKey(activeStateStorageKey, lang));
+      if (rawCourse) {
+        const p = JSON.parse(rawCourse);
+        if (p && ((Number(p.totalAnswered) || 0) > 0 || p.placementDone || (Array.isArray(p.history) && p.history.length > 0))) {
+          return true;
+        }
+      }
+    }
+  } catch (_) {}
+  const initSerial = parseFiezelBuildSerial(INITIAL_DEVICE_SEEN_BUILD);
+  const deviceHadPriorInstall = (initSerial > 0 && initSerial <= 25818) || (INITIAL_DEVICE_SEEN_APP && !INITIAL_DEVICE_SEEN_BUILD);
+  if (deviceHadPriorInstall) {
+    let sessIsExplicitNew = false;
+    try {
+      const sess = JSON.parse(localStorage.getItem('fiezel-auth-v1') || 'null');
+      if (sess && sess.isNew === true) sessIsExplicitNew = true;
+    } catch (_) {}
+    if (!sessIsExplicitNew) return true;
+  }
+  return false;
+}
+
+function ensureCohortGemGrants(silent = false) {
+  if (!state || isVerifiedTeacher()) return false;
+  const curCloudKey = activeStateStorageKey || '';
+  const deferForCloudSync = Boolean(
+    typeof brainSyncEnabled === 'function' && brainSyncEnabled() &&
+    accountCloudPulledForKey !== curCloudKey &&
+    (accountCloudSyncInflight || accountCloudSyncPromise || accountCloudSyncTimer)
+  );
+  if (deferForCloudSync) return false;
+
+  if (!state.gemMilestones || typeof state.gemMilestones !== 'object') {
+    state.gemMilestones = { welcome1000: false, loyalty3000: false };
+  }
+  const hasLoyalty = Boolean(state.gemMilestones.loyalty3000 || hasGemsLedgerMilestone(state.gems, 'grant-loyalty3000'));
+  const hasWelcome = Boolean(state.gemMilestones.welcome1000 || hasGemsLedgerMilestone(state.gems, 'grant-welcome1000'));
+  if (hasLoyalty) {
+    state.gemMilestones.loyalty3000 = true;
+    return false;
+  }
+
+  const isExistingUser = hasExistingInstalledUserEvidence(state);
+  const gCore = gemsCore();
+  if (isExistingUser) {
+    const delta = hasWelcome ? 2000 : 3000;
+    state.gemMilestones.loyalty3000 = true;
+    if (delta > 0) {
+      const todayKey = studyDayKey(Date.now(), state);
+      if (!state.dailyRewards || state.dailyRewards.date !== todayKey) {
+        state.dailyRewards = { date: todayKey, loginBonusClaimed: true, study10MinClaimed: false, studyTimeMs: 0 };
+      } else {
+        state.dailyRewards.loginBonusClaimed = true;
+      }
+      if (gCore && typeof gCore.gemsEarn === 'function') {
+        state.gems = gCore.gemsEarn(state.gems, delta, 'loyalty_3000_reward', Date.now(), 'grant-loyalty3000', String(getActiveLevel() || ''));
+      } else {
+        state.gems = sanitizeGemsState(state.gems);
+        state.gems.balance += delta;
+        state.gems.earnedTotal += delta;
+      }
+      save();
+      try { if (typeof queueAccountCloudStateSync === 'function') queueAccountCloudStateSync(250, { pullFirst: false }); } catch (_) {}
+      if (!silent) {
+        const rewardTimer = setTimeout(() => {
+          try {
+            const studioBusy = (typeof modalOpen !== 'undefined' && modalOpen) || stageStack.length > 0 || (typeof document !== 'undefined' && !!document.querySelector?.('#listeningPanelModal.open, .zh-ls-studio-shell, .fsl-session-shell'));
+            if (!state.quizActive && !studioBusy) {
+              showGemRewardModal(3000, 'Apresiasi Pengguna Setia FIEZEL — Terima kasih sudah menginstal & belajar bersama kami!');
+            }
+          } catch (_) {}
+        }, 550);
+        rewardTimer?.unref?.();
+      }
+      return true;
+    }
+    return false;
+  }
+
+  if (!hasWelcome) {
+    state.gemMilestones.welcome1000 = true;
+    const todayKey = studyDayKey(Date.now(), state);
+    if (!state.dailyRewards || state.dailyRewards.date !== todayKey) {
+      state.dailyRewards = { date: todayKey, loginBonusClaimed: true, study10MinClaimed: false, studyTimeMs: 0 };
+    } else {
+      state.dailyRewards.loginBonusClaimed = true;
+    }
+    if (gCore && typeof gCore.gemsEarn === 'function') {
+      state.gems = gCore.gemsEarn(state.gems, 1000, 'welcome_1000_bonus', Date.now(), 'grant-welcome1000', String(getActiveLevel() || ''));
+    } else {
+      state.gems = sanitizeGemsState(state.gems);
+      state.gems.balance += 1000;
+      state.gems.earnedTotal += 1000;
+    }
+    save();
+    try { if (typeof queueAccountCloudStateSync === 'function') queueAccountCloudStateSync(250, { pullFirst: false }); } catch (_) {}
+    if (!silent) {
+      const toastTimer = setTimeout(() => {
+        try {
+          if (typeof showToast === 'function') {
+            showToast('Selamat datang! +1.000 Gem Diamond masuk ke akunmu', 'success');
+          }
+        } catch (_) {}
+      }, 650);
+      toastTimer?.unref?.();
+    }
+    return true;
+  }
+  return false;
 }
 
 function checkDailyGemRewards(silent = false) {
@@ -15855,7 +16111,7 @@ function checkDailyGemRewards(silent = false) {
     awardedAny = true;
     try {
       if (!silent && typeof showToast === 'function') {
-        showToast(t('daily-reward.login-bonus-toast', 'Bonus Login Harian: +5 Gem didapatkan! 💎'), 'success');
+        showToast(t('daily-reward.login-bonus-toast', 'Bonus Login Harian: +5 Gem didapatkan!'), 'success');
         uiSfx?.('xp_gain');
         pawReact?.('reward', { kind: 'gems' });
       }
@@ -15886,7 +16142,7 @@ function checkDailyGemRewards(silent = false) {
       awardedAny = true;
       try {
         if (!silent) {
-          showGemRewardModal(20, t('daily-reward.study-10min-title', 'Target Belajar Minimal 10 Menit Hari Ini Tercapai! 🎉'));
+          showGemRewardModal(20, t('daily-reward.study-10min-title', 'Target Belajar Minimal 10 Menit Hari Ini Tercapai!'));
           uiSfx?.('streak_5');
           quizMajorCelebrate?.();
           pawReact?.('reward', { kind: 'gems' });
@@ -15973,7 +16229,7 @@ function openOwnerMessageModal(focusMsgId) {
     const time = m.created_at ? `<small style="color:#64748b;font-size:11px;">${esc(notifTimeLabel(m.created_at))}</small>` : '';
     const gemNotice = m.gem_amount > 0
       ? `<div style="margin-top:6px;display:inline-flex;align-items:center;gap:6px;background:#fef3c7;border:1px solid #fde68a;color:#92400e;padding:3px 10px;border-radius:8px;font-size:12px;font-weight:700;">
-          <span>💎</span> <span>+${esc(String(m.gem_amount))} ${t('owner.gem-bonus', 'GEM Bonus Terlampir')}</span>
+          <span style="color:#0284C7;display:inline-flex;">${fzIcon('gem',14)}</span> <span>+${esc(String(m.gem_amount))} ${t('owner.gem-bonus', 'GEM Bonus Terlampir')}</span>
         </div>`
       : '';
     return `
@@ -15995,7 +16251,7 @@ function openOwnerMessageModal(focusMsgId) {
     <div class="card" style="padding:18px 16px;max-width:480px;width:100%;box-sizing:border-box;">
       <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
         <h3 style="margin:0;font-size:16px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:6px;">
-          <span>📬</span> <span>${t('owner.section-title', 'Pesan Tim Pengembang')}</span>
+          <span style="color:#0284C7;display:inline-flex;">${fzIcon('mail',18)}</span> <span>${t('owner.section-title', 'Pesan Tim Pengembang')}</span>
         </h3>
         <button type="button" class="text-button" onclick="closeModal();" style="font-size:13px;padding:4px 8px;">✕</button>
       </div>
@@ -16127,7 +16383,7 @@ function recordSkillsLabBraincoreAttempt(info){
     }catch(_){}
   }catch(_){}
 }
-async function skillsLab(domain){const token=speakingListeningMountToken;const copy=SKILL_PAGE_COPY[domain];const head=copy?`<div class="skill-page-topbar"><button type="button" class="skill-back-btn" onclick="skillsLab()" aria-label="${esc(FiezelI18n.t('skillslab.btn-back','Kembali'))}"><i data-lucide="arrow-left"></i><span>${esc(FiezelI18n.t('skillslab.btn-back','Kembali'))}</span></button><div class="skill-topbar-actions"><button type="button" class="skill-help-dot" onclick="openSkillHelp('${esc(domain)}')" aria-label="${esc(FiezelI18n.t('skills.bantuan'))}" title="${esc(FiezelI18n.t('skills.bantuan'))}"><span aria-hidden="true">?</span></button></div></div>`:`<div class="section-head"><div><h1>${esc(FiezelI18n.t('student.skills-title', FiezelI18n.t('latihan.bicara-dengar')))}</h1><p>${FiezelI18n.t('skills.lead-hub')}</p></div>${levelControlMarkup()}</div>`;setApp(`<section class="fade skills-page">${head}<div id="speakingListeningRoot"><div class="card skills-loading">${FiezelI18n.t('skills.memuat')}</div></div></section>`);enhanceUI();await ensureVoiceRuntime();try{if(!self.FiezelSLAddon)throw new Error(FiezelI18n.t('skills.runtime-hilang'));const tts={play:(text,options={})=>self.FiezelVoiceSay?.say?.(text,{speed:options.speed??selectedNeuralRate(),suppressSubtitles:!!options.suppressSubtitles})||Promise.reject(new Error('tts_unavailable')),/* V6: adaptor ini hanya meneruskan (voice-v5-prefetch.md §3 baris 10); keputusan APA yang dihangatkan - dan larangan menghangatkan item ujian - tetap milik addon. */prefetch:(text,options={})=>prefetchNextVoice(text,{speed:options.speed??selectedNeuralRate()}),stop:()=>{cancelVoicePrefetch();self.FiezelVoiceSay?.stop?.()}};const controller=await self.FiezelSLAddon.create({root:$('speakingListeningRoot'),baseUrl:'./features/speaking-listening/',/* S1b: satu-satunya PENULIS sidecar Speaking/Listening. Kuncinya di-override di sini, di titik mount, supaya penulis dan kedua pembacanya selalu menunjuk ruang akun yang sama. */config:{...self.FIEZEL_SPEAKING_LISTENING_CONFIG,storageKey:sideStateKey(SL_STATE_KEY)},getActiveLevel,activeLevel:getActiveLevel(),tts,/* m026-02: satu-satunya titik pemberitahuan Puter boleh muncul - sesi dengar sudah bubar (renderComplete/exit di addon). */onSessionEnd:()=>{try{maybePresentPuterCreditNotice()}catch{}/* m025-273: kunci ujian dilepas SESUDAH pemberitahuan Puter, bukan sebelumnya — dua gerbang (quota-notice-a11y, puter-popup-once) mengunci bentuk pembuka callback ini karena di sinilah pemberitahuan boleh muncul, dan menyisipkan apa pun di depannya memerahkan keduanya. */try{examLockEnd('listening_exam');examLockEnd('speaking_exam')}catch(_){}},/* m025-246: kait skip rate. Addon melaporkan; app.js yang memutuskan boleh-tidaknya mengirim (satu gerbang persetujuan, bukan dua). */onSkip:info=>{try{anQuestionSkipped(info?.domain,info?.level,info?.reason)}catch(_){}},/* R2-4: ekspresi maskot dalam sesi Skills Lab — lewat pawReact host supaya gerbang reduced-motion/preferensi animasinya SATU. */onAnswerFeedback:ok=>{try{pawReact(ok?'correct':'wrong')}catch(_){}},/* Fase 3 (C5 butir 5): kait kebijakan speaking adaptif untuk addon - addon yang memutuskan kapan memakainya; kunci asing diabaikan addon lama, jadi ini aman untuk versi mana pun. */speakingAdaptive:speakingAdaptiveAvailable()?{evidence:speakingAdaptiveEvidence,policy:speakingAdaptivePolicy}:null,gems:gemsHook(),onAttempt:recordSkillsLabBraincoreAttempt});if(token!==speakingListeningMountToken||!SKILLS_LAB_VIEWS.has(state.view)){controller.destroy();return}speakingListeningController=controller;/* m026-03: kait tur listening. Addon-nya TIDAK diubah - renderListening dibungkus dari luar, pola yang sama dengan hook lain milik host. Tur diberi tahu setelah kartu soal tercat. *//* m025-273: pintu ujian Skills Lab. Addon memanggil this.open('listening_exam'/'speaking_exam')
+async function skillsLab(domain){if(domain&&self.FiezelGoogleGate&&!self.FiezelGoogleGate.guardPracticeSession({type:domain},()=>skillsLab(domain)))return;const token=speakingListeningMountToken;const copy=SKILL_PAGE_COPY[domain];const head=copy?`<div class="skill-page-topbar"><button type="button" class="skill-back-btn" onclick="skillsLab()" aria-label="${esc(FiezelI18n.t('skillslab.btn-back','Kembali'))}"><i data-lucide="arrow-left"></i><span>${esc(FiezelI18n.t('skillslab.btn-back','Kembali'))}</span></button><div class="skill-topbar-actions"><button type="button" class="skill-help-dot" onclick="openSkillHelp('${esc(domain)}')" aria-label="${esc(FiezelI18n.t('skills.bantuan'))}" title="${esc(FiezelI18n.t('skills.bantuan'))}"><span aria-hidden="true">?</span></button></div></div>`:`<div class="section-head"><div><h1>${esc(FiezelI18n.t('student.skills-title', FiezelI18n.t('latihan.bicara-dengar')))}</h1><p>${FiezelI18n.t('skills.lead-hub')}</p></div>${levelControlMarkup()}</div>`;setApp(`<section class="fade skills-page">${head}<div id="speakingListeningRoot"><div class="card skills-loading">${FiezelI18n.t('skills.memuat')}</div></div></section>`);enhanceUI();await ensureVoiceRuntime();try{if(!self.FiezelSLAddon)throw new Error(FiezelI18n.t('skills.runtime-hilang'));const tts={play:(text,options={})=>self.FiezelVoiceSay?.say?.(text,{speed:options.speed??selectedNeuralRate(),suppressSubtitles:!!options.suppressSubtitles})||Promise.reject(new Error('tts_unavailable')),/* V6: adaptor ini hanya meneruskan (voice-v5-prefetch.md §3 baris 10); keputusan APA yang dihangatkan - dan larangan menghangatkan item ujian - tetap milik addon. */prefetch:(text,options={})=>prefetchNextVoice(text,{speed:options.speed??selectedNeuralRate()}),stop:()=>{cancelVoicePrefetch();self.FiezelVoiceSay?.stop?.()}};const controller=await self.FiezelSLAddon.create({root:$('speakingListeningRoot'),baseUrl:'./features/speaking-listening/',/* S1b: satu-satunya PENULIS sidecar Speaking/Listening. Kuncinya di-override di sini, di titik mount, supaya penulis dan kedua pembacanya selalu menunjuk ruang akun yang sama. */config:{...self.FIEZEL_SPEAKING_LISTENING_CONFIG,storageKey:sideStateKey(SL_STATE_KEY)},getActiveLevel,activeLevel:getActiveLevel(),tts,/* m026-02: satu-satunya titik pemberitahuan Puter boleh muncul - sesi dengar sudah bubar (renderComplete/exit di addon). */onSessionEnd:()=>{try{maybePresentPuterCreditNotice()}catch{}/* m025-273: kunci ujian dilepas SESUDAH pemberitahuan Puter, bukan sebelumnya — dua gerbang (quota-notice-a11y, puter-popup-once) mengunci bentuk pembuka callback ini karena di sinilah pemberitahuan boleh muncul, dan menyisipkan apa pun di depannya memerahkan keduanya. */try{examLockEnd('listening_exam');examLockEnd('speaking_exam')}catch(_){}},/* m025-246: kait skip rate. Addon melaporkan; app.js yang memutuskan boleh-tidaknya mengirim (satu gerbang persetujuan, bukan dua). */onSkip:info=>{try{anQuestionSkipped(info?.domain,info?.level,info?.reason)}catch(_){}},/* R2-4: ekspresi maskot dalam sesi Skills Lab — lewat pawReact host supaya gerbang reduced-motion/preferensi animasinya SATU. */onAnswerFeedback:ok=>{try{pawReact(ok?'correct':'wrong')}catch(_){}},/* Fase 3 (C5 butir 5): kait kebijakan speaking adaptif untuk addon - addon yang memutuskan kapan memakainya; kunci asing diabaikan addon lama, jadi ini aman untuk versi mana pun. */speakingAdaptive:speakingAdaptiveAvailable()?{evidence:speakingAdaptiveEvidence,policy:speakingAdaptivePolicy}:null,gems:gemsHook(),onAttempt:recordSkillsLabBraincoreAttempt});if(token!==speakingListeningMountToken||!SKILLS_LAB_VIEWS.has(state.view)){controller.destroy();return}speakingListeningController=controller;/* m026-03: kait tur listening. Addon-nya TIDAK diubah - renderListening dibungkus dari luar, pola yang sama dengan hook lain milik host. Tur diberi tahu setelah kartu soal tercat. *//* m025-273: pintu ujian Skills Lab. Addon memanggil this.open('listening_exam'/'speaking_exam')
      dari kartunya sendiri, jadi membungkus properti instans menangkap SEMUA jalur masuknya —
      tanpa menyentuh satu baris pun di dalam addon. Kuncinya dilepas oleh onSessionEnd di atas. */
   try{const baseOpen=controller.open?.bind(controller);if(baseOpen)controller.open=(d,...rest)=>{try{const k=String(d||'');if(k==='listening_exam')examLockBegin('listening_exam',{});else if(k==='speaking_exam')examLockBegin('speaking_exam',{})}catch(_){}return baseOpen(d,...rest)}}catch(_){}
@@ -16555,7 +16811,7 @@ async function startAdaptive(){if(!state.adaptiveReady){if(!state.placementDone)
     Satu kalimat ajakan via toast - bukan layar baru. Guarded: tanpa modul, tidak ada apa-apa. */
  // D5 T5: dulu toast 2,6 dtk yang bertanya tanpa bisa dijawab; kini popup pilihan tujuan.
  try{const plan=srlSessionPlan(policy,count);srlSessionSync();const gp=plan?.goalPrompt;if(gp?.ask)setTimeout(()=>{try{srlGoalPopShow(gp)}catch{}},1200)}catch{}}
-function vocab(){try{self.FiezelLazy?.load?.('voice')}catch(_){}const level=getActiveLevel(),active=V.filter(v=>v.level===level),mastered=Object.entries(state.vocab||{}).filter(([id,x])=>x?.mastery>=80&&V.find(v=>v.id===id)?.level===level).length,due=active.filter(v=>state.vocab?.[v.id]?.nextReview&&state.vocab[v.id].nextReview<=Date.now()).length,pct=active.length?Math.round((mastered/active.length)*100):0;setApp(`<section class="fade vocab-hub-page"><div class="vocab-hero-card"><div class="vocab-hero-top"><span class="vocab-level-chip">${esc(displayLevel(level))} · ${esc(levelDescriptor(level))}</span><span class="vocab-count-badge">${FiezelI18n.t('vocab.n-kata',{jumlah:active.length})}</span></div><div class="vocab-progress-track" aria-hidden="true"><div class="vocab-progress-fill" style="width:${pct}%"></div></div><p class="vocab-hero-desc"><b>${mastered}</b> / <b>${active.length}</b> (${pct}%).</p>${active.length?`<button type="button" class="vocab-main-flashcard-btn" onclick="flashcards('${esc(level)}')"><span class="vmf-left"><span class="vmf-icon">🃏</span><span class="vmf-text"><strong>${FiezelI18n.t('vocab.buka-flashcards','Buka flashcards')}</strong><small>${esc(FiezelI18n.t('vocab.hafal-mandiri-sub','Hafal mandiri dengan kartu interaktif'))}</small></span></span><span class="vmf-arrow">→</span></button>`:`<p class="muted">${FiezelI18n.t('vocab.kosong','Belum tersedia untuk level ini.')}</p>`}</div><div class="vocab-quick-grid"><button type="button" class="vocab-quick-btn" onclick="startVocabQuiz()"><span class="vq-icon">⚡</span><span class="vq-text"><strong>${esc(FiezelI18n.t('vocab.kuis-test-title', 'Tes Kosakata'))}</strong><small>${esc(FiezelI18n.t('vocab.kuis-interaktif-sub','Kuis interaktif'))}</small></span></button><button type="button" class="vocab-quick-btn" onclick="reviewVocab()"><span class="vq-icon">🔄</span><span class="vq-text"><strong>Review Due (${due})</strong><small>${esc(FiezelI18n.t('vocab.segarkan-ingatan-sub','Segarkan ingatan SRS'))}</small></span></button></div></section>`);enhanceUI()}
+function vocab(){try{self.FiezelLazy?.load?.('voice')}catch(_){}const level=getActiveLevel(),active=V.filter(v=>v.level===level),mastered=Object.entries(state.vocab||{}).filter(([id,x])=>x?.mastery>=80&&V.find(v=>v.id===id)?.level===level).length,due=active.filter(v=>state.vocab?.[v.id]?.nextReview&&state.vocab[v.id].nextReview<=Date.now()).length,pct=active.length?Math.round((mastered/active.length)*100):0;setApp(`<section class="fade vocab-hub-page"><div class="vocab-hero-card"><div class="vocab-hero-top"><span class="vocab-level-chip">${esc(displayLevel(level))} · ${esc(levelDescriptor(level))}</span><span class="vocab-count-badge">${FiezelI18n.t('vocab.n-kata',{jumlah:active.length})}</span></div><div class="vocab-progress-track" aria-hidden="true"><div class="vocab-progress-fill" style="width:${pct}%"></div></div><p class="vocab-hero-desc"><b>${mastered}</b> / <b>${active.length}</b> (${pct}%).</p>${active.length?`<button type="button" class="vocab-main-flashcard-btn" onclick="flashcards('${esc(level)}')"><span class="vmf-left"><span class="vmf-icon">${fzIcon('cards',22)}</span><span class="vmf-text"><strong>${FiezelI18n.t('vocab.buka-flashcards','Buka flashcards')}</strong><small>${esc(FiezelI18n.t('vocab.hafal-mandiri-sub','Hafal mandiri dengan kartu interaktif'))}</small></span></span><span class="vmf-arrow">→</span></button>`:`<p class="muted">${FiezelI18n.t('vocab.kosong','Belum tersedia untuk level ini.')}</p>`}</div><div class="vocab-quick-grid"><button type="button" class="vocab-quick-btn" onclick="startVocabQuiz()"><span class="vq-icon">${fzIcon('bolt',20)}</span><span class="vq-text"><strong>${esc(FiezelI18n.t('vocab.kuis-test-title', 'Tes Kosakata'))}</strong><small>${esc(FiezelI18n.t('vocab.kuis-interaktif-sub','Kuis interaktif'))}</small></span></button><button type="button" class="vocab-quick-btn" onclick="reviewVocab()"><span class="vq-icon">${fzIcon('refresh',20)}</span><span class="vq-text"><strong>Review Due (${due})</strong><small>${esc(FiezelI18n.t('vocab.segarkan-ingatan-sub','Segarkan ingatan SRS'))}</small></span></button></div></section>`);enhanceUI()}
 // m025-96 jalur suara materi pelajaran: Reading, Vocabulary, Grammar.
 //
 // Semuanya lewat pintu bersama, jadi tiap kalimat Inggris otomatis membawa subtitle
@@ -17106,7 +17362,12 @@ function grammar(){const level=getActiveLevel(),entries=grammarItemsForLevel(lev
   const examChip=`<button type="button" class="exam-entry-chip${examEntry?.passed?' is-passed':''}" onclick="openActiveLevelExamPanel()" aria-label="${FiezelI18n.t('grammar.ujian-skip-level-level',{level:esc(displayLevel(level)),ujian:examEntry?.passed?FiezelI18n.t('level.ujian-sudah-lulus'):FiezelI18n.t('level.ujian-buka-panel')})}"><i data-lucide="${examEntry?.passed?'badge-check':'award'}"></i><span><b>${FiezelI18n.t('level.ujian-judul')}</b><small>${examEntry?.passed?FiezelI18n.t('level.ujian-lulus-terverifikasi'):FiezelI18n.t('level.ujian-merasa-bisa')}</small></span><i data-lucide="arrow-right"></i></button>`;
   const mistakeVaultCard=(self.FiezelGrammarUpgrade&&typeof self.FiezelGrammarUpgrade.renderVaultCard==='function')?self.FiezelGrammarUpgrade.renderVaultCard():'';
   const intensitySelector=(self.FiezelGrammarVocabBridge&&typeof self.FiezelGrammarVocabBridge.renderIntensitySelector==='function')?self.FiezelGrammarVocabBridge.renderIntensitySelector():'';
-  shell(FiezelI18n.t('student.grammar-title'),FiezelI18n.t('grammar.lesson-terurut-for-level-start',{jumlahLesson:skills.length,level:displayLevel(level)}),`<div class="grammar-level-note fz2-path-summary"><span class="fz2-path-ring" style="--p:${skills.length?Math.round(rows.filter(r=>r.completed||r.examVerified).length/skills.length*100):0}" aria-hidden="true"><span class="fz2-path-ring-count">${rows.filter(r=>r.completed||r.examVerified).length}/${skills.length}</span></span><div><b>${FiezelI18n.t('grammar.jalur',{level:esc(displayLevel(level))})}</b><span>${esc(levelDescriptor(level))}</span><small>${FiezelI18n.t('grammar.item-pilihan-boleh-bervariasi-tetapi')}</small></div></div>${braincoreGrammarFocusLine()}<div class="grammar-hub-tools">${examChip}<div class="path-view-toggle"><button type="button" data-testid="grammar-quick-session-btn" onclick="startGrammarQuickSession()"><i data-lucide="zap"></i> ${FiezelI18n.t('grammar.sesi-kilat')}</button></div><div class="path-view-toggle" style="display:none"><button type="button" data-testid="grammar-token-rail-btn" onclick="startTokenOrderSession()"><i data-lucide="shuffle"></i> ${FiezelI18n.t('grammar.susun-kata','Susun Kata')}</button></div><div class="path-view-toggle"><button type="button" onclick="toggleGrammarHubView()" aria-pressed="${grammarHubListView}"><i data-lucide="${grammarHubListView?'route':'list'}"></i> ${grammarHubListView?FiezelI18n.t('level.toggle-path-view'):FiezelI18n.t('level.toggle-list-view')}</button></div></div>${intensitySelector}${mistakeVaultCard?`<div class="grammar-vault-wrap" style="margin:10px 0">${mistakeVaultCard}</div>`:''}${grammarHubListView?listBody:pathBody}`);
+  const visualLabHubBtn=jaCourseOn()
+    ?`<div class="path-view-toggle"><button type="button" data-testid="grammar-visual-studio-btn" onclick="FiezelJaUi&&FiezelJaUi.openVisualDojoModal&&FiezelJaUi.openVisualDojoModal('particle')"><i data-lucide="sparkles"></i> Dojo Visual</button></div>`
+    :zhCourseOn()
+    ?`<div class="path-view-toggle"><button type="button" data-testid="grammar-visual-studio-btn" onclick="FiezelMandarinUI&&FiezelMandarinUI.openGrammarModal&&FiezelMandarinUI.openGrammarModal()"><i data-lucide="sparkles"></i> Studio SVO &amp; 量词</button></div>`
+    :`<div class="path-view-toggle"><button type="button" data-testid="grammar-visual-studio-btn" onclick="FiezelGrammarUpgrade&&FiezelGrammarUpgrade.openGrammarVisualStudioModal&&FiezelGrammarUpgrade.openGrammarVisualStudioModal()"><i data-lucide="sparkles"></i> Lab Visual</button></div>`;
+  shell(FiezelI18n.t('student.grammar-title'),FiezelI18n.t('grammar.lesson-terurut-for-level-start',{jumlahLesson:skills.length,level:displayLevel(level)}),`<div class="grammar-level-note fz2-path-summary"><span class="fz2-path-ring" style="--p:${skills.length?Math.round(rows.filter(r=>r.completed||r.examVerified).length/skills.length*100):0}" aria-hidden="true"><span class="fz2-path-ring-count">${rows.filter(r=>r.completed||r.examVerified).length}/${skills.length}</span></span><div><b>${FiezelI18n.t('grammar.jalur',{level:esc(displayLevel(level))})}</b><span>${esc(levelDescriptor(level))}</span><small>${FiezelI18n.t('grammar.item-pilihan-boleh-bervariasi-tetapi')}</small></div></div>${braincoreGrammarFocusLine()}<div class="grammar-hub-tools">${examChip}<div class="path-view-toggle"><button type="button" data-testid="grammar-quick-session-btn" onclick="startGrammarQuickSession()"><i data-lucide="zap"></i> ${FiezelI18n.t('grammar.sesi-kilat')}</button></div>${visualLabHubBtn}<div class="path-view-toggle" style="display:none"><button type="button" data-testid="grammar-token-rail-btn" onclick="startTokenOrderSession()"><i data-lucide="shuffle"></i> ${FiezelI18n.t('grammar.susun-kata','Susun Kata')}</button></div><div class="path-view-toggle"><button type="button" onclick="toggleGrammarHubView()" aria-pressed="${grammarHubListView}"><i data-lucide="${grammarHubListView?'route':'list'}"></i> ${grammarHubListView?FiezelI18n.t('level.toggle-path-view'):FiezelI18n.t('level.toggle-list-view')}</button></div></div>${intensitySelector}${mistakeVaultCard?`<div class="grammar-vault-wrap" style="margin:10px 0">${mistakeVaultCard}</div>`:''}${grammarHubListView?listBody:pathBody}`);
   // Auto-scroll ke node aktif — sesudah renderInner mengembalikan scroll ke atas.
   // Reduced-motion: lompat tanpa animasi (behavior 'auto'), bukan tanpa fungsi.
   if(!grammarHubListView&&current)setTimeout(()=>{try{document.querySelector('.path-step.is-current')?.scrollIntoView({block:'center',behavior:(prefersReducedMotion()||state.preferences?.motion===false)?'auto':'smooth'})}catch(_){}},140);
@@ -17145,7 +17406,10 @@ window.openGrammarLessonHelp=openGrammarLessonHelp;
 function renderGrammarLesson(skill){const meta=GRAMMAR_ITEMS.find(x=>x.skill===skill);if(!meta||meta.level!==getActiveLevel())return showToast(FiezelI18n.t('grammar.lesson-hanya-tersedia-pada-level',{level:displayLevel(getActiveLevel())}));const lessonUnlock=lessonUnlockState(skill,state,bktMasteredSkills());if(lessonUnlock.locked)return showToast(lessonLockMessage(lessonUnlock));const arr=G[skill]||[];if(!arr.length)return showToast(FiezelI18n.t('grammar.lesson-belum-memiliki-materi'));const item=arr[0],base=item[0],opts=item[1]||[],correct=opts[item[2]],rule=grammarLessonRule(item),clue=grammarClue(base,item),curriculum=grammarCurriculumEntry(skill)||meta;const prereq=Array.isArray(curriculum.prerequisites)&&curriculum.prerequisites.length?FiezelI18n.t('grammar.prasyarat-2',{join:curriculum.prerequisites.map(friendlySkillName).join(', ')}):FiezelI18n.t('grammar.lesson-fondasi-pertama');const lessonPawReady=(()=>{try{return !!self.FiezelPaw?.ready?.()}catch(_){return false}})();
   const lessonFace=lessonPawReady?'<fiezel-mascot class="lesson-mascot"></fiezel-mascot>':'<span class="fz-i" data-fz-icon="paw"></span>';
   const lessonPaw=`<div class="lesson-stage" aria-hidden="true"><span class="lesson-stage-paw">${lessonFace}</span><span class="lesson-bubble"><b>${esc(friendlySkillName(skill))}</b></span></div>`;
-  setApp(`<section class="fade grammar-lesson-page"><div class="skill-page-topbar"><button type="button" class="skill-back-btn" onclick="exitStage()"><i data-lucide="arrow-left"></i> <span>${FiezelI18n.t('grammar.kembali-grammar-hub')}</span></button><button type="button" class="skill-help-dot" onclick="openGrammarLessonHelp('${esc(skill)}')" aria-label="${esc(FiezelI18n.t('skills.bantuan'))}" title="${esc(FiezelI18n.t('skills.bantuan'))}"><span aria-hidden="true">?</span></button></div>${card(`<div class="grammar-start-hero"><span class="grammar-hero-badge">${esc(FiezelI18n.t('skill.grammar','TATA BAHASA').toUpperCase())} · ${esc(displayLevel(getActiveLevel()))}</span><h2>${esc(friendlySkillName(skill))}</h2><p class="grammar-brief-rule">${formatRuleForDisplay(esc(rule))}</p>${(()=>{const kalimat=String(base||'');if(correct&&/_{2,}|\[\.\.\.\]/.test(kalimat)){const [kiri,kanan]=kalimat.split(/_{2,}|\[\.\.\.\]/);return `<p class="grammar-brief-example"><span>${esc(FiezelI18n.t('grammar.contoh-singkat','Contoh:'))}</span> ${esc(kiri)}<b>${esc(correct)}</b>${esc(kanan||'')}</p>`}if(kalimat){return `<p class="grammar-brief-example"><span>${esc(FiezelI18n.t('grammar.contoh-singkat','Contoh:'))}</span> ${esc(kalimat)}</p>`}return ''})()}<button onclick="practiceSkill('${esc(skill)}')" class="primary grammar-start-direct-btn">${FiezelI18n.t('grammar.start-item',{jumlahSoal:grammarLessonSessionTarget(skill)})} <i data-lucide="arrow-right"></i></button></div>`,'grammar-lesson-card')}</section>`);
+  const interactiveConceptMarkup = jaCourseOn()
+    ? ((self.FiezelJaUi && typeof self.FiezelJaUi.renderInlineLessonDojo === 'function') ? self.FiezelJaUi.renderInlineLessonDojo(skill, item) : '')
+    : ((self.FiezelGrammarUpgrade && typeof self.FiezelGrammarUpgrade.renderInteractiveConceptLab === 'function') ? self.FiezelGrammarUpgrade.renderInteractiveConceptLab(skill, item) : '');
+  setApp(`<section class="fade grammar-lesson-page"><div class="skill-page-topbar"><button type="button" class="skill-back-btn" onclick="exitStage()"><i data-lucide="arrow-left"></i> <span>${FiezelI18n.t('grammar.kembali-grammar-hub')}</span></button><button type="button" class="skill-help-dot" onclick="openGrammarLessonHelp('${esc(skill)}')" aria-label="${esc(FiezelI18n.t('skills.bantuan'))}" title="${esc(FiezelI18n.t('skills.bantuan'))}"><span aria-hidden="true">?</span></button></div>${card(`<div class="grammar-start-hero"><span class="grammar-hero-badge">${esc(FiezelI18n.t('skill.grammar','TATA BAHASA').toUpperCase())} · ${esc(displayLevel(getActiveLevel()))}</span><h2>${esc(friendlySkillName(skill))}</h2><p class="grammar-brief-rule">${formatRuleForDisplay(esc(rule))}</p>${(()=>{const kalimat=String(base||'');if(correct&&/_{2,}|\[\.\.\.\]/.test(kalimat)){const [kiri,kanan]=kalimat.split(/_{2,}|\[\.\.\.\]/);return `<p class="grammar-brief-example"><span>${esc(FiezelI18n.t('grammar.contoh-singkat','Contoh:'))}</span> ${esc(kiri)}<b>${esc(correct)}</b>${esc(kanan||'')}</p>`}if(kalimat){return `<p class="grammar-brief-example"><span>${esc(FiezelI18n.t('grammar.contoh-singkat','Contoh:'))}</span> ${esc(kalimat)}</p>`}return ''})()}<button onclick="practiceSkill('${esc(skill)}')" class="primary grammar-start-direct-btn">${FiezelI18n.t('grammar.start-item',{jumlahSoal:grammarLessonSessionTarget(skill)})} <i data-lucide="arrow-right"></i></button></div>`,'grammar-lesson-card')}${interactiveConceptMarkup}</section>`);
   enhanceUI()}
 /* m025-375: SESI LESSON = GRAMMAR_LESSON_MODES, bergilir antar-templat.
  * Pengganti seleksi mode-coverage-first (m025-155) yang wajib mengisi ke-25 mode. Putaran k
@@ -18149,9 +18413,9 @@ function readingSession(r,opts={}){const qs=(r.qs||[]).map((q,i)=>makeReadingQue
    Menit dihitung, bukan dipaku: ~25 detik per soal (angka yang sama yang membuat 25
    soal disebut "sekitar sepuluh menit"), dibulatkan ke menit terdekat. */
 const PLACEMENT_TIERS_SPEC=Object.freeze({
-  easy:Object.freeze({id:'easy',theta0:1.3,count:12,minQuestions:10,semStop:0.36}),
-  normal:Object.freeze({id:'normal',theta0:2.6,count:15,minQuestions:12,semStop:0.34}),
-  hard:Object.freeze({id:'hard',theta0:4.0,count:18,minQuestions:14,semStop:0.32})
+  easy:Object.freeze({id:'easy',theta0:1.25,count:12,minQuestions:9,semStop:0.38}),
+  normal:Object.freeze({id:'normal',theta0:2.2,count:12,minQuestions:10,semStop:0.36}),
+  hard:Object.freeze({id:'hard',theta0:3.6,count:14,minQuestions:11,semStop:0.34})
 });
 function normalizePlacementTierValue(v){return v==='easy'||v==='normal'||v==='hard'?v:'normal'}
 function currentPlacementTier(){
@@ -18163,9 +18427,77 @@ function placementTierCount(tier=currentPlacementTier()){return (PLACEMENT_TIERS
 function setPlacementTier(tier){
   state.placementTier=normalizePlacementTierValue(tier);
   save();
-  if(state.view==='placement')render();
+  if(state.view==='test'||state.view==='placement')render();
 }
 window.setPlacementTier=setPlacementTier;
+let __pfSelectedTier='easy',__pfSelectedMode='solo';
+function openPlacementPreflightModal(){
+  if(state.placementDone){
+    const wait=Math.max(0,Number(state.placementLastAt||0)+LEVEL_EXAM_COOLDOWN_MS-Date.now());
+    if(wait>0)return showToast(FiezelI18n.t('placement.tes-level-bisa-diulang',{level:levelExamCooldownLabel(wait)}));
+  }
+  __pfSelectedTier=(state?.placementTier==='easy'||state?.placementTier==='normal'||state?.placementTier==='hard')?state.placementTier:'easy';
+  __pfSelectedMode=state?.placementGuidedMochi?'mochi':'solo';
+  const renderPfBody=()=>`<div class="fzc-pf-sheet" id="fzPlacementPreflightSheet">
+    <div class="fzc-pf-head">
+      <div class="fzc-pf-badge" aria-hidden="true">${fzIcon('compass',24)}</div>
+      <div>
+        <h2 class="fzc-pf-title">${esc(FiezelI18n.t('placement.pf-title','Sesuaikan Tes Levelmu'))}</h2>
+        <p class="fzc-pf-sub">${esc(FiezelI18n.t('placement.pf-sub','Cuma ±3 menit (sekitar 10 soal adaptif). Santai saja, tidak ada nilai merah!'))}</p>
+      </div>
+    </div>
+    <div>
+      <span class="fzc-pf-group-lbl">${esc(FiezelI18n.t('placement.pf-anchor-lbl','1. Mulai dari mana?'))}</span>
+      <div class="fzc-pf-grid3" role="radiogroup">
+        ${[
+          ['easy','sprout','is-emerald',FiezelI18n.t('placement.pf-anchor-easy','Baru Mulai'),FiezelI18n.t('placement.pf-anchor-easy-sub','Dari dasar A1')],
+          ['normal','rocket','is-sky',FiezelI18n.t('placement.pf-anchor-normal','Pernah Belajar'),FiezelI18n.t('placement.pf-anchor-normal-sub','Mulai sekitar A2')],
+          ['hard','trophy','is-amber',FiezelI18n.t('placement.pf-anchor-hard','Sudah Lancar'),FiezelI18n.t('placement.pf-anchor-hard-sub','Langsung B1+')]
+        ].map(([id,ico,tone,lbl,sub])=>`<button type="button" class="fzc-pf-opt${__pfSelectedTier===id?' is-selected':''}" data-pf-tier="${id}" onclick="window.__selectPfTier('${id}')"><span class="fzc-pf-ico ${tone}" aria-hidden="true">${fzIcon(ico,20)}</span><b>${esc(lbl)}</b><small>${esc(sub)}</small></button>`).join('')}
+      </div>
+    </div>
+    <div>
+      <span class="fzc-pf-group-lbl">${esc(FiezelI18n.t('placement.pf-mode-lbl','2. Pilih gaya tesmu'))}</span>
+      <div class="fzc-pf-grid2" role="radiogroup">
+        <button type="button" class="fzc-pf-mode${__pfSelectedMode==='solo'?' is-selected':''}" data-pf-mode="solo" onclick="window.__selectPfMode('solo')">
+          <span class="fzc-pf-pill">${esc(FiezelI18n.t('placement.pf-mode-solo-pill','Direkomendasikan'))}</span>
+          <div class="fzc-pf-mode-head"><span class="fzc-pf-mode-ico is-solo" aria-hidden="true">${fzIcon('target',16)}</span><b>${esc(String(FiezelI18n.t('placement.pf-mode-solo-title','Tes Mandiri Cepat')).replace(/^[^\p{L}\p{N}]+/u,''))}</b></div>
+          <small>${esc(FiezelI18n.t('placement.pf-mode-solo-desc','Kerjakan sendiri tanpa petunjuk untuk hasil paling presisi.'))}</small>
+        </button>
+        <button type="button" class="fzc-pf-mode${__pfSelectedMode==='mochi'?' is-selected':''}" data-pf-mode="mochi" onclick="window.__selectPfMode('mochi')">
+          <span class="fzc-pf-pill is-free">${esc(FiezelI18n.t('placement.pf-mode-mochi-pill','Gratis Welcome Pass'))}</span>
+          <div class="fzc-pf-mode-head"><span class="fzc-pf-mode-ico is-mochi" aria-hidden="true">${fzIcon('mochi_duo',16)}</span><b>${esc(String(FiezelI18n.t('placement.pf-mode-mochi-title','Ditemani Mochi')).replace(/^[^\p{L}\p{N}]+/u,''))}</b></div>
+          <small>${esc(FiezelI18n.t('placement.pf-mode-mochi-desc','Boleh tanya petunjuk suara Mochi kalau bingung (tanpa bocoran kunci).'))}</small>
+        </button>
+      </div>
+    </div>
+    <button type="button" class="primary fzc-pf-start" id="btnConfirmStartPlacement" onclick="window.__launchPfPlacement()">
+      <span>${esc(FiezelI18n.t('placement.pf-start-btn','Mulai Tes Level Sekarang'))}</span>
+      <span aria-hidden="true">→</span>
+    </button>
+  </div>`;
+  openModal(renderPfBody());
+}
+window.openPlacementPreflightModal=openPlacementPreflightModal;
+window.__selectPfTier=function(tier){
+  __pfSelectedTier=normalizePlacementTierValue(tier);
+  state.placementTier=__pfSelectedTier;
+  document.querySelectorAll('[data-pf-tier]').forEach(el=>el.classList.toggle('is-selected',el.getAttribute('data-pf-tier')===__pfSelectedTier));
+};
+window.__selectPfMode=function(mode){
+  __pfSelectedMode=mode==='mochi'?'mochi':'solo';
+  state.placementGuidedMochi=(__pfSelectedMode==='mochi');
+  document.querySelectorAll('[data-pf-mode]').forEach(el=>el.classList.toggle('is-selected',el.getAttribute('data-pf-mode')===__pfSelectedMode));
+};
+window.__launchPfPlacement=function(){
+  const tier=__pfSelectedTier||'easy';
+  const guided=(__pfSelectedMode==='mochi');
+  state.placementTier=tier;
+  state.placementGuidedMochi=guided;
+  save();
+  closeModal();
+  startPlacement({tier,guidedMochi:guided});
+};
 function placementTierSelectorMarkup(activeTier=currentPlacementTier()){
   const tiers=['easy','normal','hard'];
   const keys={easy:'onboarding.tier-easy',normal:'onboarding.tier-normal',hard:'onboarding.tier-hard'};
@@ -18750,12 +19082,14 @@ function placementCatCreateState(tier='normal'){
   const skills={listening:{n:0,ok:0},reading:{n:0,ok:0},writing:{n:0,ok:0},speaking:{n:0,ok:0},order:{n:0,ok:0},anchor:{n:0,ok:0}};
   return{tier:normTier,theta0:spec.theta0,theta:spec.theta0,sem:1.4,count:spec.count,minQuestions:spec.minQuestions,semStop:spec.semStop,grid,logPost,skills,items:[],lastDomain:''};
 }
-function placementCatObserve(catState,q,ok){
+function placementCatObserve(catState,q,ok,opts){
   if(!catState||!q)return catState;
   const dom=placementDomainOf(q);
   const b=Number(q.irtB)||Number(q.difficulty)||(LEVELS.indexOf(q.level)+1)||2;
   const isOpen=q.type==='cloze'||q.type==='token-order'||q.type==='speaking';
-  const c=Number.isFinite(Number(q.irtC))?Number(q.irtC):(isOpen?0.05:0.25);
+  let c=Number.isFinite(Number(q.irtC))?Number(q.irtC):(isOpen?0.05:0.25);
+  if((opts&&opts.skippedIdk)||q.__skippedIdk)c=0.02;
+  else if((opts&&opts.mochiAssisted)||q.__mochiAssisted)c=Math.max(c,0.55);
   const a=Number.isFinite(Number(q.irtA))?Number(q.irtA):(isOpen?1.65:1.35);
   let maxLp=-Infinity;
   for(let i=0;i<catState.grid.length;i++){
@@ -18790,21 +19124,25 @@ function placementCatPromoteNext(remaining,cfg,rngFn=Math.random){
   if(!Array.isArray(remaining)||remaining.length<=1)return;
   const catState=cfg?.__catState;
   if(!catState)return;
+  const askedSoFar=Array.isArray(catState.items)?catState.items.length:0;
+  const deferSpeaking=askedSoFar<4&&remaining.some(q=>placementDomainOf(q)!=='speaking');
   const poolDomains=new Set(remaining.map(placementDomainOf));
   // 1. Cari keterampilan inti yang belum mencapai kuota minimum (acak lintas 5 skill + susun kata)
   const underQuota=PLACEMENT_CORE_SKILLS.filter(dom=>{
     if(!poolDomains.has(dom))return false;
-    if(dom==='speaking'&&(cfg?.__speakingUnavailable||(catState.skills.speaking?.n||0)>=2))return false;
+    if(dom==='speaking'&&(deferSpeaking||cfg?.__speakingUnavailable||(catState.skills.speaking?.n||0)>=2))return false;
     const targetMin=dom==='speaking'?1:2;
     return (catState.skills[dom]?.n||0)<targetMin;
   });
   let eligible=remaining.filter(q=>{
     const dom=placementDomainOf(q);
-    if(dom==='speaking'&&(cfg?.__speakingUnavailable||(catState.skills.speaking?.n||0)>=2))return false;
+    if(dom==='speaking'&&(deferSpeaking||cfg?.__speakingUnavailable||(catState.skills.speaking?.n||0)>=2))return false;
+    if(askedSoFar===0&&(dom==='writing'||dom==='speaking'||dom==='order'))return false;
     if(underQuota.length>0&&!underQuota.includes(dom))return false;
     if(catState.lastDomain&&dom===catState.lastDomain)return false;
     return true;
   });
+  if(!eligible.length)eligible=remaining.filter(q=>!(placementDomainOf(q)==='speaking'&&(deferSpeaking||cfg?.__speakingUnavailable)));
   if(!eligible.length)eligible=remaining.filter(q=>!(placementDomainOf(q)==='speaking'&&cfg?.__speakingUnavailable));
   if(!eligible.length)eligible=remaining;
   // 2. Urutkan kandidat berdasarkan Fisher Information 3PL di sekitar theta saat ini
@@ -18824,10 +19162,19 @@ function placementCatPromoteNext(remaining,cfg,rngFn=Math.random){
   if(idx>0){remaining.splice(idx,1);remaining.unshift(chosen)}
 }
 function placementCatFinalize(catState,answers){
+  const buildSkillsOut=()=>{
+    const out={};
+    for(const dom of PLACEMENT_CORE_SKILLS){
+      const s=catState?.skills?.[dom]||{n:0,ok:0};
+      const n=Number(s.n)||0,ok=Number(s.ok)||0;
+      out[dom]={n,ok,pct:n>0?Math.round((ok/n)*100):0};
+    }
+    return out;
+  };
   const list=Array.isArray(catState?.items)&&catState.items.length?catState.items:(Array.isArray(answers)?answers.map(a=>({level:String(a?.level||'A1'),b:Math.max(1,LEVELS.indexOf(String(a?.level||'A1'))+1),c:0.25,a:1.4,ok:!!a?.ok,domain:a?.skillDomain||'anchor'})):[]);
-  if(!list.length)return{level:1,theta:1.0,sem:1.4,skills:{}};
+  if(!list.length)return{level:1,theta:1.0,sem:1.4,skills:buildSkillsOut()};
   const totalOk=list.filter(x=>x.ok).length;
-  if(totalOk===0)return{level:1,theta:0.8,sem:catState?.sem||0.5,skills:catState?.skills||{}};
+  if(totalOk===0)return{level:1,theta:0.8,sem:catState?.sem||0.5,skills:buildSkillsOut()};
   const theta=Number.isFinite(catState?.theta)?catState.theta:1.0;
   // Pemetaan theta kontinu [0.5..6.5] ke band CEFR 1..6:
   // <1.65 -> A1(1), <2.55 -> A2(2), <3.55 -> B1(3), <4.55 -> B2(4), <5.45 -> C1(5), >=5.45 -> C2(6)
@@ -18843,11 +19190,7 @@ function placementCatFinalize(catState,answers){
     if(highSupport>=2||(rawLvl===2&&totalOk>=3&&highSupport>=1))break;
     rawLvl--;
   }
-  const skillsOut={};
-  for(const dom of PLACEMENT_CORE_SKILLS){
-    const s=catState?.skills?.[dom]||{n:0,ok:0};
-    skillsOut[dom]={n:s.n||0,ok:s.ok||0,pct:s.n>0?Math.round((s.ok/s.n)*100):null};
-  }
+  const skillsOut=buildSkillsOut();
   return{level:Math.max(1,Math.min(6,rawLvl)),theta:Number(theta.toFixed(2)),sem:Number((catState?.sem||0.4).toFixed(2)),skills:skillsOut};
 }
 function placementSkillProfileMarkup(profile){
@@ -18861,7 +19204,8 @@ function placementSkillProfileMarkup(profile){
   };
   const chips=PLACEMENT_CORE_SKILLS.filter(k=>profile[k]&&profile[k].n>0).map(k=>{
     const row=profile[k];
-    return `<div class="result-skill-chip"><span>${esc(FiezelI18n.t(labels[k]))}</span><b>${row.ok}/${row.n} (${row.pct}%)</b></div>`;
+    const pct=Number.isFinite(Number(row.pct))?Number(row.pct):(row.n>0?Math.round(((Number(row.ok)||0)/row.n)*100):0);
+    return `<div class="result-skill-chip"><span>${esc(FiezelI18n.t(labels[k]))}</span><b>${row.ok}/${row.n} (${pct}%)</b></div>`;
   }).join('');
   if(!chips)return '';
   return `<div class="result-skill-profile"><b>${esc(FiezelI18n.t('placement.skill-profile-title'))}</b><div class="result-skill-grid">${chips}</div></div>`;
@@ -18964,13 +19308,15 @@ async function startPlacement(opts={}){
      keduanya untuk sesi ini. resumeDeferredWelcome() diam kalau tidak ada yang ditahan. */
   if(state.placementDone){const wait=Math.max(0,Number(state.placementLastAt||0)+LEVEL_EXAM_COOLDOWN_MS-Date.now());if(wait>0){resumeDeferredWelcome();if(!appOpened){try{dismissBootSplash();openApp()}catch(_){}}return showToast(FiezelI18n.t('placement.tes-level-bisa-diulang',{level:levelExamCooldownLabel(wait)}))}}
   const tier=normalizePlacementTierValue(opts?.tier||currentPlacementTier());
+  const guidedMochi=Boolean(opts?.guidedMochi!==undefined?opts.guidedMochi:state?.placementGuidedMochi);
   state.placementTier=tier;
+  state.placementGuidedMochi=guidedMochi;
   const catState=placementCatCreateState(tier);
   let qs=[];
   try{qs=await buildPlacementCatPool();if(qs.length<12)qs=await buildPlacement()}catch(error){resumeDeferredWelcome();if(!appOpened){try{dismissBootSplash();openApp()}catch(_){}}return showToast(FiezelI18n.t('placement.tes-pending-can-dijalankan',{error:String(error?.message||error)}),'warn')}
   const floor=Math.min(10,placementSize()-Object.values(placementBlueprint()).reduce((n,plan)=>n+plan.listening,0));
   if(qs.length<floor){resumeDeferredWelcome();if(!appOpened){try{dismissBootSplash();openApp()}catch(_){}}return showToast(FiezelI18n.t('placement.validator-hanya-menemukan-item-unik',{length:qs.length}),'warn')}
-  quizLoop({type:'placement',count:catState.count,pool:qs,factory:x=>x,placement:true,adaptiveCat:true,placementTier:tier,__catState:catState,dynamicPool:true,noHints:true,placementLite:uxOn('placementLite')});
+  quizLoop({type:'placement',count:catState.count,pool:qs,factory:x=>x,placement:true,adaptiveCat:true,placementTier:tier,placementGuidedMochi:guidedMochi,__catState:catState,dynamicPool:true,noHints:!guidedMochi,placementLite:uxOn('placementLite')});
   /* Jaring pengaman: kalau kuisnya tidak jadi masuk sebagai stage (overlay tak kunjung
      pergi), sambutan yang ditahan tidak boleh ikut hilang. */
   {const t=setTimeout(()=>{if(!stageStack.length)resumeDeferredWelcome()},4000);t?.unref?.()}
@@ -19564,6 +19910,8 @@ function quizLoop(cfg){
     tampil, dan tombol kembali menavigasi di belakangnya. Terukur di Chromium. Kuis kini
     menunggu overlay yang sedang pergi (maks ~3 dtk), lalu masuk sebagai stage yang sah. */
  try{if(document.querySelector?.('.fiezel-ob,.fiezel-splash')&&(cfg.__overlayWait=(cfg.__overlayWait||0)+1)<=25){const t=setTimeout(()=>quizLoop(cfg),120);t?.unref?.();return}}catch(_){}
+ if(cfg&&!cfg.__ggateChecked&&self.FiezelGoogleGate&&!self.FiezelGoogleGate.guardPracticeSession(cfg,()=>quizLoop(cfg))){state.quizActive=false;return}
+ if(cfg)cfg.__ggateChecked=true;
  /* m025-246: potret mastery SEBELUM satu jawaban pun masuk. Diambil di sini dan bukan di
     finishQuiz karena di sana angkanya sudah berubah - ringkasan "apa yang naik" butuh dua
     titik waktu, dan ini titik pertamanya. Disimpan di cfg (bukan variabel modul) supaya
@@ -19586,6 +19934,7 @@ function quizLoop(cfg){
      type:String(cfg.type||''),
      measure:MEASURE,
      placement:!!cfg.placement,
+     placementGuidedMochi:!!cfg.placementGuidedMochi,
      noHints:!!cfg.noHints,
      examKind:String(cfg.examKind||''),
      context:cfg.context||null,
@@ -19653,7 +20002,7 @@ function quizLoop(cfg){
   * lagi, ia butuh satu hal dijelaskan sekali dengan tenang.
   */
  const teach=info=>{
-  setApp(`<section class="fade quiz-shell"><div class="quiz-topbar"><button id="quizExit" class="quiz-exit" aria-label="${FiezelI18n.t('quiz.exit-aria')}"><i data-lucide="x"></i><span class="quiz-exit-label">${FiezelI18n.t('quiz.exit-label')}</span></button><div class="quiz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${planned}" aria-valuenow="${asked}" aria-label="${FiezelI18n.t('quiz.progress-aria',{asked,planned})}"><div class="quiz-progress-text"><span class="quiz-progress-num">${asked}</span><span class="quiz-progress-sep">/</span><span class="quiz-progress-total">${planned}</span></div><i class="quiz-progress-bar" aria-hidden="true" style="--p:${(asked/Math.max(1,planned)).toFixed(3)}"><b></b></i></div><div id="quizTopbarGem" class="quiz-topbar-gem"><span class="gem-icon">💎</span><span id="quizTopbarGemCount" class="gem-count">${(typeof state!=='undefined'&&state?.gems?.balance!=null)?Number(state.gems.balance).toLocaleString('id-ID'):'120'}</span></div><span class="quiz-teach-flag">${FiezelI18n.t('quiz.teach-flag')}</span></div><div class="quiz-mascot" aria-hidden="true">${pawFaceMarkup()}</div>${card(`<div class="tutor-card"><div class="tutor-card-head"><span class="tutor-turn-face"><i data-lucide="graduation-cap"></i></span><div><small>${FiezelI18n.t('quiz.reteach-label')}</small><b>${esc(info.concept)}</b></div></div>${info.why?`<p class="tutor-card-why">${FiezelI18n.t('quiz.reteach-intro')} ${esc(String(info.why).replace(/[.\s]+$/,''))}.</p>`:''}${info.rule?`<p class="tutor-card-rule">${formatRuleForDisplay(esc(info.rule))}</p>`:''}${info.cue?`<p class="tutor-card-cue"><i data-lucide="lightbulb"></i> ${esc(info.cue)}</p>`:''}<button class="primary wide" id="teachNext">${FiezelI18n.t('quiz.reteach-ready')} <i data-lucide="arrow-right"></i></button></div>`)}</section>`);
+  setApp(`<section class="fade quiz-shell"><div class="quiz-topbar"><button id="quizExit" class="quiz-exit" aria-label="${FiezelI18n.t('quiz.exit-aria')}"><i data-lucide="x"></i><span class="quiz-exit-label">${FiezelI18n.t('quiz.exit-label')}</span></button><div class="quiz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${planned}" aria-valuenow="${asked}" aria-label="${FiezelI18n.t('quiz.progress-aria',{asked,planned})}"><div class="quiz-progress-text"><span class="quiz-progress-num">${asked}</span><span class="quiz-progress-sep">/</span><span class="quiz-progress-total">${planned}</span></div><i class="quiz-progress-bar" aria-hidden="true" style="--p:${(asked/Math.max(1,planned)).toFixed(3)}"><b></b></i></div><div id="quizTopbarGem" class="quiz-topbar-gem"><span class="gem-icon" style="color:#0284C7;display:inline-flex;align-items:center;">${fzIcon('gem',15)}</span><span id="quizTopbarGemCount" class="gem-count">${(typeof state!=='undefined'&&state?.gems?.balance!=null)?Number(state.gems.balance).toLocaleString('id-ID'):'120'}</span></div><span class="quiz-teach-flag">${FiezelI18n.t('quiz.teach-flag')}</span></div><div class="quiz-mascot" aria-hidden="true">${pawFaceMarkup()}</div>${card(`<div class="tutor-card"><div class="tutor-card-head"><span class="tutor-turn-face"><i data-lucide="graduation-cap"></i></span><div><small>${FiezelI18n.t('quiz.reteach-label')}</small><b>${esc(info.concept)}</b></div></div>${info.why?`<p class="tutor-card-why">${FiezelI18n.t('quiz.reteach-intro')} ${esc(String(info.why).replace(/[.\s]+$/,''))}.</p>`:''}${info.rule?`<p class="tutor-card-rule">${formatRuleForDisplay(esc(info.rule))}</p>`:''}${info.cue?`<p class="tutor-card-cue"><i data-lucide="lightbulb"></i> ${esc(info.cue)}</p>`:''}<button class="primary wide" id="teachNext">${FiezelI18n.t('quiz.reteach-ready')} <i data-lucide="arrow-right"></i></button></div>`)}</section>`);
   $('quizExit').onclick=()=>confirmQuizExit();/* W1 P1-2: keluar lewat konfirmasi, bukan seketika. */
   /* R6 perbaikan-14: kartu ajar-ulang dibuka lewat quizNext yang sudah menyetel start, jadi
      lama MEMBACA kartu ikut terhitung sebagai waktu jawab soal berikutnya - mencemari bukti
@@ -19752,7 +20101,7 @@ function quizLoop(cfg){
   /* P1-1 (audit UX 2026-10): milestone penyemangat di tengah jalan pada sesi panjang (>=10 soal). */
   if(!MEASURE&&planned>=10&&asked===Math.floor(planned/2)&&asked>0&&!cfg.__halfwayNotified){
     cfg.__halfwayNotified=true;
-    try{showToast(FiezelI18n.t('quiz.milestone-halfway','Setengah jalan! Pertahankan fokusmu 💪'),'info')}catch(_){}
+    try{showToast(FiezelI18n.t('quiz.milestone-halfway','Setengah jalan! Pertahankan fokusmu'),'info')}catch(_){}
   }
   const renderQuizQuestionContent=(questionObj)=>{
     const fullText=String(questionObj?.question||questionObj?.stem||'');
@@ -19798,7 +20147,7 @@ function quizLoop(cfg){
     }
     return `<span class="question-main">${watermarkedStem}</span>`;
   };
-  setApp(`<section class="fade quiz-shell${pawSlot?pawSlot.shellClass:''}"><div class="quiz-topbar"><button id="quizExit" class="quiz-exit" aria-label="${FiezelI18n.t('quiz.exit-aria')}"><i data-lucide="x"></i><span class="quiz-exit-label">${FiezelI18n.t('quiz.exit-label')}</span></button><div class="quiz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${planned}" aria-valuenow="${asked+1}" aria-label="${FiezelI18n.t('quiz.progress-aria',{asked:asked+1,planned})}"><div class="quiz-progress-text"><span class="quiz-progress-num">${asked+1}</span><span class="quiz-progress-sep">/</span><span class="quiz-progress-total">${planned}</span></div><i class="quiz-progress-bar" aria-hidden="true" style="--p:${(asked/Math.max(1,planned)).toFixed(3)}"><b></b></i></div><div id="quizTopbarGem" class="quiz-topbar-gem"><span class="gem-icon">💎</span><span id="quizTopbarGemCount" class="gem-count">${(typeof state!=='undefined'&&state?.gems?.balance!=null)?Number(state.gems.balance).toLocaleString('id-ID'):'120'}</span></div>${(!MEASURE&&!cfg.placement&&!cfg.noHints&&(q.type==='grammar'||q.type==='token-order'||q.explain?.rule))?`<button id="quizGrammarHint" type="button" class="grammar-hint-btn" aria-label="${FiezelI18n.t('grammar.hint-aria','Petunjuk Tata Bahasa')}" title="${FiezelI18n.t('grammar.hint-aria','Petunjuk Tata Bahasa')}"><i data-lucide="lightbulb"></i></button>`:''}<button id="quizNext" class="quiz-next" disabled>${FiezelI18n.t('quiz.next-btn')} <i data-lucide="arrow-right"></i></button></div>${pawSlot?'':`<div class="quiz-mascot" aria-hidden="true">${pawFaceMarkup()}</div>`}${q.passage?card(`<div class="passage passage-reading" id="quizPassage"><div class="eyebrow">${FiezelI18n.t('quiz.reading-eyebrow')}</div><h3>${esc(q.passage.title)}</h3><p>${esc(q.passage.text)}</p></div>`,'card-reading'):(cfg.context?card(`<div class="passage" id="quizPassage"><b>${esc(cfg.context.title)}</b><p>${esc(cfg.context.text)}</p></div>`):'')}${card(`${pawSlot?pawSlot.peek:''}${pawSlot&&pawSlot.above?`<div class="quiz-stage">${pawSlot.above}<div class="quiz-bubble">${quizReviewTag(q)}${alasanSoalTag(q,cfg,MEASURE)}<h2 class="question" id="quizStem">${renderQuizQuestionContent(q)}</h2></div></div>`:''}${q.focus?`<div class="vocab-focus"><span class="vocab-focus-word">${jaWord(q.focus.word,(MEASURE||cfg.placement)?'':q.focus.phonetic)}</span>${(q.focus.phonetic&&!MEASURE&&!cfg.placement)?`<span class="phonetic">${jaPhonetic(q.focus.phonetic,'')}</span>`:''}</div>`:''}${q.passage?`<div class="reading-jump-bar"><button type="button" id="readingJumpBtn" class="reading-jump-btn"><i data-lucide="book-open"></i> <span>${FiezelI18n.t('quiz.reading-eyebrow')}</span> <i data-lucide="arrow-up-right"></i></button></div>`:''}${q.type==='listening'?`<div class="quiz-listen quiz-listen-hero"><div class="quiz-listen-controls"><button id="quizListen" class="quiz-listen-btn quiz-listen-btn-hero"><i data-lucide="volume-2"></i> ${FiezelI18n.t('quiz.listen-btn')}</button><button type="button" id="quizListenSpeed" class="quiz-listen-speed-btn" aria-label="Kecepatan Audio"><span id="quizListenSpeedLabel">1.0x</span></button></div><div class="quiz-audio-wave hidden" id="quizAudioWave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><span id="quizListenNote" class="muted">${FiezelI18n.t('quiz.listen-note')}</span></div>`:''}${pawSlot&&pawSlot.above?'':`${quizReviewTag(q)}${alasanSoalTag(q,cfg,MEASURE)}<h2 class="question" id="quizStem">${renderQuizQuestionContent(q)}</h2>`}<div id="options" class="options"></div><div id="feedback" class="feedback hidden" role="region" aria-live="polite"></div><div id="tutorTurn" class="tutor-turn hidden"></div>`,pawSlot?pawSlot.cardClass:'')}${pawSlot?pawSlot.side:''} </section>`);
+  setApp(`<section class="fade quiz-shell${pawSlot?pawSlot.shellClass:''}"><div class="quiz-topbar"><button id="quizExit" class="quiz-exit" aria-label="${FiezelI18n.t('quiz.exit-aria')}"><i data-lucide="x"></i><span class="quiz-exit-label">${FiezelI18n.t('quiz.exit-label')}</span></button><div class="quiz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${planned}" aria-valuenow="${asked+1}" aria-label="${FiezelI18n.t('quiz.progress-aria',{asked:asked+1,planned})}"><div class="quiz-progress-text"><span class="quiz-progress-num">${asked+1}</span><span class="quiz-progress-sep">/</span><span class="quiz-progress-total">${planned}</span></div><i class="quiz-progress-bar" aria-hidden="true" style="--p:${(asked/Math.max(1,planned)).toFixed(3)}"><b></b></i></div><div id="quizTopbarGem" class="quiz-topbar-gem"><span class="gem-icon" style="color:#0284C7;display:inline-flex;align-items:center;">${fzIcon('gem',15)}</span><span id="quizTopbarGemCount" class="gem-count">${(typeof state!=='undefined'&&state?.gems?.balance!=null)?Number(state.gems.balance).toLocaleString('id-ID'):'120'}</span></div>${(!MEASURE&&!cfg.placement&&!cfg.noHints&&(q.type==='grammar'||q.type==='token-order'||q.explain?.rule))?`<button id="quizGrammarHint" type="button" class="grammar-hint-btn" aria-label="${FiezelI18n.t('grammar.hint-aria','Petunjuk Tata Bahasa')}" title="${FiezelI18n.t('grammar.hint-aria','Petunjuk Tata Bahasa')}"><i data-lucide="lightbulb"></i></button>`:''}<button id="quizNext" class="quiz-next" disabled>${FiezelI18n.t('quiz.next-btn')} <i data-lucide="arrow-right"></i></button></div>${pawSlot?'':`<div class="quiz-mascot" aria-hidden="true">${pawFaceMarkup()}</div>`}${q.passage?card(`<div class="passage passage-reading" id="quizPassage"><div class="eyebrow">${FiezelI18n.t('quiz.reading-eyebrow')}</div><h3>${esc(q.passage.title)}</h3><p>${esc(q.passage.text)}</p></div>`,'card-reading'):(cfg.context?card(`<div class="passage" id="quizPassage"><b>${esc(cfg.context.title)}</b><p>${esc(cfg.context.text)}</p></div>`):'')}${card(`${pawSlot?pawSlot.peek:''}${pawSlot&&pawSlot.above?`<div class="quiz-stage">${pawSlot.above}<div class="quiz-bubble">${quizReviewTag(q)}${alasanSoalTag(q,cfg,MEASURE)}<h2 class="question" id="quizStem">${renderQuizQuestionContent(q)}</h2></div></div>`:''}${q.focus?`<div class="vocab-focus"><span class="vocab-focus-word">${jaWord(q.focus.word,(MEASURE||cfg.placement)?'':q.focus.phonetic)}</span>${(q.focus.phonetic&&!MEASURE&&!cfg.placement)?`<span class="phonetic">${jaPhonetic(q.focus.phonetic,'')}</span>`:''}</div>`:''}${q.passage?`<div class="reading-jump-bar"><button type="button" id="readingJumpBtn" class="reading-jump-btn"><i data-lucide="book-open"></i> <span>${FiezelI18n.t('quiz.reading-eyebrow')}</span> <i data-lucide="arrow-up-right"></i></button></div>`:''}${q.type==='listening'?`<div class="quiz-listen quiz-listen-hero"><div class="quiz-listen-controls"><button id="quizListen" class="quiz-listen-btn quiz-listen-btn-hero"><i data-lucide="volume-2"></i> ${FiezelI18n.t('quiz.listen-btn')}</button><button type="button" id="quizListenSpeed" class="quiz-listen-speed-btn" aria-label="Kecepatan Audio"><span id="quizListenSpeedLabel">1.0x</span></button></div><div class="quiz-audio-wave hidden" id="quizAudioWave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><span id="quizListenNote" class="muted">${FiezelI18n.t('quiz.listen-note')}</span></div>`:''}${pawSlot&&pawSlot.above?'':`${quizReviewTag(q)}${alasanSoalTag(q,cfg,MEASURE)}<h2 class="question" id="quizStem">${renderQuizQuestionContent(q)}</h2>`}<div id="options" class="options"></div><div id="feedback" class="feedback hidden" role="region" aria-live="polite"></div><div id="tutorTurn" class="tutor-turn hidden"></div>`,pawSlot?pawSlot.cardClass:'')}${pawSlot?pawSlot.side:''} </section>`);
   $('quizExit').onclick=()=>confirmQuizExit();/* W1 P1-2: keluar lewat konfirmasi, bukan seketika. */
   if(state?.targetLang==='ja'||q.type==='vocab'){$('quizGrammarHint')?.remove();}
   const hintBtn=$('quizGrammarHint');
@@ -19854,7 +20203,7 @@ function quizLoop(cfg){
   }
   if(q.type==='speaking'){
    const host=$('options');
-   host.innerHTML=`<div class="speaking-quiz-box"><div class="speaking-prompt-target" id="speakingPromptTarget">${esc(q.speakingTarget||q.question||'')}</div><button type="button" id="speakingRecordBtn" class="primary speaking-rec-btn"><i data-lucide="mic"></i> <span id="speakingRecordLabel">${esc(FiezelI18n.t('placement.speaking-record'))}</span></button><span id="speakingStatusNote" class="muted"></span><button type="button" id="speakingSkipBtn" class="ghost speaking-skip-btn">${esc(FiezelI18n.t('placement.speaking-skip'))}</button></div>`;
+   host.innerHTML=`<div class="speaking-quiz-box"><div class="speaking-prompt-target" id="speakingPromptTarget" style="display:none">${esc(q.speakingTarget||q.question||'')}</div><button type="button" id="speakingRecordBtn" class="primary speaking-rec-btn"><i data-lucide="mic"></i> <span id="speakingRecordLabel">${esc(FiezelI18n.t('placement.speaking-record'))}</span></button><span id="speakingStatusNote" class="muted"></span><button type="button" id="speakingSkipBtn" class="ghost speaking-skip-btn">${esc(FiezelI18n.t('placement.speaking-skip'))}</button></div>`;
    const recBtn=$('speakingRecordBtn'),recLbl=$('speakingRecordLabel'),statusNote=$('speakingStatusNote'),skipBtn=$('speakingSkipBtn');
    let mediaRec=null,chunks=[],stream=null,autoStopTimer=null;
    const stopTracks=()=>{try{if(autoStopTimer){clearTimeout(autoStopTimer);autoStopTimer=null}if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}catch(_){}};
@@ -19966,7 +20315,7 @@ function quizLoop(cfg){
      q.__placedTokens=detail?.placedTokens||[];
      q.__detectedMisconceptionId=detail?.misconceptionId||q.__detectedMisconceptionId||'';
      answer(q,isCorrect?q.answerIndex:-1,tokenWidget.querySelector('#tokenSubmitBtn')||tokenWidget);
-   },{measure:MEASURE||!!cfg.noHints});
+   },{measure:MEASURE||!!cfg.placement||!!cfg.noHints});
    host.appendChild(tokenWidget);
   }
   /* Fase 3 (C5 butir 4): prompt teks prediksi SRL dimatikan dari DOM kuis
@@ -20046,12 +20395,15 @@ function quizLoop(cfg){
    };
   }
   /* In-Quiz Live Mochi Voice SOS Lifeline wiring — konteks penuh + sapaan proaktif */
-  if(!MEASURE&&!cfg.noHints&&!cfg.examKind){
+  const allowMochiInQuiz=!MEASURE&&((!cfg.noHints&&!cfg.examKind)||Boolean(cfg.placement&&cfg.placementGuidedMochi));
+  if(allowMochiInQuiz){
     const mochiCtx={
       cfgType:String(cfg.type||''),
       type:String(q.type||''),
       context:cfg.context||null,
       asked,planned,
+      isPlacement:!!cfg.placement,
+      placementGuidedMochi:!!cfg.placementGuidedMochi,
       level:(()=>{try{return getActiveLevel()}catch(_){return String(state?.level||'')}})(),
       targetLang:String(state?.preferences?.targetLang||'en')
     };
@@ -20067,7 +20419,44 @@ function quizLoop(cfg){
     try{wireMochi()}catch(_){}
     setTimeout(()=>{try{wireMochi()}catch(_){}},150);
   }else{
-    try{if(self.FiezelMochiVoiceSos){self.FiezelMochiVoiceSos.closeCall('exam_mode');self.FiezelMochiVoiceSos.removeThoughtBubble()}}catch(_){}
+    try{if(self.FiezelMochiVoiceSos){self.FiezelMochiVoiceSos.closeCall('exam_mode');self.FiezelMochiVoiceSos.removeThoughtBubble();self.FiezelMochiVoiceSos.removeCardToggle?.()}}catch(_){}
+  }
+  if(cfg.placement){
+    const mainCard=document.querySelector('.quiz-shell > .card:not(.card-reading)')||document.querySelector('.quiz-shell .card:not(.card-reading)');
+    if(mainCard&&asked>0&&asked===Math.floor(planned/2)&&!mainCard.querySelector('.fzc-mid-cheer')){
+      const stemEl=mainCard.querySelector('#quizStem');
+      const cheer=document.createElement('div');
+      cheer.className='fzc-mid-cheer';
+      cheer.textContent=FiezelI18n.t('placement.mid-cheer','Setengah jalan — levelmu mulai terbaca!');
+      if(stemEl&&stemEl.parentNode)stemEl.parentNode.insertBefore(cheer,stemEl);
+      else mainCard.prepend(cheer);
+    }
+    if(mainCard&&!document.getElementById('quizIdkSkipBtn')){
+      const idkWrap=document.createElement('div');
+      idkWrap.className='fzc-idk-wrap';
+      idkWrap.innerHTML=`<button type="button" id="quizIdkSkipBtn" class="fzc-idk-skip">${esc(FiezelI18n.t('placement.idk-skip','Belum tahu · Lewati dulu →'))}</button>`;
+      const optsHost=$('options');
+      if(optsHost&&optsHost.parentNode)optsHost.insertAdjacentElement('afterend',idkWrap);
+      else mainCard.appendChild(idkWrap);
+      const idkBtn=$('quizIdkSkipBtn');
+      if(idkBtn)idkBtn.onclick=()=>{
+        if(answer.locked)return;
+        answer.locked=true;
+        q.__skippedIdk=true;
+        const ms=Date.now()-start;
+        (cfg.__placementAnswers??=[]).push({level:String(q.level||''),ok:false,skillDomain:placementDomainOf(q),skippedIdk:true});
+        if(cfg.adaptiveCat&&cfg.__catState)placementCatObserve(cfg.__catState,q,false,{skippedIdk:true});
+        (cfg.__measureReview??=[]).push({q,typed:'—',chosen:-1,ok:false});
+        record(q,false,ms,-1);
+        try{showToast(FiezelI18n.t('placement.idk-toast','Dicatat! Kita sesuaikan ke level yang lebih pas.'))}catch(_){}
+        audio.stop();
+        answer.locked=false;
+        asked++;
+        lastConcept=quizConcept(q);
+        start=Date.now();
+        draw();
+      };
+    }
   }
   $('quizNext').onclick=()=>{if(answer.locked){$('quizFloatingBar')?.remove();document.querySelector('.quiz-shell')?.classList.remove('has-retry-active');closeConfidencePop();answer.locked=false;audio.stop();asked++;lastConcept=quizConcept(q);start=Date.now();draw()}};
  };
@@ -20402,6 +20791,25 @@ function quizLoop(cfg){
    enhanceUI();
    return;
   }
+  if(cfg.placement){
+   document.getElementById('quizIdkSkipBtn')?.closest('.fzc-idk-wrap')?.remove();
+   document.querySelectorAll('.option')[q.answerIndex]?.classList.add('correct');
+   if(!ok && Number.isInteger(j) && j >= 0)document.querySelectorAll('.option')[j]?.classList.add('wrong');
+   const corrAns = q.type==='token-order'
+     ? (q.fullSentence||(Array.isArray(q.tokens)?q.tokens.join(' '):''))
+     : (q.options&&q.answerIndex!=null&&q.options[q.answerIndex]!=null?String(q.options[q.answerIndex]):String(q.target||q.fullSentence||''));
+   let f=$('feedback');
+   if(!f){f=document.createElement('div');f.id='feedback';(document.querySelector('.quiz-shell > .card')||document.body).appendChild(f)}
+   f.className=`feedback fzc-placement-fb ${ok?'is-ok':'is-adjust'}`;
+   f.innerHTML=`<div class="fzc-pfb-row"><div class="fzc-pfb-copy"><b>${esc(ok?FiezelI18n.t('placement.fb-ok-title','Tepat sekali!'):FiezelI18n.t('placement.fb-adjust-title','Belum pas — kita sesuaikan levelmu'))}</b><span>${esc(ok?corrAns:FiezelI18n.t('placement.fb-correct-is',{ans:corrAns}))}</span></div></div><button type="button" class="fzc-pfb-next" id="placementFastNextBtn"><span>${esc(FiezelI18n.t('quiz.next-btn'))}</span><span aria-hidden="true">→</span></button>`;
+   answer.locked=true;
+   $('quizNext').disabled=false;
+   const fnBtn=$('placementFastNextBtn');
+   if(fnBtn)fnBtn.onclick=()=>$('quizNext')?.click();
+   try{f.scrollIntoView({block:'nearest',behavior:'auto'})}catch(_){}
+   enhanceUI();
+   return;
+  }
   document.querySelectorAll('.option')[q.answerIndex]?.classList.add('correct');
   if(!ok && Number.isInteger(j) && j >= 0){
     document.querySelectorAll('.option')[j]?.classList.add('wrong');
@@ -20498,7 +20906,7 @@ function quizLoop(cfg){
    const correctPickRender=diff?diff.correctHtml:`<strong>${esc(cleanCorrect)}</strong>`;
    const isScaffoldSuccess=ok&&(q.__scaffoldSuccess||q.__scaffoldAttempt);
    const verdictTitle=ok
-     ? (isScaffoldSuccess?FiezelI18n.t('quiz.scaffold-success','Bagus sekali! Kamu berhasil memperbaikinya sendiri! 🌟'):FiezelI18n.t('quiz.verdict-correct'))
+     ? (isScaffoldSuccess?FiezelI18n.t('quiz.scaffold-success','Bagus sekali! Kamu berhasil memperbaikinya sendiri!'):FiezelI18n.t('quiz.verdict-correct'))
      : FiezelI18n.t('quiz.verdict-wrong');
    const verdictIcon=ok?(isScaffoldSuccess?'sparkles':'circle-check-big'):'circle-x';
    const skillKey=String(q.lessonSkill||q.skill||q.target||'');
@@ -21234,6 +21642,21 @@ function quizLoop(cfg){
    enhanceUI();
    return;
   }
+  if(cfg.placement){
+   document.getElementById('quizIdkSkipBtn')?.closest('.fzc-idk-wrap')?.remove();
+   let f=$('feedback');
+   if(!f){f=document.createElement('div');f.id='feedback';(document.querySelector('.quiz-shell > .card')||document.body).appendChild(f)}
+   f.className=`feedback fzc-placement-fb ${ok?'is-ok':'is-adjust'}`;
+   f.innerHTML=`<div class="fzc-pfb-row"><div class="fzc-pfb-copy"><b>${esc(ok?FiezelI18n.t('placement.fb-ok-title','Tepat sekali!'):FiezelI18n.t('placement.fb-adjust-title','Belum pas — kita sesuaikan levelmu'))}</b><span>${esc(ok?String(q.clozeAnswer||''):FiezelI18n.t('placement.fb-correct-is',{ans:String(q.clozeAnswer||'')}))}</span></div></div><button type="button" class="fzc-pfb-next" id="placementFastNextBtn"><span>${esc(FiezelI18n.t('quiz.next-btn'))}</span><span aria-hidden="true">→</span></button>`;
+   answer.locked=true;
+   $('quizNext').disabled=false;
+   if(input)input.classList.add(ok?'correct':'wrong');
+   const fnBtn=$('placementFastNextBtn');
+   if(fnBtn)fnBtn.onclick=()=>$('quizNext')?.click();
+   try{f.scrollIntoView({block:'nearest',behavior:'auto'})}catch(_){}
+   enhanceUI();
+   return;
+  }
   const rationale=String(res?.rationale||'');
   const detail=ok&&rationale==='brain3_production_near_match'
    ?FiezelI18n.t('quiz.hampir-persis-me-hitung-right',{answer:`<strong>${esc(q.clozeAnswer)}</strong>`})
@@ -21373,6 +21796,15 @@ function finishQuiz(cfg,score,total,tutorReport){
   // Menandai sesi selesai supaya pemulih stage kuis tidak lagi menutupnya sebagai
   // "ditinggalkan" ketika murid menekan kembali dari layar hasil.
   if(cfg)cfg.__finished=true;
+  try{
+    $('quizFloatingBar')?.remove();
+    clearTimeout(showAnswerBurst.timer);
+    $('answerBurst')?.classList?.remove?.('show');
+    $('answerBurst')?.classList?.add?.('hidden');
+    document.getElementById('feedbackBackdrop')?.remove();
+    document.querySelectorAll('body > #feedback, .feedback-sheet').forEach(el=>el.remove());
+    document.body?.classList?.remove?.('has-feedback-sheet-open','has-tutor-modal');
+  }catch(_){}
   try{self.FiezelMochiVoiceSos?.onQuizSessionEnd?.('quiz_finished')}catch(_){}
   state.quizActive = false;
   const accuracy=Math.round(score/Math.max(1,total)*100),session=completeActiveSession(cfg,score,total);
@@ -21442,6 +21874,7 @@ function finishQuiz(cfg,score,total,tutorReport){
   /* SOSIAL (SLOT 7): bukti Poin Bukti di-ANTRE, tidak pernah ditunggu — kegagalan jaringan
      apa pun berhenti di dalam queueSocialEvidence dan layar hasil tidak tahu-menahu. */
   try{queueSocialEvidence(cfg&&cfg.type==='level-exam'&&examVerdict?.passed?[{kind:'exam_passed',band:String(cfg.levelScope||'')}]:[])}catch(_){}
+  try{if(typeof syncAndCheckUniversalLeaderboard==='function')syncAndCheckUniversalLeaderboard({force:true,triggerNotif:true}).catch(()=>{})}catch(_){}
   haptic(accuracy>=70?'success':'confirm');
   // m025-118: laporan tutor dibaca dalam bahasa GURU, bukan bahasa penilai. "12 dari 16"
   // tidak memberi tahu apa yang berubah; "kamu melewati dua hal yang tadinya bikin keliru"
@@ -21531,7 +21964,8 @@ function finishQuiz(cfg,score,total,tutorReport){
   const alasanRekap=compactResult?alasanRekapMarkup(cfg):'';
   const detailsMarkup=(compactResult?summaryPeek+alasanRekap:'')+
     (compactResult?`<details class="acc result-details" data-testid="result-details"><summary>${FiezelI18n.t('quiz.result-details-summary')}</summary><div class="result-details-body">${detailBlocks}</div></details>`:detailBlocks);
-  const primaryNext=cfg?.warmupSkill?`<button class="primary" data-testid="result-return-warmup-btn" onclick="openGrammarLesson('${esc(cfg.warmupSkill)}')">${FiezelI18n.t('grammar.kembali-ke-lesson','Lanjut ke Materi Grammar')} <i data-lucide="arrow-right"></i></button>`:nextLessonSkill?`<button class="primary" data-testid="result-next-lesson-btn" onclick="openGrammarLesson('${esc(nextLessonSkill)}')">${FiezelI18n.t('quiz.result-next-lesson-btn')} <i data-lucide="arrow-right"></i></button>`:nextDomain?`<button class="primary" data-testid="result-next-btn" onclick="go('${nextDomain}')">${FiezelI18n.t('quiz.result-next-btn')} <i data-lucide="arrow-right"></i></button>`:'';
+  const placementStartFirstBtn=cfg.placement&&placementLevelName?`<button class="primary" id="placementStartFirstBtn" data-testid="placement-start-first-btn" onclick="startLevelPractice('${esc(placementLevelName)}')">${esc(FiezelI18n.t('placement.result-start-first',{level:displayLevel(placementLevelName)}))} <i data-lucide="arrow-right"></i></button>`:'';
+  const primaryNext=cfg?.warmupSkill?`<button class="primary" data-testid="result-return-warmup-btn" onclick="openGrammarLesson('${esc(cfg.warmupSkill)}')">${FiezelI18n.t('grammar.kembali-ke-lesson','Lanjut ke Materi Grammar')} <i data-lucide="arrow-right"></i></button>`:nextLessonSkill?`<button class="primary" data-testid="result-next-lesson-btn" onclick="openGrammarLesson('${esc(nextLessonSkill)}')">${FiezelI18n.t('quiz.result-next-lesson-btn')} <i data-lucide="arrow-right"></i></button>`:nextDomain?`<button class="primary" data-testid="result-next-btn" onclick="go('${nextDomain}')">${FiezelI18n.t('quiz.result-next-btn')} <i data-lucide="arrow-right"></i></button>`:placementStartFirstBtn;
   setApp(`<section class="fade center result-stage${compactResult?' is-compact':''}">${card(`<div class="result-icon"><i data-lucide="${resultProud?'trophy':'book-open'}"></i></div>${starsBlock}<div class="modal-mark">${resultProud?FiezelI18n.t('quiz.result-proud-mark'):FiezelI18n.t('quiz.result-review-mark')}</div><h2>${cfg.placement?FiezelI18n.t('quiz.result-placement-done'):cfg.type==='level-exam'?(cfg.isMoshi?FiezelI18n.t('jepang.moshi-modal-title')+' · '+esc(displayLevel(cfg.levelScope||'')):FiezelI18n.t('quiz.result-exam-done',{title:esc(LEVEL_GUARD_COPY.examTitle),scope:esc(displayLevel(cfg.levelScope||''))})):cfg.type==='grammar-skip'?FiezelI18n.t('quiz.result-skip-done'):FiezelI18n.t('quiz.result-practice-done')}</h2><div class="ring-row"><div class="score" role="img" aria-label="${accuracy}%"><span id="quizScoreCount" aria-hidden="true">${accuracy}%</span></div>${pawFaceMarkup()}</div><p>${FiezelI18n.t('quiz.result-score',{score,total})}</p>${rewardBlock}${placementLevelBlock}${examVerdict?`<p class=\"level-exam-verdict ${examVerdict.passed?'is-pass':'is-fail'}\">${esc(examVerdict.message)}</p>`:''}${skipVerdict?`<p class=\"level-exam-verdict ${skipVerdict.passed?'is-pass':'is-fail'}\">${esc(skipVerdict.message)}</p>`:''}${detailsMarkup}${placementAdoptButton?`<div class="result-actions">${placementAdoptButton}<button class="ghost" onclick="go('home')">${FiezelI18n.t('quiz.result-home-btn')}</button></div>`:primaryNext?`<div class="result-actions">${primaryNext}<button class="ghost" onclick="go('home')">${FiezelI18n.t('quiz.result-home-btn')}</button></div>`:`<button class="primary" onclick="go('home')">${FiezelI18n.t('quiz.result-home-btn')} <i data-lucide="arrow-right"></i></button>`}`,'hero result-card')}</section>`);
   // P0-1: skor count-up 0→n% (audit §5: angka tidak pernah melompat). Markup sudah memuat
   // nilai final, jadi lingkungan tanpa animasi tetap benar tanpa satu frame pun berjalan.
@@ -21997,7 +22431,7 @@ function tutorCenterView(){
   if(!isVerifiedTeacher()){
     setApp(`<section class="fade error-view" style="max-width:480px;margin:40px auto;text-align:center;padding:24px">
       <div class="card" style="padding:28px 20px;border-radius:var(--radius);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,0.06)">
-        <div style="font-size:2.8rem;margin-bottom:12px">🔒</div>
+        <div style="width:56px;height:56px;margin:0 auto 12px;border-radius:18px;background:#F1F5F9;color:#0F172A;display:flex;align-items:center;justify-content:center;">${fzIcon('lock',28)}</div>
         <div class="modal-mark">AKSES TERBATAS</div>
         <h2 style="margin:8px 0 12px 0">${FiezelI18n.t('guru.gate-judul')}</h2>
         <p class="muted" style="margin-bottom:20px;line-height:1.5;font-size:0.95rem">
@@ -22483,19 +22917,23 @@ function updateTopbarCourseButton(){
     const isJa=(currentLang==='ja');
     const isZh=(currentLang==='zh');
     const flagSvg = isZh
-      ? '<svg class="fiezel-flag-svg" viewBox="0 0 36 24" width="18" height="13" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:middle;border-radius:2px;box-shadow:0 0 1px rgba(0,0,0,0.4)"><rect width="36" height="24" rx="2" fill="#DE2910"/><polygon points="6,3.6 7.8,9 3.2,5.6 8.8,5.6 4.2,9" fill="#FFDE00"/><circle cx="12" cy="2.4" r="0.8" fill="#FFDE00"/><circle cx="14.4" cy="4.8" r="0.8" fill="#FFDE00"/><circle cx="14.4" cy="8.4" r="0.8" fill="#FFDE00"/><circle cx="12" cy="10.8" r="0.8" fill="#FFDE00"/></svg>'
+      ? '<svg class="fiezel-flag-svg" viewBox="0 0 28 20" width="20" height="14" aria-hidden="true" focusable="false"><rect width="28" height="20" rx="3.2" fill="#DE2910"/><polygon points="6.2,3.4 7.3,6.8 4.4,4.7 8.0,4.7 5.1,6.8" fill="#FFDE00"/><circle cx="10.4" cy="2.6" r="0.75" fill="#FFDE00"/><circle cx="12.1" cy="4.4" r="0.75" fill="#FFDE00"/><circle cx="12.1" cy="6.9" r="0.75" fill="#FFDE00"/><circle cx="10.4" cy="8.7" r="0.75" fill="#FFDE00"/><rect x="0.5" y="0.5" width="27" height="19" rx="2.7" fill="none" stroke="rgba(22,22,24,0.12)" stroke-width="1"/></svg>'
       : (isJa
-        ? '<svg class="fiezel-flag-svg" viewBox="0 0 36 24" width="18" height="13" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:middle;border-radius:2px;box-shadow:0 0 1px rgba(0,0,0,0.4)"><rect width="36" height="24" rx="2" fill="#FFFFFF"/><circle cx="18" cy="12" r="7.2" fill="#BC002D"/></svg>'
-        : '<svg class="fiezel-flag-svg" viewBox="0 0 60 40" width="18" height="13" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:middle;border-radius:2px;box-shadow:0 0 1px rgba(0,0,0,0.4)"><clipPath id="fz-flag-en-topbar"><rect width="60" height="40" rx="2"/></clipPath><g clip-path="url(#fz-flag-en-topbar)"><path d="M0 0v40h60V0z" fill="#012169"/><path d="M0 0l60 40m0-40L0 40" stroke="#fff" stroke-width="6.67"/><path d="M0 0l60 40m0-40L0 40" stroke="#c8102e" stroke-width="4.44"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="11.11"/><path d="M30 0v40M0 20h60" stroke="#c8102e" stroke-width="6.67"/></g></svg>');
+        ? '<svg class="fiezel-flag-svg" viewBox="0 0 28 20" width="20" height="14" aria-hidden="true" focusable="false"><rect width="28" height="20" rx="3.2" fill="#FFFFFF"/><circle cx="14" cy="10" r="5.2" fill="#BC002D"/><rect x="0.5" y="0.5" width="27" height="19" rx="2.7" fill="none" stroke="rgba(22,22,24,0.14)" stroke-width="1"/></svg>'
+        : '<svg class="fiezel-flag-svg" viewBox="0 0 28 20" width="20" height="14" aria-hidden="true" focusable="false"><clipPath id="fz-flag-en-topbar"><rect width="28" height="20" rx="3.2"/></clipPath><g clip-path="url(#fz-flag-en-topbar)"><rect width="28" height="20" fill="#012169"/><path d="M0 0L28 20M28 0L0 20" stroke="#FFFFFF" stroke-width="3.5"/><path d="M0 0L28 20M28 0L0 20" stroke="#C8102E" stroke-width="2"/><path d="M14 0V20M0 10H28" stroke="#FFFFFF" stroke-width="5.6"/><path d="M14 0V20M0 10H28" stroke="#C8102E" stroke-width="3.2"/></g><rect x="0.5" y="0.5" width="27" height="19" rx="2.7" fill="none" stroke="rgba(22,22,24,0.12)" stroke-width="1"/></svg>');
+    const rawName=isZh?FiezelI18n.t('bahasa.zh','Mandarin'):isJa?FiezelI18n.t('bahasa.ja','Japanese'):FiezelI18n.t('bahasa.en','English');
+    const shortName=String(rawName||'').replace(/^Bahasa\s+/i,'').trim()||(isZh?'Mandarin':(isJa?'Japanese':'English'));
+    const chevronSvg='<svg class="fz-course-switch-chevron" viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.6 6 7.6 9 4.6"/></svg>';
     document.querySelectorAll('.course-switch-flag').forEach(el => { el.innerHTML = flagSvg; });
     document.querySelectorAll('.course-switch-label').forEach(el => {
-      el.style.display = 'inline-block';
-      el.textContent = isZh ? '中文 ▾' : (isJa ? '日本語 ▾' : 'English ▾');
+      el.style.display = 'inline-flex';
+      el.style.alignItems = 'center';
+      el.style.gap = '4px';
+      el.innerHTML = `<span>${esc(shortName)}</span>${chevronSvg}`;
     });
     document.querySelectorAll('.course-switch-btn').forEach(btn => {
       btn.setAttribute('data-target-lang',currentLang);
-      const activeName=isZh?FiezelI18n.t('bahasa.zh','Bahasa Mandarin'):isJa?FiezelI18n.t('bahasa.ja'):FiezelI18n.t('bahasa.en');
-      btn.setAttribute('aria-label',activeName);
+      btn.setAttribute('aria-label',rawName);
       btn.title=FiezelI18n.t('topbar.course-switch-title');
     });
   }catch(_){}
@@ -22503,6 +22941,7 @@ function updateTopbarCourseButton(){
 window.updateTopbarCourseButton=updateTopbarCourseButton;
 
 window.toggleTargetCourse = async function(){
+  if(isTourActivelyLocking())return false;
   try{
     if(typeof FiezelMandarinUI!=='undefined'&&typeof FiezelMandarinUI.openCourseModal==='function'){
       FiezelMandarinUI.openCourseModal();
@@ -22527,7 +22966,7 @@ function setThemePreference(){
   return false;
 }
 window.setThemePreference=setThemePreference;
-function openSettings(){const p=state.preferences||defaultPreferences,endpoint=p.reportEndpoint||'';
+function openSettings(){if(isTourActivelyLocking())return false;const p=state.preferences||defaultPreferences,endpoint=p.reportEndpoint||'';
   // m025-306: Kartu Akun Puter dihapus total dari Pengaturan atas permintaan OWNER.
   const grupProfil=`<label class="endpoint-label">${FiezelI18n.t('onboarding.name-field-label')}<input id="settingLearnerName" type="text" value="${esc(state.userName||'')}" maxlength="24" placeholder="${FiezelI18n.t('settings.nama-you')}" autocomplete="given-name"></label>${learnerLocaleRowMarkup()}${targetLangRowMarkup()}${studentRegistrationMarkup()}`;
   const grupBelajar=`<div class="settings-list"><button type="button" class="setting-row setting-row-action" onclick="replayTour()"><span class="setting-icon"><i data-lucide="rotate-ccw"></i></span><span><b>${FiezelI18n.t('settings.redo-kenalan-cepat')}</b><small>${FiezelI18n.t('settings.menjalankan-ulang-tur-menu-awal')}</small></span><i data-lucide="chevron-right"></i></button><label class="setting-row"><span class="setting-icon"><i data-lucide="sliders-horizontal"></i></span><span><b>${FiezelI18n.t('settings.intensitas-belajar','Intensitas Belajar')}</b><small id="settingIntensityDesc">${(p.learningIntensity==='rajin'?FiezelI18n.t('scaffold.setting-rajin','Super Rajin (15 Vocab · 20 Soal)'):(p.learningIntensity==='teladan'?FiezelI18n.t('scaffold.setting-teladan','Siswa Teladan (10 Vocab · 15 Soal)'):FiezelI18n.t('scaffold.setting-santai','Pelajar Santai (5 Vocab · 10 Soal)')))}</small></span><select id="settingLearningIntensity" onchange="const d=document.getElementById('settingIntensityDesc');if(d)d.textContent=this.value==='rajin'?FiezelI18n.t('scaffold.setting-rajin','Super Rajin (15 Vocab · 20 Soal)'):(this.value==='teladan'?FiezelI18n.t('scaffold.setting-teladan','Siswa Teladan (10 Vocab · 15 Soal)'):FiezelI18n.t('scaffold.setting-santai','Pelajar Santai (5 Vocab · 10 Soal)'));" style="padding:6px 10px;border-radius:8px;border:1px solid #EFE7DE;background:#FFF;font-weight:700;"><option value="santai" ${p.learningIntensity==='santai'||!p.learningIntensity?'selected':''}>${FiezelI18n.t('scaffold.setting-opt-santai','Pelajar Santai (5V · 10G)')}</option><option value="teladan" ${p.learningIntensity==='teladan'?'selected':''}>${FiezelI18n.t('scaffold.setting-opt-teladan','Siswa Teladan (10V · 15G)')}</option><option value="rajin" ${p.learningIntensity==='rajin'?'selected':''}>${FiezelI18n.t('scaffold.setting-opt-rajin','Super Rajin (15V · 20G)')}</option></select></label><label class="setting-row"><span class="setting-icon"><i data-lucide="wand-sparkles"></i></span><span><b>${FiezelI18n.t('settings.animation-label')}</b><small>${FiezelI18n.t('settings.transisi-halaman-kartu-popup-feedback')}</small></span><input id="settingMotion" type="checkbox" ${p.motion?'checked':''}></label><label class="setting-row"><span class="setting-icon"><i data-lucide="vibrate"></i></span><span><b>${FiezelI18n.t('settings.vibration-label')}</b><small>${typeof navigator!=='undefined'&&typeof navigator.vibrate==='function'?FiezelI18n.t('settings.vibration-fallback'):FiezelI18n.t('settings.vibration-fallback')}</small></span><input id="settingHaptics" type="checkbox" ${p.haptics?'checked':''}></label>${gemsSettingsRowMarkup()}</div>`;  const grupSuara=`<div class="settings-list"><label class="setting-row"><span class="setting-icon"><i data-lucide="bell-check"></i></span><span><b>${FiezelI18n.t('settings.pengingat-study')}</b><small>${esc(reminderSettingHint())}</small></span><input id="settingReminders" type="checkbox" ${remindersActive()?'checked':''} ${notificationPermission()==='denied'||notificationPermission()==='unsupported'?'disabled':''} aria-label="${FiezelI18n.t('settings.reminder-aria')}"></label><label class="setting-row"><span class="setting-icon"><i data-lucide="badge-check"></i></span><span><b>${FiezelI18n.t('settings.suara-answer')}</b><small>${FiezelI18n.t('settings.bunyi-naik-when-right-bunyi')}</small></span><input id="settingFeedbackSounds" type="checkbox" ${p.feedbackSounds!==false?'checked':''}></label><div class="setting-row" id="audioDiagRow"><span class="setting-icon"><i data-lucide="smartphone"></i></span><span><b>${FiezelI18n.t('settings.status-bunyi-perangkat')}</b><small id="audioDiagText">${FiezelI18n.t('settings.audio-checking')}</small></span></div></div><div id="voiceSettingsCard">${neuralVoiceStatusMarkup()}</div>`;
@@ -22551,7 +22990,7 @@ function openSettings(){const p=state.preferences||defaultPreferences,endpoint=p
     /* m025-262: fold ini dulu menawarkan 'Masuk / Daftar' kepada SETIAP murid — permukaan
        pendaftaran keempat, sesudah onboarding, gerbang Puter, dan Online & Teman. Sekarang
        ia hanya muncul untuk akun yang memang sudah ada (jalur aktivasi guru). */
-    +((()=>{try{return self.FiezelAccount?.getAccount?.()||isVerifiedTeacher()}catch(_){return false}})()?settingsFold(FiezelI18n.t('account.card-title'),fiezelAccountSettingsMarkup(),true):'')
+    +((()=>{try{return Boolean(self.FiezelAccount?.getAccount?.()||self.FiezelGoogle?.rememberedEmail?.()||self.FiezelAuthScreen?.readSession?.(self)?.signedIn||isVerifiedTeacher())}catch(_){return false}})()?settingsFold(FiezelI18n.t('account.card-title'),fiezelAccountSettingsMarkup(),true):'')
     +settingsFold(FiezelI18n.t('settings.profil-amp-level'),grupProfil,false)
     +settingsFold(FiezelI18n.t('settings.study'),grupBelajar,false)
     +settingsFold(FiezelI18n.t('settings.suara-amp-notifikasi'),grupSuara,false)
@@ -23265,7 +23704,7 @@ function resetProgress(){openModal(`<div class="modal-mark">FIEZEL</div><h2>${Fi
      Komentar ini sengaja DI LUAR literal array: tests/reset-side-state-test.js mengurai
      daftar itu dengan split(','), jadi satu koma di dalam komentar membuat gerbangnya
      membaca kunci yang salah. */
-  for(const k of [BKT_KEY,MISCONCEPTION_LEDGER_KEY,ITEM_CALIBRATION_KEY,CONFUSION_MATRIX_KEY,OLM_NEGOTIATION_KEY,SRL_KEY,EVIDENCE_COHORT_KEY,EVIDENCE_LAST_KEY,EVIDENCE_ATTEMPT_KEY,RETENTION_PROBE_KEY,SL_STATE_KEY,IDENTITY_EVIDENCE_ATTEMPT_KEY,LEARNER_NAME_SYNC_KEY,ACCOUNT_NUDGE_KEY,SELF_TUNE_KEY,DECISION_TRACE_KEY,LIVE_PARAMS_KEY,ITEM_POOL_KEY,UNDERCOVER_RECEIPT_KEY,SAFETY_SNAPSHOT_KEY,FSRS6_SHADOW_KEY]){
+  for(const k of [BKT_KEY,MISCONCEPTION_LEDGER_KEY,ITEM_CALIBRATION_KEY,CONFUSION_MATRIX_KEY,OLM_NEGOTIATION_KEY,SRL_KEY,EVIDENCE_COHORT_KEY,EVIDENCE_LAST_KEY,EVIDENCE_ATTEMPT_KEY,RETENTION_PROBE_KEY,SL_STATE_KEY,IDENTITY_EVIDENCE_ATTEMPT_KEY,LEARNER_NAME_SYNC_KEY,ACCOUNT_NUDGE_KEY,SELF_TUNE_KEY,DECISION_TRACE_KEY,LIVE_PARAMS_KEY,ITEM_POOL_KEY,UNDERCOVER_RECEIPT_KEY,SAFETY_SNAPSHOT_KEY,FSRS6_SHADOW_KEY,UNIV_RANK_NOTIFS_KEY]){
     try{localStorage.removeItem(sideStateKey(k))}catch{}
     try{localStorage.removeItem(k)}catch{}
   }
@@ -23379,7 +23818,7 @@ function getStoredSocialInvite(){
   return null;
 }
 window.getStoredSocialInvite=getStoredSocialInvite;
-let onlineTab='profil',onlineBoardTab='teman',onlineSeq=0;
+let onlineTab='profil',onlineBoardTab='universal',onlineSeq=0;
 let socialProfileCache=null,socialInviteLast=getStoredSocialInvite(),socialSummaryCache=null,socialSummaryAt=0;
 function socialCore(){try{return self.FiezelSocial||null}catch(_){return null}}
 // Momen mikro sosial: SATU bunyi (gerbang feedbackSounds) + SATU reaksi maskot (gerbang
@@ -23399,14 +23838,14 @@ window.switchOnlineTab=id=>{
       b.setAttribute('aria-selected',on?'true':'false')
     });
     if(id==='teman'||id==='papan'){
-      root.innerHTML=`<div class="social-loading-skeleton" style="padding:16px 0;opacity:0.85">${card(`<p class="muted" style="display:flex;align-items:center;gap:10px;justify-content:center;padding:24px 16px;margin:0;"><span class="fz-spin">⏳</span> ${esc(FiezelI18n.t('social.loading','Memuat...'))}</p>`,'social-card')}</div>`;
+      root.innerHTML=`<div class="social-loading-skeleton" style="padding:16px 0;opacity:0.85">${card(`<p class="muted" style="display:flex;align-items:center;gap:10px;justify-content:center;padding:24px 16px;margin:0;"><span class="notif-spinner" style="width:14px;height:14px;border-width:2px;display:inline-block;"></span> ${esc(FiezelI18n.t('social.loading'))}</p>`,'social-card')}</div>`;
     }
     renderOnlineTab();
     return;
   }
   render();
 };
-window.switchOnlineBoard=id=>{onlineBoardTab=id==='liga'?'liga':'teman';if($('onlineRoot')&&(state.view==='online'||state.view==='profile')){renderOnlineTab();return}render()};
+window.switchOnlineBoard=id=>{onlineBoardTab=(id==='liga'||id==='teman')?id:'universal';if($('onlineRoot')&&(state.view==='online'||state.view==='profile')){renderOnlineTab();return}render()};
 window.toggleCardCollapse=function(cardId){
   try{if(feedbackSoundsOn())uiSfx('click')}catch(_){}
   const card=document.getElementById(cardId);
@@ -23552,19 +23991,118 @@ window.openProfileLogoutModal=function(){
     if(confirmBtn){
       confirmBtn.onclick=async()=>{
         confirmBtn.disabled=true;
-        closeModal();
-        try{
-          if(self.FiezelAccount?.logout){
-            await self.FiezelAccount.logout();
-          }
-        }catch(_){}
         try{if(feedbackSoundsOn())uiSfx('click')}catch(_){}
-        showToast(FiezelI18n.t('profile.logged-out','Sesi diamankan.'),'success');
-        render();
+        await performFullFiezelLogout();
       };
     }
   },50);
 };
+function cropImageFileToAvatarDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    if(!file||!String(file.type||'').startsWith('image/')){reject(new Error('invalid_image'));return;}
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error('read_failed'));
+    reader.onload=()=>{
+      const img=new Image();
+      img.onerror=()=>reject(new Error('decode_failed'));
+      img.onload=()=>{
+        try{
+          const side=Math.min(img.naturalWidth||img.width||192,img.naturalHeight||img.height||192);
+          const sx=Math.max(0,Math.floor(((img.naturalWidth||img.width)-side)/2));
+          const sy=Math.max(0,Math.floor(((img.naturalHeight||img.height)-side)/2));
+          const canvas=document.createElement('canvas');
+          canvas.width=192;canvas.height=192;
+          const ctx=canvas.getContext('2d');
+          ctx.fillStyle='#FAF9F6';
+          ctx.fillRect(0,0,192,192);
+          ctx.drawImage(img,sx,sy,side,side,0,0,192,192);
+          let dataUrl=canvas.toDataURL('image/webp',0.84);
+          if(!dataUrl.startsWith('data:image/webp')||dataUrl.length>150000){
+            dataUrl=canvas.toDataURL('image/jpeg',0.82);
+          }
+          const clean=sanitizeProfileAvatarDataUrl(dataUrl);
+          if(!clean){reject(new Error('encode_failed'));return;}
+          resolve(clean);
+        }catch(err){reject(err);}
+      };
+      img.src=String(reader.result||'');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+window.openProfileAvatarPicker=function(){
+  let input=document.getElementById('fzProfileAvatarFileInput');
+  if(!input){
+    input=document.createElement('input');
+    input.type='file';
+    input.id='fzProfileAvatarFileInput';
+    input.accept='image/png,image/jpeg,image/webp,image/*';
+    input.style.display='none';
+    document.body.appendChild(input);
+  }
+  input.value='';
+  input.onchange=async(ev)=>{
+    const file=ev?.target?.files?.[0];
+    if(!file)return;
+    try{
+      const dataUrl=await cropImageFileToAvatarDataUrl(file);
+      state.profileAvatar=dataUrl;
+      state.profileAvatarAt=Date.now();
+      save();
+      try{if(typeof queueAccountCloudStateSync==='function')queueAccountCloudStateSync(200,{pullFirst:false})}catch(_){}
+      closeModal();
+      try{if(feedbackSoundsOn())uiSfx('notif_achievement')}catch(_){}
+      showToast('Foto profil berhasil diperbarui!','success');
+      render();
+    }catch(_){
+      showToast('Gambar belum bisa diproses. Gunakan format JPG, PNG, atau WebP.');
+    }
+  };
+  input.click();
+};
+
+window.removeProfileAvatar=function(){
+  state.profileAvatar='';
+  state.profileAvatarAt=Date.now();
+  save();
+  try{if(typeof queueAccountCloudStateSync==='function')queueAccountCloudStateSync(200,{pullFirst:false})}catch(_){}
+  closeModal();
+  showToast('Foto profil dihapus.');
+  render();
+};
+
+window.openProfileAvatarSheet=function(){
+  try{if(feedbackSoundsOn())uiSfx('click')}catch(_){}
+  const curAv=sanitizeProfileAvatarDataUrl(state?.profileAvatar||'');
+  const nm=learnerName()||'FZ';
+  const pts=nm.trim().split(/\s+/).filter(Boolean);
+  const ini=(pts.length>=2?(pts[0][0]+pts[pts.length-1][0]):nm.slice(0,2)).toUpperCase();
+  const inProfile=state.view==='online'||state.view==='profile';
+  const html=`<div class="fzc-avatar-sheet" data-testid="profile-avatar-sheet">
+    <div class="modal-mark">${fzIcon('camera',15)} FOTO PROFIL</div>
+    <div class="fzc-avatar-sheet-preview">
+      ${curAv?`<img src="${curAv}" alt="" class="fzc-avatar-sheet-img">`:`<span class="fzc-avatar-sheet-ini">${esc(ini)}</span>`}
+    </div>
+    <h2 style="margin:6px 0 4px;font-size:18px;font-weight:800;color:#161618;">${esc(nm)}</h2>
+    <p class="muted" style="margin:0 0 14px;font-size:12.5px;">Pasang foto profilmu agar tersimpan rapi di akun FIEZEL.</p>
+    <div class="fzc-avatar-sheet-actions">
+      <button type="button" class="primary" id="btnUploadProfilePhoto" onclick="openProfileAvatarPicker()">${fzIcon('camera',16)} ${curAv?'Ganti Foto Profil':'Unggah Foto Profil'}</button>
+      ${curAv?`<button type="button" class="secondary" id="btnRemoveProfilePhoto" onclick="removeProfileAvatar()">Hapus Foto</button>`:''}
+      ${!inProfile?`<button type="button" class="secondary" id="btnGoFullProfile" onclick="closeModal();go('online');">Buka Halaman Profil Lengkap →</button>`:`<button type="button" class="secondary" onclick="closeModal()">Tutup</button>`}
+    </div>
+  </div>`;
+  openModal(html);
+};
+
+window.onTopbarAvatarTap=function(){
+  if(state.view==='online'||state.view==='profile'){
+    window.openProfileAvatarSheet();
+    return;
+  }
+  window.openProfileAvatarSheet();
+};
+
 function tactileProfileCockpitMarkup(opts={}){
   const t=(k,f)=>{const v=FiezelI18n.t(k);return(v===k||!v)?f:v};
   const rawName=learnerName();
@@ -23620,14 +24158,16 @@ function tactileProfileCockpitMarkup(opts={}){
     <!-- 1. Hero Identity Card -->
     <div class="profile-hero-card">
       <div class="profile-user-top">
-        <div class="profile-avatar-wrap">
-          <div class="profile-avatar-tactile">${esc(initials)}</div>
+        <button type="button" class="profile-avatar-wrap profile-avatar-btn" id="profileAvatarTrigger" onclick="openProfileAvatarSheet()" aria-label="Ubah Foto Profil" title="Ubah Foto Profil" data-testid="profile-avatar-upload-btn">
+          <div class="profile-avatar-tactile">${sanitizeProfileAvatarDataUrl(state?.profileAvatar||'')?`<img src="${sanitizeProfileAvatarDataUrl(state.profileAvatar)}" alt="" class="profile-avatar-img">`:esc(initials)}</div>
+          <span class="profile-avatar-cam-badge" aria-hidden="true">${fzIcon('camera',12)}</span>
           <div class="profile-status-dot" title="${t('profile.active-study','Aktif Belajar')}"></div>
-        </div>
+        </button>
         <div class="profile-user-info">
           <div class="profile-name-row">
             <div class="profile-fullname">${esc(name)}</div>
-            <button class="profile-btn-edit" type="button" onclick="editProfileName()">${t('profile.edit-btn','Ubah')} ✏️</button>
+            <button class="profile-btn-edit" type="button" onclick="editProfileName()">${t('profile.edit-btn','Ubah')} ${fzIcon('edit',13)}</button>
+            <button class="profile-btn-edit" type="button" onclick="openProfileAvatarSheet()" data-testid="profile-photo-btn">${fzIcon('camera',13)} Foto</button>
           </div>
           <div class="profile-handle">@${esc(handle)}</div>
           <div class="profile-badges-row">
@@ -23643,9 +24183,9 @@ function tactileProfileCockpitMarkup(opts={}){
           <div class="profile-stat-val"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 17c1.38 0 2.5-1.12 2.5-2.5 0-1.63-1.04-2.84-2-4.1-.96 1.26-2 2.47-2 4.1z"/><path d="M12 2c1 3 4 5.5 4 10a6 6 0 0 1-12 0c0-4.5 3-7 4-10 1 2 2 3.5 4 0z"/></svg> ${streak}</div>
           <div class="profile-stat-lbl">${t('profile.streak-label','Hari Streak')}</div>
         </div>
-        <div class="profile-stat-box" onclick="if(feedbackSoundsOn())uiSfx('click')">
-          <div class="profile-stat-val"><svg viewBox="0 0 24 24" width="15" height="15" fill="#EAB308" stroke="#CA8A04" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> ${xp}</div>
-          <div class="profile-stat-lbl">${t('profile.xp-label','Poin XP')}</div>
+        <div class="profile-stat-box" onclick="if(feedbackSoundsOn())uiSfx('click');go('progress')">
+          <div class="profile-stat-val"><svg viewBox="0 0 24 24" width="15" height="15" fill="#38BDF8" stroke="#0284C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;"><polygon points="6 3 18 3 22 9 12 22 2 9"/></svg> ${gemsBalance()}</div>
+          <div class="profile-stat-lbl">${t('progress.stat-gem','Gem Diamond')}</div>
         </div>
         <div class="profile-stat-box" onclick="if(feedbackSoundsOn())uiSfx('click')">
           <div class="profile-stat-val"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#0284C7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg> ${timeLabel}</div>
@@ -23849,6 +24389,10 @@ async function renderOnlineTab(){
     const flag=_socialProbeFlagCache||'on';
     if(core&&!_socialProbeFlagCache){core.probeFlag().then(f=>{_socialProbeFlagCache=f;}).catch(()=>{});}
     return put(tactileProfileCockpitMarkup({flag:(typeof navigator!=='undefined'&&navigator.onLine===false)?'offline':flag}));
+  }
+  if(onlineTab==='papan'&&onlineBoardTab==='universal'){
+    if(typeof navigator!=='undefined'&&navigator.onLine===false)return put(socialOfflineCard());
+    try{return put(await universalLeaderboardMarkup())}catch(_){}
   }
   if(!core)return put(card(`<h3>${FiezelI18n.t('social.not-loaded-title')}</h3><p class="muted">${FiezelI18n.t('social.not-loaded-body')}</p>`,'social-card')+extra);
   if(typeof navigator!=='undefined'&&navigator.onLine===false)return put(socialOfflineCard()+extra);
@@ -24307,13 +24851,179 @@ async function socialSendCheer(handle,sticker){
   showToast(res.error==='rate_limited'?FiezelI18n.t('social.cheer-limit-toast',{handle}):res.message);
 }
 window.socialSendCheer=socialSendCheer;
-/* ---------------------------------------------------------------- tab PAPAN PERINGKAT */
+/* ---------------------------------------------------------------- tab PAPAN PERINGKAT (UNIVERSAL TOP 100 + TEMAN + LIGA) */
+const UNIV_RANK_NOTIFS_KEY='fiezel-univ-rank-notifs-v1';
+let universalLeaderboardCache=null,universalLeaderboardLastSyncAt=0;
+function readUniversalRankNotifs(){
+  try{
+    const raw=localStorage.getItem(UNIV_RANK_NOTIFS_KEY);
+    if(!raw)return [];
+    const arr=JSON.parse(raw);
+    return Array.isArray(arr)?arr.filter(x=>x&&x.id&&Number.isFinite(Number(x.rank))):[];
+  }catch(_){return []}
+}
+function writeUniversalRankNotifs(list){
+  try{localStorage.setItem(UNIV_RANK_NOTIFS_KEY,JSON.stringify((Array.isArray(list)?list:[]).slice(0,14)))}catch(_){}
+}
+function universalRankUnreadCount(){
+  return readUniversalRankNotifs().filter(x=>!x.read).length;
+}
+function markUniversalRankNotifsRead(){
+  const list=readUniversalRankNotifs();
+  if(!list.some(x=>!x.read))return false;
+  writeUniversalRankNotifs(list.map(x=>({...x,read:true})));
+  return true;
+}
+function pushDailyTopRankNotif(me,day,totalParticipants){
+  if(!me||!(Number(me.rank)>=1&&Number(me.rank)<=100))return false;
+  const d=String(day||studyDayKey(Date.now(),state)).slice(0,10);
+  const id='univ-top100-'+d;
+  const list=readUniversalRankNotifs();
+  const existingIdx=list.findIndex(x=>x.id===id);
+  const rank=Math.max(1,Math.floor(Number(me.rank)||1));
+  const total=Math.max(rank,Math.floor(Number(totalParticipants)||1));
+  const xp=Math.max(50,Math.floor(Number(me.xpTotal)||50));
+  if(existingIdx>=0){
+    if(list[existingIdx].rank===rank&&list[existingIdx].xp===xp)return false;
+    list[existingIdx]={...list[existingIdx],rank,total,xp};
+    writeUniversalRankNotifs(list);
+    return false;
+  }
+  const entry={id,kind:'universal_top100',day:d,rank,total,xp,read:false,at:Date.now()};
+  writeUniversalRankNotifs([entry,...list]);
+  try{refreshNotifBadge()}catch(_){}
+  try{
+    if(typeof Notification!=='undefined'&&Notification.permission==='granted'){
+      const titleText=FiezelI18n.t('univ.notif-title',{rank});
+      const bodyText=FiezelI18n.t('univ.notif-sub',{day:d,xp,total});
+      if(navigator?.serviceWorker?.ready){
+        navigator.serviceWorker.ready.then(reg=>reg?.showNotification?.(titleText,{body:bodyText,icon:'./icon-192.png',badge:'./icon-192.png',tag:id})).catch(()=>{});
+      }else{
+        new Notification(titleText,{body:bodyText,icon:'./icon-192.png',tag:id});
+      }
+    }
+  }catch(_){}
+  return true;
+}
+function computeLocalUniversalFallbackPayload(){
+  const today=studyDayKey(Date.now(),state);
+  const myName=learnerName();
+  const myHandle=effectiveLearnerSocialHandle();
+  const myBand=getActiveLevel()||'A1';
+  const myStreak=Math.max(0,Number(state?.streak)||0);
+  const myAns=Math.max(0,Number(state?.totalAnswered)||0);
+  const myCor=Math.max(0,Number(state?.totalCorrect)||0);
+  const myLvl=Math.max(1,Math.min(6,Number(state?.level)||1));
+  const myDaily=(state?.daily?.date===today?Math.max(0,Number(state?.daily?.attempts)||0):0)*20;
+  const myXp=50+myCor*15+myAns*5+myStreak*25+myLvl*40;
+  const me={
+    rank:1,
+    inTop100:true,
+    handle:myHandle,
+    displayName:myName,
+    avatarData:sanitizeProfileAvatarDataUrl(state?.profileAvatar),
+    band:myBand,
+    xpTotal:myXp,
+    dailyXp:myDaily,
+    streakDays:myStreak,
+    isMe:true
+  };
+  return {ok:true,day:today,updatedAt:Date.now(),totalParticipants:1,top100:[me],me};
+}
+async function syncAndCheckUniversalLeaderboard(opts={}){
+  if(isVerifiedTeacher())return null;
+  if(typeof navigator!=='undefined'&&navigator.onLine===false)return universalLeaderboardCache;
+  const now=Date.now();
+  if(!opts.force&&universalLeaderboardCache&&now-universalLeaderboardLastSyncAt<120000){
+    return universalLeaderboardCache;
+  }
+  const base=(typeof cfApiBase==='function'?cfApiBase():(self.FIEZEL_CF_CONFIG?.base||'')).replace(/\/+$/,'');
+  let data=null;
+  if(base&&typeof fetch==='function'){
+    try{
+      const core=socialCore();
+      if(core&&typeof core.ensureAnon==='function'){try{await core.ensureAnon()}catch(_){}}
+      const bodyPayload={
+        displayName:learnerName(),
+        handle:effectiveLearnerSocialHandle(),
+        profileAvatar:sanitizeProfileAvatarDataUrl(state?.profileAvatar),
+        level:Math.max(1,Math.min(6,Number(state?.level)||1)),
+        band:getActiveLevel()||'A1',
+        streak:Math.max(0,Number(state?.streak)||0),
+        totalAnswered:Math.max(0,Number(state?.totalAnswered)||0),
+        totalCorrect:Math.max(0,Number(state?.totalCorrect)||0),
+        dailyAttempts:Math.max(0,Number(state?.daily?.attempts)||0)
+      };
+      const res=await fetch(base+'/api/leaderboard/sync',{
+        method:'POST',
+        credentials:'include',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(bodyPayload)
+      });
+      if(res&&res.ok){
+        const j=await res.json();
+        if(j&&j.ok&&Array.isArray(j.top100))data=j;
+      }
+      if(!data){
+        const gRes=await fetch(base+'/api/leaderboard/universal',{method:'GET',credentials:'include'});
+        if(gRes&&gRes.ok){
+          const gj=await gRes.json();
+          if(gj&&gj.ok&&Array.isArray(gj.top100))data=gj;
+        }
+      }
+    }catch(_){}
+  }
+  if(!data){
+    if(opts.allowLocalFallback){
+      data=computeLocalUniversalFallbackPayload();
+    }else{
+      return universalLeaderboardCache;
+    }
+  }
+  universalLeaderboardCache=data;
+  universalLeaderboardLastSyncAt=now;
+  if(data.me&&opts.triggerNotif!==false){
+    pushDailyTopRankNotif(data.me,data.day,data.totalParticipants);
+  }
+  return data;
+}
+window.syncAndCheckUniversalLeaderboard=syncAndCheckUniversalLeaderboard;
+function socialBoardTabsMarkup(){
+  return `<div class="progress-tabs social-board-tabs" role="tablist">`+
+    `<button type="button" class="progress-tab${onlineBoardTab==='universal'?' active':''}" role="tab" aria-selected="${onlineBoardTab==='universal'}" onclick="switchOnlineBoard('universal')" data-testid="board-tab-universal">${esc(FiezelI18n.t('univ.tab-universal'))}</button>`+
+    `<button type="button" class="progress-tab${onlineBoardTab==='teman'?' active':''}" role="tab" aria-selected="${onlineBoardTab==='teman'}" onclick="switchOnlineBoard('teman')" data-testid="board-tab-friends">${FiezelI18n.t('social.board-friends-tab')}</button>`+
+    `<button type="button" class="progress-tab${onlineBoardTab==='liga'?' active':''}" role="tab" aria-selected="${onlineBoardTab==='liga'}" onclick="switchOnlineBoard('liga')" data-testid="board-tab-league">${FiezelI18n.t('social.board-league-tab')}</button>`+
+  `</div>`;
+}
+function univAvatarMarkup(r){
+  const av=sanitizeProfileAvatarDataUrl(r?.avatarData);
+  if(av)return `<span class="fz-univ-avatar" aria-hidden="true"><img src="${esc(av)}" alt=""></span>`;
+  const ch=String(r?.displayName||r?.handle||'?').trim().charAt(0).toUpperCase()||'F';
+  return `<span class="fz-univ-avatar" aria-hidden="true">${esc(ch)}</span>`;
+}
+async function universalLeaderboardMarkup(){
+  const boardTabs=socialBoardTabsMarkup();
+  const data=(await syncAndCheckUniversalLeaderboard({force:true,allowLocalFallback:true,triggerNotif:true}))||computeLocalUniversalFallbackPayload();
+  const rows=Array.isArray(data.top100)?data.top100:[];
+  const me=data.me||rows.find(r=>r.isMe)||null;
+  const total=Math.max(rows.length,Number(data.totalParticipants)||1);
+  const rankBadgeText=me
+    ?(me.rank<=100?FiezelI18n.t('univ.my-rank-top100',{rank:me.rank}):FiezelI18n.t('univ.my-rank-general',{rank:me.rank,total}))
+    :'—';
+  const top3=rows.slice(0,3);
+  const podiumIcons=['crown','trophy','star'];
+  const podiumHtml=top3.length?`<div class="fz-univ-lb-podium" data-testid="universal-podium">${top3.map((r,idx)=>`<div class="fz-univ-podium-card is-rank-${idx+1}${r.isMe?' is-me':''}"><span class="fz-univ-rank-num">#${r.rank}</span>${univAvatarMarkup(r)}<div class="fz-univ-row-main"><b>${esc(r.displayName)}${r.isMe?` (${esc(FiezelI18n.t('univ.you'))})`:''}</b><small>@${esc(r.handle)} · ${esc(FiezelI18n.t('univ.meta-row',{band:r.band||'A1',streak:r.streakDays||0}))}</small></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;"><span style="color:#D97706;">${fzIcon(podiumIcons[idx]||'trophy',18)}</span><span class="fz-univ-row-xp">${r.xpTotal} XP</span></div></div>`).join('')}</div>`:'';
+  const restRows=rows.length>3?rows.slice(3):[];
+  const listHtml=restRows.length?`<div class="fz-univ-list-grid" data-testid="universal-top100-list">${restRows.map(r=>`<div class="fz-univ-row${r.isMe?' is-me':''}" data-rank="${r.rank}"><span class="fz-univ-rank-num">#${r.rank}</span>${univAvatarMarkup(r)}<div class="fz-univ-row-main"><b>${esc(r.displayName)}${r.isMe?` · ${esc(FiezelI18n.t('univ.you'))}`:''}</b><small>@${esc(r.handle)} · ${esc(FiezelI18n.t('univ.meta-row',{band:r.band||'A1',streak:r.streakDays||0}))}${r.dailyXp>0?' · '+esc(FiezelI18n.t('univ.daily-plus',{xp:r.dailyXp})):''}</small></div><span class="fz-univ-row-xp">${r.xpTotal} XP</span></div>`).join('')}</div>`:'';
+  return `${boardTabs}<div class="fz-univ-lb-wrap" data-testid="universal-leaderboard-panel"><div class="fz-univ-lb-hero"><div class="fz-univ-lb-hero-copy"><span class="fz-univ-lb-kicker">${fzIcon('trophy',14)} ${esc(FiezelI18n.t('univ.kicker',{day:data.day||studyDayKey(Date.now(),state)}))}</span><h3>${esc(FiezelI18n.t('univ.title'))}</h3></div><div class="fz-univ-lb-me-pill"><small>${esc(FiezelI18n.t('univ.my-rank-label'))}</small><b data-testid="universal-my-rank">${esc(rankBadgeText)}</b></div></div>${podiumHtml}${listHtml}</div>`;
+}
 function socialBoardRows(core,rows){
   if(!Array.isArray(rows)||!rows.length)return '';
   return rows.map((r,i)=>`<div class="social-boardrow${r.me?' social-row-me':''}"><span class="social-rank">${i+1}</span><span class="social-avatar" aria-hidden="true">${esc(String(r.handle||'?').charAt(0).toUpperCase())}</span><span class="social-board-handle">@${esc(r.handle)}${r.me?` <small>${FiezelI18n.t('social.you-label')}</small>`:''}</span>${r.band?`<span class="social-chip">${esc(r.band)}</span>`:''}<b class="social-pb">${Math.max(0,Number(r.pb)||0)} PB</b></div>`).join('');
 }
 async function socialPapanMarkup(core){
-  const boardTabs=`<div class="progress-tabs social-board-tabs" role="tablist"><button type="button" class="progress-tab${onlineBoardTab==='teman'?' active':''}" role="tab" aria-selected="${onlineBoardTab==='teman'}" onclick="switchOnlineBoard('teman')">${FiezelI18n.t('social.board-friends-tab')}</button><button type="button" class="progress-tab${onlineBoardTab==='liga'?' active':''}" role="tab" aria-selected="${onlineBoardTab==='liga'}" onclick="switchOnlineBoard('liga')">${FiezelI18n.t('social.board-league-tab')}</button></div>`;
+  if(onlineBoardTab==='universal')return universalLeaderboardMarkup();
+  const boardTabs=socialBoardTabsMarkup();
   const cd=core.leagueCountdown(Date.now());
   const cdLine=`<p class="muted social-countdown"><i data-lucide="timer"></i> ${FiezelI18n.t('social.board-reset-countdown',{countdown:esc(cd.label)})}</p>`;
   if(onlineBoardTab==='liga'){
@@ -25748,6 +26458,7 @@ function notifUnreadTotal(){
   n+=Math.max(0,Number(socialRequestCount)||0);
   if(socialPendingInvite())n+=1;
   n+=Math.max(0,Number(ownerMessagesUnreadCount)||0);
+  try{n+=universalRankUnreadCount()}catch(_){}
   return n;
 }
 let lastGlobalInputAt=0;
@@ -25789,12 +26500,43 @@ function notifItemMarkup(e){
     const meta=[(e.mode==='ujian'?t('notif.ujian-mini-label','Ujian mini'):t('nav.practice','Latihan')),e.count?`${e.count} ${t('guru.soal-count','soal')}`:'',e.minutes?t('guru.n-menit',{n:e.minutes}):'',e.deadline?`${t('guru.tenggat-label','Tenggat')}: ${e.deadline}`:''].filter(Boolean).join(' · ');
     return `<li class="notif-item is-teacher${e.read?'':' is-unread'}" data-testid="notif-item-${esc(e.id)}"><span class="notif-icon"><i data-lucide="${e.mode==='ujian'?'shield-check':'clipboard-list'}" aria-hidden="true"></i></span><div class="notif-body"><b>${esc(inboxCore()?.text(e)||e.title||'')}</b><small>${esc(meta)}</small>${time}</div><button type="button" class="notif-cta" onclick="openAssignmentFromNotif('${esc(e.id)}')" data-testid="notif-open-${esc(e.id)}">${t('notif.open-assignment','Kerjakan sekarang')} <i data-lucide="arrow-right" aria-hidden="true"></i></button></li>`;
   }
+  if(e.kind==='scholarship_alert'){
+    const meta=e.deadline?`${t('guru.tenggat-label')}: ${e.deadline}`:'';
+    let schTitle=String(e.title||'');
+    if(e.programTitle||/^beasiswa\.notif\./.test(schTitle)){
+      const progObj=(self.FiezelScholarshipRadar?.FALLBACK_PROGRAMS||[]).find(p=>p.id===e.programId);
+      const pName=e.programTitle||progObj?.shortTitle||progObj?.title||e.programId||'';
+      const isClosing=e.alertStatus==='closing_soon'||/closing/.test(schTitle)||/-closing_soon$/.test(String(e.id||''));
+      const remDays=e.daysUntilClose!=null?e.daysUntilClose:(e.deadline?Math.max(1,Math.ceil((Date.parse(e.deadline)-Date.now())/86400000)):7);
+      schTitle=isClosing
+        ?FiezelI18n.t('beasiswa.notif.closing-title',{days:remDays,title:pName})
+        :FiezelI18n.t('beasiswa.notif.open-title',{title:pName});
+    }
+    return `<li class="notif-item is-scholarship${e.read?'':' is-unread'}" data-testid="notif-item-${esc(e.id)}"><span class="notif-icon"><i data-lucide="graduation-cap" aria-hidden="true"></i></span><div class="notif-body"><b>${esc(schTitle)}</b>${meta?`<small>${esc(meta)}</small>`:''}${time}</div><button type="button" class="notif-cta" onclick="openScholarshipFromNotif('${esc(e.id)}')" data-testid="notif-open-${esc(e.id)}">${esc(FiezelI18n.t('beasiswa.notif.cta'))} <i data-lucide="arrow-right" aria-hidden="true"></i></button></li>`;
+  }
   const icon=e.kind==='cheer_received'?'party-popper':e.kind==='friend_milestone'?'trophy':e.kind==='friend_accepted'?'user-check':'user-plus';
   return `<li class="notif-item is-social${e.read?'':' is-unread'}" data-testid="notif-item-social"><span class="notif-icon"><i data-lucide="${icon}" aria-hidden="true"></i></span><div class="notif-body"><b>${esc(socialNotifyText(e))}</b>${time}</div><button type="button" class="notif-cta is-ghost" onclick="closeModal();go('profile')">${t('social.home-open','Buka')}</button></li>`;
 }
-function renderNotifListMarkup(teacher,requests,social,invite){
+function openUniversalLeaderboardFromNotif(){
+  try{markUniversalRankNotifsRead()}catch(_){}
+  closeModal();
+  refreshNotifBadge();
+  onlineTab='papan';
+  onlineBoardTab='universal';
+  go('online');
+  return true;
+}
+window.openUniversalLeaderboardFromNotif=openUniversalLeaderboardFromNotif;
+function renderNotifListMarkup(teacher,requests,social,invite,scholarships,univNotifs){
   let list='';
+  if(Array.isArray(univNotifs)&&univNotifs.length){
+    list+=`<li class="notif-section">${esc(FiezelI18n.t('univ.notif-section'))}</li>`+univNotifs.slice(0,5).map(u=>{
+      const time=u.at?`<small>${esc(notifTimeLabel(u.at))}</small>`:'';
+      return `<li class="notif-item is-univ-rank${u.read?'':' is-unread'}" data-testid="notif-univ-${esc(u.id)}"><span class="notif-icon" style="background:linear-gradient(135deg,#FFE066,#F59E0B);color:#161618;">${fzIcon('trophy',18)}</span><div class="notif-body"><b>${esc(FiezelI18n.t('univ.notif-title',{rank:u.rank}))}</b><small>${esc(FiezelI18n.t('univ.notif-sub',{day:u.day,xp:u.xp,total:u.total}))}</small>${time}</div><button type="button" class="notif-cta" onclick="openUniversalLeaderboardFromNotif()" data-testid="notif-open-univ-${esc(u.id)}">${esc(FiezelI18n.t('univ.notif-cta'))} <i data-lucide="arrow-right" aria-hidden="true"></i></button></li>`;
+    }).join('');
+  }
   if(invite)list+=`<li class="notif-item is-invite is-unread" data-testid="notif-item-invite"><span class="notif-icon"><i data-lucide="mail-open" aria-hidden="true"></i></span><div class="notif-body"><b>${t('notif.invite-pending','Undangan teman menunggu — ketuk untuk menerima.')}</b></div><button type="button" class="notif-cta" onclick="closeModal();socialHomeOpenInvite()">${t('social.home-open','Buka')}</button></li>`;
+  if(scholarships&&scholarships.length)list+=`<li class="notif-section">${esc(FiezelI18n.t('beasiswa.notif.section'))}</li>`+scholarships.map(notifItemMarkup).join('');
   if(requests.length){
     list+=`<li class="notif-section">${t('social3.req-section-title','Permintaan Pertemanan Masuk')}</li>`+requests.map(r=>{
       const h=esc(String(r.handle||''));
@@ -25824,12 +26566,15 @@ function renderNotifListMarkup(teacher,requests,social,invite){
 let notifLoading=false;
 function renderNotifSheet(){
   const inbox=inboxCore(),notify=socialNotifyCore();
-  const teacher=(inbox?inbox.items():[]).filter(e=>e.kind==='teacher_assignment');
+  const inboxItems=inbox?inbox.items():[];
+  const teacher=inboxItems.filter(e=>e.kind==='teacher_assignment');
+  const scholarships=inboxItems.filter(e=>e.kind==='scholarship_alert');
   const requests=Array.isArray(notifCachedRequests)?notifCachedRequests:[];
   const social=notify?notify.inbox():[];
   const invite=socialPendingInvite();
-  const total=teacher.length+requests.length+social.length+(invite?1:0)+(cachedOwnerMessages&&cachedOwnerMessages.length?cachedOwnerMessages.length:0);
-  const list=renderNotifListMarkup(teacher,requests,social,invite);
+  const univNotifs=readUniversalRankNotifs();
+  const total=teacher.length+scholarships.length+requests.length+social.length+univNotifs.length+(invite?1:0)+(cachedOwnerMessages&&cachedOwnerMessages.length?cachedOwnerMessages.length:0);
+  const list=renderNotifListMarkup(teacher,requests,social,invite,scholarships,univNotifs);
   const loadingHtml=`<div class="notif-loading" data-testid="notif-loading"><span class="notif-spinner"></span><p style="font-size:13px;margin:0;font-weight:600;">${t('notif.loading','Memuat kabar terbaru...')}</p></div>`;
   const emptyHtml=`<p class="notif-empty" data-testid="notif-empty"><i data-lucide="bell-off" aria-hidden="true"></i>${t('notif.empty','Belum ada kabar. Tugas dari guru, teman baru, dan sorakan akan muncul di sini.')}</p>`;
   const mainContent=total?`<ul class="notif-list">${list}</ul>`:(notifLoading?loadingHtml:emptyHtml);
@@ -25868,10 +26613,14 @@ async function notifRejectFriend(handle){
   }
 }
 async function openNotifications(){
+  if(isTourActivelyLocking())return false;
   notifLoading=true;
   const notify=socialNotifyCore();
   renderNotifSheet();
   try{notify?.markAllRead()}catch(_){}
+  try{inboxCore()?.markAllRead()}catch(_){}
+  try{markOwnerMessagesRead()}catch(_){}
+  try{markUniversalRankNotifsRead()}catch(_){}
   refreshNotifBadge();
   const core=socialCore();
   try{
@@ -25882,13 +26631,19 @@ async function openNotifications(){
       inboxPoll(true),
       socialNotifyPoll(true),
       refreshFriendRequestCount(true),
-      pollOwnerMessages(true)
+      pollOwnerMessages(true),
+      syncAndCheckUniversalLeaderboard({force:false,triggerNotif:true})
     ]);
   }catch(_){}
   finally{
     notifLoading=false;
     if(modalOpen&&$('modalPanel')?.querySelector('.notif-sheet')){
       renderNotifSheet();
+      try{notify?.markAllRead()}catch(_){}
+      try{inboxCore()?.markAllRead()}catch(_){}
+      try{markOwnerMessagesRead()}catch(_){}
+      try{markUniversalRankNotifsRead()}catch(_){}
+      refreshNotifBadge();
     }
   }
   return true;
@@ -25914,7 +26669,15 @@ function openAssignmentFromNotif(id){
   if(state.view!=='learn')go('learn');
   return true;
 }
-function notifMarkAllRead(){try{inboxCore()?.markAllRead()}catch(_){}try{socialNotifyCore()?.markAllRead()}catch(_){}try{markOwnerMessagesRead()}catch(_){}closeModal();refreshNotifBadge();return true}
+function openScholarshipFromNotif(id){
+  const inbox=inboxCore();
+  try{inbox?.markRead(id)}catch(_){}
+  closeModal();refreshNotifBadge();
+  go('scholarships');
+  return true;
+}
+window.openScholarshipFromNotif=openScholarshipFromNotif;
+function notifMarkAllRead(){try{inboxCore()?.markAllRead()}catch(_){}try{socialNotifyCore()?.markAllRead()}catch(_){}try{markOwnerMessagesRead()}catch(_){}try{markUniversalRankNotifsRead()}catch(_){}closeModal();refreshNotifBadge();return true}
 async function inboxPoll(force){
   const inbox=inboxCore();if(!inbox)return null;
   let r=null;try{r=await inbox.poll(force)}catch(_){r=null}
@@ -25982,7 +26745,7 @@ async function notifSyncRound(){
 const NOTIF_POLL_MS=6000;
 function startNotifPolling(){
   if(notifPollTimer)return false;
-  let ownerMsgNextAt=0,ownerMsgFailStreak=0,gemGrantNextAt=0,gemGrantFailStreak=0,dailyGemNextAt=0,dailyGemHistLen=-1;
+  let ownerMsgNextAt=0,ownerMsgFailStreak=0,gemGrantNextAt=0,gemGrantFailStreak=0,dailyGemNextAt=0,dailyGemHistLen=-1,univRankNextAt=0;
   notifPollTimer=setInterval(()=>{
     const plan=notifSyncPlan();
     if(plan==='reset'){notifSyncing=false;notifSyncingSince=0}
@@ -26011,6 +26774,10 @@ function startNotifPolling(){
               if(ok){gemGrantFailStreak=0;gemGrantNextAt=Date.now()+60000}
               else{gemGrantFailStreak=Math.min(4,gemGrantFailStreak+1);gemGrantNextAt=Date.now()+Math.min(300000,30000*(1<<gemGrantFailStreak))}
             }).catch(()=>{gemGrantFailStreak=Math.min(4,gemGrantFailStreak+1);gemGrantNextAt=Date.now()+Math.min(300000,30000*(1<<gemGrantFailStreak))});
+          }
+          if(now>=univRankNextAt){
+            univRankNextAt=now+300000;
+            Promise.resolve(syncAndCheckUniversalLeaderboard({force:false,triggerNotif:true})).catch(()=>{});
           }
         }
         const hLen=Array.isArray(state?.history)?state.history.length:0;
@@ -26062,6 +26829,7 @@ function startNotifPolling(){
   }catch(_){}
   inboxPoll(true);
   try{refreshFriendRequestCount()}catch(_){}
+  try{const tUniv=setTimeout(()=>{try{syncAndCheckUniversalLeaderboard({force:false,triggerNotif:true})}catch(_){}},1200);tUniv?.unref?.()}catch(_){}
   return true;
 }
 window.openNotifications=openNotifications;window.renderNotifSheet=renderNotifSheet;window.notifAcceptFriend=notifAcceptFriend;window.notifRejectFriend=notifRejectFriend;window.openAssignmentFromNotif=openAssignmentFromNotif;window.notifMarkAllRead=notifMarkAllRead;window.refreshNotifBadge=refreshNotifBadge;window.inboxPoll=inboxPoll;window.checkPendingGemGrants=checkPendingGemGrants;window.checkDailyGemRewards=checkDailyGemRewards;window.showGemRewardModal=showGemRewardModal;window.pollOwnerMessages=pollOwnerMessages;window.openOwnerMessageModal=openOwnerMessageModal;window.sendOwnerMessageReply=sendOwnerMessageReply;window.markOwnerMessagesRead=markOwnerMessagesRead;
@@ -26192,22 +26960,12 @@ async function accountSubmit(){
 }
 /** Keluar akun. Cookie identitas TIDAK disentuh: ia pembawa progres anonim, bukan sesi akun. */
 async function fiezelAccountLogout(){
+  if(!accountCore())return false;
   deactivateAccountState();
-  const core=accountCore();if(!core)return false;
-  try{localStorage.removeItem('fz_teacher_mode')}catch(_){}
-  try{sessionStorage.removeItem('fz-teacher-preview');sessionStorage.removeItem('fiezel-teacher-v1-preview')}catch(_){}
-  try{self.FiezelTeacherShell?.unmount?.()}catch(_){}
-  state.preferences={...state.preferences,role:'murid'};
-  state.view='home';
-  try{save()}catch(_){}
-  await core.logout();
-  try{self.FiezelGoogle?.signOut?.()}catch(_){}
-  /* m025-367: keluar = kembali ke layar masuk (murid maupun guru). */
   try{self.FiezelAuthScreen?.clearSession?.(self)}catch(_){}
-  showToast(FiezelI18n.t('account.logout-done'),'success');
-  try{go('home')}catch(_){try{render()}catch(_){}}
-  setTimeout(()=>{try{showAuthGate(Date.now(),()=>{try{render()}catch(_){}})}catch(_){}},150);
-  return true;
+  const ok=await performFullFiezelLogout();
+  if(!ok){try{showAuthGate(Date.now(),()=>{try{render()}catch(_){}})}catch(_){}}
+  return ok;
 }
 /** Baris status untuk Pengaturan. Kosong = anonim, dan itu keadaan yang sah. */
 function accountStatusLine(){
@@ -26233,7 +26991,18 @@ function accountBootRefresh(){
           if(state.view!=='tutor')go('tutor');
         }else{
           const h=String(core.state()?.handle||'').trim();
-          if(h&&!activeAccountUuid){try{activateAccountState(h)}catch(_){}}
+          if(h&&!activeAccountUuid){
+            try{activateAccountState(h)}catch(_){}
+            try{
+              const obS=JSON.parse(localStorage.getItem('fiezel-onboarding-v1')||'{}');
+              const auS=JSON.parse(localStorage.getItem('fiezel-auth-v1')||'{}');
+              const humanNm=String(obS?.name||auS?.name||'').trim();
+              if(humanNm&&!isPlaceholderAccountName(humanNm)&&humanNm!==FALLBACK_LEARNER_NAME&&(!state.userName||state.userName===h||isPlaceholderAccountName(state.userName))){
+                state.userName=humanNm;
+                save();
+              }
+            }catch(_){}
+          }
           else{try{ensureAccountCloudSyncOnSession({pullFirst:true})}catch(_){}}
           repaintQuietly();
         }
@@ -26334,7 +27103,7 @@ if(typeof window!=='undefined'&&window.addEventListener){
 window.istilahMurid=istilahMurid;/* dipapar untuk gerbang QA: penerjemah enum harus bisa disapu penuh */window.__getFiezelData=()=>({vocab:V.length,reading:R.length,grammar:Object.keys(G).length});window.__fiezelAudit={showBrandSplash,showOnboarding,prefersReducedMotion,readInstallHealth,installHealthReportMarkup,buildBackupFile,previewRestoreForState,applyRestore,continuitySettingsMarkup,academicReadinessMarkup,unifiedSkillsMarkup,buildPersonalJourney,journeyMarkup,setGoalProfile,loadState,sanitizeState,validateQuestion,makeGrammarQuestion,makeReadingQuestion,makeVocabQuestion,buildGrammarLessonQuestions,buildPlacement,startLevelPlacement,/* m025-246: dipapar untuk regression-test - gerbang itu harus bisa MENANYAKAN ukuran rencana penempatan, bukan memaku 25 dan merah setiap kali ukurannya berubah dengan sengaja. */placementSize,placementBlueprint,/* cetak biru PENUH dipapar terpisah: gerbang harus tetap bisa menjaga invarian 'penempatan penuh memuat ketiga jenis konten' walau jalur murid memakai cetak biru lite */PLACEMENT_BLUEPRINT_FULL:PLACEMENT_BLUEPRINT,buildAdaptivePool,getScenePalette,getCelestialState,getDiagnosticProfile,buildLearningSnapshot,buildLearnerEvidenceModel,remoteLearnerEvidenceSnapshot,deriveAdaptivePolicy,buildAdaptivePolicy,adaptivePolicyRequestPayload,sanitizeAdaptivePolicy,/* m025-201: dipapar untuk tests/core-policy-parity-test.js - gerbang paritas tidak bisa membandingkan apa yang tidak bisa ia panggil */capRationaleCodes,policyEffectiveness,sanitizePolicyEffectiveness,resolveAdaptivePolicy,evaluatePolicyOutcome,sanitizePolicyOutcome,recordPolicyOutcomeFromSession,backfillPolicyOutcomes,recentPolicyOutcomes,policyOutcomeSummary,buildALRSContext,selectALRSDecision,buildCreatorReport,validReportEndpoint,forgettingProbability,scheduleNext,coreBrainMemory,tutorSession,tutorObserve,misconceptionLedgerRead,misconceptionLedgerActive,coreBrainAttempts,quizPredictedSuccess,evidenceKappa,bktRead,bktRecord,bktShadowMarkup,brainManifestMarkup,learningTelemetryMode,learningTelemetryEmitAnswer,learningTelemetryStudyDay,braincoreEvidenceMode,braincoreEvidenceCohort,braincoreEvidenceCohortForBuild,braincoreEvidenceDay,braincoreEvidenceEmitSnapshot,activeLevelOverallMastery,braincoreEvidenceEmitDecision,braincoreEvidenceFlush,braincoreEvidenceObserveSession,braincoreDecisionReason,braincoreEvidenceAnyLaneActive,identityEvidenceMode,learnerNameSyncToServer,maybeSyncLearnerName,identityEvidenceActive,identityEvidenceMirror,identityEvidenceFlush,forgetLearnerEvidence,confusionMatrixRead,confusionMatrixRecord,affectObserve,affectSessionSync,affectTargetSuccess,listeningAdaptivePolicy,olmPanelMarkup,coreBrainPanelMarkup,diagnosticEvidenceReady,skillTimeline,errorPatterns,confusionPairs,diagnosticReport,confidenceCalibration,dueItems,selectLoginMessage,notificationPermission,checkStudyReminders,lastLearningAt,beginLearningSession,abandonActiveSession,completeActiveSession,/* Fase 3 (C5): kalibrasi item, cloze, OLM negotiated, SRL, speaking adaptif, step tutor */itemCalibrationRead,itemCalibrationObserve,itemCalibrationEffective,calibrationItemId,ensureClozeBank,makeClozeQuestion,clozeAdaptivePicks,clozeSkillReady,clozeProductionRecord,olmSummarizeInput,olmDispute,olmProbeNextSkill,olmProbeConsume,olmNegotiationRead,srlSessionPlan,srlPredictPrompt,srlCaptureConfidence,srlReflect,srlSessionSync,speakingCoverageRows,speakingAdaptiveEvidence,speakingAdaptivePolicy,stepTutorGuidance,stepTutorGuidanceMarkup,isLearnerOverwhelmed,record,quizLoop,startAdaptive,/* m025-308: dipapar untuk tests/th-content-overlay-test.js. Gerbang itu harus bisa memanggil overlay yang SUNGGUHAN lalu membacanya lewat jalur baca yang dipakai penyaji - kalau ia hanya boleh memeriksa isi sidecar, ia mengulang kebutaan yang justru membiarkan 45 petunjuk writing dan 96 umpan balik reading-exam menganggur. */applyContentLocale,writingPromptPool,writingExamTask,readingExamSets,makeExamReadingQuestion,/* m025-314: dipapar untuk tests/target-lang-surface-guard-test.js. Gerbang itu harus bisa MEMANGGIL daftar kartu yang sungguhan lalu membacanya, bukan menebak dari pola teks di app.js - penjaga yang hanya diuji lewat grep akan tetap hijau saat kartunya dipindah ke fungsi lain. */latihanCards,skillHubModel,skillHubMarkup,continueLearningCard,aiBoosterCard,targetLangSurfaceBlocked,targetLangVoiceBlocked,courseLanguageLabel,/* `state` adalah binding modul, jadi ia TIDAK muncul sebagai properti global di vm - gerbang yang perlu menggeser bahasa target atau membaca layar aktif tidak punya jalan lain. Diekspor sebagai FUNGSI, bukan nilai: salinan yang diambil saat berkas dimuat akan basi begitu state ditugaskan ulang (loadState dipanggil lagi saat akun berpindah). */liveState:()=>state,/* B1 (m025-317): dipapar untuk tests/target-lang-progress-isolation-test.js. Gerbang itu harus MENJALANKAN jalur simpan/muat yang sungguhan di kedua bahasa - sumbu yang hanya diuji lewat modulnya adalah persis cara cacat ini bertahan berbulan-bulan. */saveFlushWrite,switchTargetLangStorage,progressStorageKey,pickProgress,sideStateKey,PROGRESS_STATE_FIELDS,PROGRESS_PREF_FIELDS,/* Migrasi sekali-jalan saat murid masuk akun. Dipapar karena inilah satu-satunya jalur yang bisa MENELANTARKAN progres bahasa: ia lahir sebelum ruang nama @lang ada. Gerbang harus menjalankannya, bukan membaca namanya. */activateAccountStateFromPuter,migrateSideStateToAccount,FIEZEL_TARGET_COURSE_KEY,decisionTrace:()=>self.FiezelDecisionTrace,presenceEngine:()=>self.FiezelPresenceEngine,/* m025-375: dipapar untuk tests/policy-evidence-window-test.js - gerbang harus bisa memanggil jendela bukti dan panel Home yang sungguhan. */policyEvidenceArms,policyEvidenceMin,policyEvidenceProgress,evidenceProgressPanelMarkup,todayHomeMarkup,/* m025-376: dipapar untuk tests/self-tune-retention-test.js. */selfTuneAfterOutcome,selfTuneTargetFor,selfTuneRetentionArms,loadSelfTuneState,retentionProbeResults,RETENTION_PROBE_KEY,SELF_TUNE_KEY,/* Audit UI/UX Home 2026-09-27: dipapar untuk tests/home-honesty-test.js. */homeWeekStats,homeVocabStats,HOME_WEEK_MIN,/* Braincore langkah 2: dipapar untuk tests/item-pool-test.js - gerbang harus menjalankan jalur catat/kirim/baca yang sungguhan. */itemPoolObserve,itemPoolFlush,itemPoolRefreshTable,itemPoolEffective,itemPoolCanonicalPrior,itemPoolPriorPrediction,itemPoolTable,ITEM_POOL_KEY,ITEM_POOL_TABLE_KEY,/* langkah 3 */itemPoolProbePrediction,itemPoolObserveProbe};
 Object.assign(window.__fiezelAudit,{brainConfigAvailable,FSRS6_SHADOW_KEY,fsrsShadowAllowed,fsrsShadowRead,fsrsShadowStep,fsrsShadowCompareSnapshot,activateAccountState,deactivateAccountState,findBestStoredStudentState,buildAccountCloudSnapshot,mergeAccountCloudSnapshotsClient,applyAccountCloudSnapshot,accountCloudStateSync,ensureAccountCloudSyncOnSession,awaitAccountCloudSyncReady,pushPendingCloudStateOnHide,accountCloudRealEvidenceScore});
 window.FIEZEL_TARGET_COURSE_KEY=FIEZEL_TARGET_COURSE_KEY;
-window.startVocabQuiz=startVocabQuiz;window.buildAdaptivePool=buildAdaptivePool;window.buildGrammarLessonQuestions=buildGrammarLessonQuestions;window.getScenePalette=getScenePalette;window.getCelestialState=getCelestialState;window.playFeedbackSound=playFeedbackSound;window.updateMastery=updateMastery;window.bktRecord=bktRecord;window.record=record;window.undercoverEvidenceDrain=undercoverEvidenceDrain;window.misconceptionLedgerRecord=misconceptionLedgerRecord;window.markMastered=markMastered;window.__getFiezelState=()=>state;window.__fiezelValidViews=()=>[...VALID_VIEWS];window.__fiezelDueReviews=()=>dueItems().length;window.buildAdaptivePolicy=buildAdaptivePolicy;window.studyDayKey=studyDayKey;window.startAdaptive=startAdaptive;window.showToast=showToast;window.answerFeedbackSignal=answerFeedbackSignal;window.practiceSkill=practiceSkill;window.openReadingLevel=openReadingLevel;window.startReadingRandom=startReadingRandom;window.startReadingAdaptive=startReadingAdaptive;window.startPlacement=startPlacement;window.startLevelPlacement=startLevelPlacement;window.startLevelPractice=startLevelPractice;window.startAdaptive=startAdaptive;window.resetProgress=resetProgress;window.closeModal=closeModal;window.openSettings=openSettings;window.openReportPreview=openReportPreview;window.sendCreatorReport=sendCreatorReport;window.askCoachAI=askCoachAI;window.dismissWelcome=dismissWelcome;window.requestStudyNotificationPermission=requestStudyNotificationPermission;window.declineStudyNotifications=declineStudyNotifications;window.skipPuterSignIn=skipPuterSignIn;window.attemptGoogleSignIn=attemptGoogleSignIn;window.shouldPresentPuterPopup=shouldPresentPuterPopup;window.notifyAppUpdateIfNew=notifyAppUpdateIfNew;window.setConfidence=setConfidence;window.explainWithAI=explainWithAI;window.explainWordWithAI=explainWordWithAI;window.olmDispute=olmDispute;/* Fase 3 (C5 butir 3): handler tombol sanggah di panel OLM */
+window.startVocabQuiz=startVocabQuiz;window.buildAdaptivePool=buildAdaptivePool;window.buildGrammarLessonQuestions=buildGrammarLessonQuestions;window.getScenePalette=getScenePalette;window.getCelestialState=getCelestialState;window.playFeedbackSound=playFeedbackSound;window.updateMastery=updateMastery;window.bktRecord=bktRecord;window.record=record;window.undercoverEvidenceDrain=undercoverEvidenceDrain;window.misconceptionLedgerRecord=misconceptionLedgerRecord;window.markMastered=markMastered;window.__getFiezelState=()=>state;window.__fiezelValidViews=()=>[...VALID_VIEWS];window.__fiezelDueReviews=()=>dueItems().length;window.buildAdaptivePolicy=buildAdaptivePolicy;window.studyDayKey=studyDayKey;window.startAdaptive=startAdaptive;window.showToast=showToast;window.answerFeedbackSignal=answerFeedbackSignal;window.practiceSkill=practiceSkill;window.openReadingLevel=openReadingLevel;window.startReadingRandom=startReadingRandom;window.startReadingAdaptive=startReadingAdaptive;window.startPlacement=startPlacement;window.startLevelPlacement=startLevelPlacement;window.startLevelPractice=startLevelPractice;window.startAdaptive=startAdaptive;window.resetProgress=resetProgress;window.openModal=openModal;window.closeModal=closeModal;window.go=go;window.openSettings=openSettings;window.openReportPreview=openReportPreview;window.sendCreatorReport=sendCreatorReport;window.askCoachAI=askCoachAI;window.dismissWelcome=dismissWelcome;window.requestStudyNotificationPermission=requestStudyNotificationPermission;window.declineStudyNotifications=declineStudyNotifications;window.skipPuterSignIn=skipPuterSignIn;window.attemptGoogleSignIn=attemptGoogleSignIn;window.shouldPresentPuterPopup=shouldPresentPuterPopup;window.notifyAppUpdateIfNew=notifyAppUpdateIfNew;window.setConfidence=setConfidence;window.explainWithAI=explainWithAI;window.explainWordWithAI=explainWordWithAI;window.olmDispute=olmDispute;/* Fase 3 (C5 butir 3): handler tombol sanggah di panel OLM */
 // m025-84: dipasang di ujung berkas, saat go()/state/VALID_VIEWS sudah ada, dan SEBELUM
 // load() supaya navigasi pertama pun sudah terekam di riwayat.
 function installBackNav(){
@@ -26432,7 +27201,7 @@ function maybeAutoDetectLocale(){
     try{save()}catch(_){}
     if(cc==='TH'){
       try{self.FiezelI18n?.setLocale?.('th')}catch(_){}
-      try{if(CONTENT_BASE)applyContentLocale();if(appOpened)render()}catch(_){}
+      try{if(CONTENT_BASE)applyContentLocale();if(appOpened)repaintQuietly()}catch(_){}
     }
   }).catch(function(){});
 }

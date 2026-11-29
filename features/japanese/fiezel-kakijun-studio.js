@@ -738,7 +738,7 @@
           '</div>' +
           '<div class="kakijun-header-right">' +
             '<button type="button" class="kakijun-info-toggle-btn" id="kakijunInfoToggleBtn" aria-label="Lihat Informasi Huruf">' +
-              '<span>📋 ' + T('jepang.kakijun-info', 'Info') + '</span>' +
+              '<span>' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('clipboard', 14) : '') + ' ' + T('jepang.kakijun-info', 'Info') + '</span>' +
             '</button>' +
             '<button type="button" class="kakijun-header-btn" id="kakijunOpenPickerBtn">' +
               '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>' +
@@ -777,10 +777,10 @@
             '</div>' +
             '<div class="kakijun-mode-switcher">' +
               '<button type="button" class="kakijun-mode-btn ' + (activeMode === 'guided' ? 'is-active' : '') + '" data-kakijun-mode="guided">' +
-                '<span>🎯 ' + T('jepang.kakijun-mode-dipandu', 'Dipandu') + '</span>' +
+                '<span>' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('target', 14) : '') + ' ' + T('jepang.kakijun-mode-dipandu', 'Dipandu') + '</span>' +
               '</button>' +
               '<button type="button" class="kakijun-mode-btn ' + (activeMode === 'recall' ? 'is-active' : '') + '" data-kakijun-mode="recall">' +
-                '<span>🧠 ' + T('jepang.kakijun-mode-ingatan', 'Ingatan') + '</span>' +
+                '<span>' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('brain', 14) : '') + ' ' + T('jepang.kakijun-mode-ingatan', 'Ingatan') + '</span>' +
               '</button>' +
             '</div>' +
             '<div class="kakijun-stroke-list" id="kakijunStrokeList"></div>' +

@@ -736,7 +736,7 @@
     if (!s) return false;
     if (!s.preferences) s.preferences = {};
     if (s.preferences.learningIntensityChosen) return false;
-    if (typeof document !== 'undefined' && (document.body?.classList.contains('fz-stage-quiz') || document.body?.classList.contains('fz-lesson-mode') || document.querySelector('.quiz-shell'))) {
+    if (typeof document !== 'undefined' && (!document.getElementById('modal') || document.getElementById('modal')?.classList?.contains('show') || document.body?.classList.contains('fz-modal-open') || document.body?.classList.contains('fz-stage-quiz') || document.body?.classList.contains('fz-lesson-mode') || document.querySelector('.quiz-shell'))) {
       return false;
     }
     openFirstTimeIntensityModal();
@@ -997,7 +997,7 @@
               <h3 class="stage-heading">${t('scaffold.game-round1-title', 'Cocokkan Kata & Artinya')}</h3>
             </div>
             <div class="stage-meta-badges">
-              ${g.combo > 1 ? `<span class="game-combo-pill" id="gameComboPill">🔥 x${g.combo}</span>` : ''}
+              ${g.combo > 1 ? `<span class="game-combo-pill" id="gameComboPill">${typeof FiezelIcons !== 'undefined' && FiezelIcons.inline ? FiezelIcons.inline('flame', 14) : ''} x${g.combo}</span>` : ''}
               <span class="game-counter-pill">${g.matchedIds.size}/${g.words.length}</span>
             </div>
           </div>
@@ -1147,7 +1147,7 @@
                       aria-pressed="${_puzzleVoice.active}"
                       aria-label="${esc(t('grammar.token-voice-aria', 'Susun kalimat dengan suara'))}"
                       onclick="FiezelGrammarVocabBridge.togglePuzzleVoice()">
-                <span aria-hidden="true">🎙️</span>
+                <span aria-hidden="true">${typeof FiezelIcons !== 'undefined' && FiezelIcons.inline ? FiezelIcons.inline('mic', 14) : ''}</span>
                 <span>${_puzzleVoice.active ? esc(t('grammar.token-voice-listening', 'Mendengarkan...')) : esc(t('grammar.token-voice-btn', 'Susun Suara'))}</span>
                 <span class="puzzle-voice-lang">${esc(voiceLangInfo.badge)}</span>
               </button>
@@ -1199,7 +1199,7 @@
               <i data-lucide="sparkles"></i>
             </div>
             
-            <h2 class="victory-headline">${t('scaffold.game-unlocked-title', 'Kosakata Terkuasai Sempurna! 🎉')}</h2>
+            <h2 class="victory-headline">${t('scaffold.game-unlocked-title', 'Kosakata Terkuasai Sempurna!')}</h2>
             <p class="victory-subtext">${t('scaffold.game-unlocked-desc', 'Semua kosakata kunci berhasil kamu kuasai. Kamu siap menaklukkan materi grammar ini!')}</p>
 
             <div class="mastery-summary-box">

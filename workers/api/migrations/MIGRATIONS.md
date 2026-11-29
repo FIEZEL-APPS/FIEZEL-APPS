@@ -28,6 +28,8 @@ sini yang menjadi urutan resmi.
 | `0017_social_friend_idx.sql` | `fiezel-core` (binding `CORE_DB`) | *(nol tabel baru — hanya indeks)* |
 | `0018_quota_ai_chat.sql` | `fiezel-core` (binding `CORE_DB`) | *(nol tabel baru — kolom `ai_chat_used`/`ai_chat_held` di `quota_daily`)* |
 | `0019_gem_grant.sql` | `fiezel-core` (binding `CORE_DB`) | `gem_grant` |
+| `0020_owner_learner_messages.sql` | `fiezel-core` (binding `CORE_DB`) | `owner_learner_message` |
+| `0021_universal_leaderboard.sql` | `fiezel-core` (binding `CORE_DB`) | `universal_leaderboard` |
 
 Tabel di atas adalah **satu-satunya** daftar berkas→database yang ditulis manusia.
 `tools/d1-schema-check.mjs` dan `tests/d1-schema-contract-test.js` **menurunkan** peta itu
@@ -121,6 +123,8 @@ wrangler d1 execute fiezel-core --remote --file=migrations/0018_quota_ai_chat.sq
 wrangler d1 execute fiezel-core --remote --file=migrations/0019_gem_grant.sql
 # --- fiezel-core: sistem pesan 2-arah antara Owner dan Murid + lampiran GEM ---
 wrangler d1 execute fiezel-core --remote --file=migrations/0020_owner_learner_messages.sql
+# --- fiezel-core: papan peringkat universal FIEZEL Top 100 harian (SLOT 18) ---
+wrangler d1 execute fiezel-core --remote --file=migrations/0021_universal_leaderboard.sql
 ```
 
 `0009_learner_evidence.sql` masuk `fiezel-core` dan **bukan** `fiezel-evidence`,

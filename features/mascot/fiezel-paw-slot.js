@@ -104,7 +104,7 @@
          benar-benar langka dan tokoh setinggi apa pun akan memakan soal.
          wire() menargetkan '.fz-paw-slot fiezel-mascot' tanpa peduli anchor, jadi
          reaksi benar/salah tidak tersentuh perubahan ini. */
-      var anchor = shortLandscape ? 'peek' : w < 980 ? 'above' : 'side';
+      var anchor = shortLandscape ? 'peek' : (kind === 'reading' || w < 768) ? 'above' : 'side';
       return { anchor: anchor, pose: pose, poseKind: poseKind, size: sizeClamp(anchor, w, h) };
     }
     return null;
@@ -119,12 +119,8 @@
     /* st-<pose> hanya untuk STATE (kelas koreografi CSS); pose pustaka tidak punya
        kelas st-* — wire() memulihkannya lewat applyPose (I14). */
     var still = !motion && plan.pose && !plan.poseKind ? ' st-' + plan.pose : '';
-    /* 2026-08-29 I14: gaya inline per-cat — plafon ukuran (lihat header) dan retune
-       top kolom samping: top:96px CSS ditala terhadap topbar global yang kini
-       DISEMBUNYIKAN body.fz-lesson-mode (impl/07 §8 butir 2) → 80px. */
     var styles = [];
     if (plan.size) styles.push('--fz-paw-size:' + plan.size + 'px');
-    if (plan.anchor === 'side') styles.push('top:80px');
     return '<div class="fz-paw-slot ' + ANCHOR_CLASS[plan.anchor] +
       (motion ? '' : ' is-static') + '" data-fz-pose="' + plan.pose + '"' +
       (plan.poseKind ? ' data-fz-pose-kind="pose"' : '') +

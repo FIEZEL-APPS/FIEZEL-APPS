@@ -631,7 +631,158 @@ console.log('  ✓ Zero Dual-Voice Collision on First Activation verified');
   console.log('  ✓ Cross-origin credentials:include, 401 -> /api/auth/anon recovery, & error retry banner verified');
 }
 
+// 29. 512-FFT Multi-Band Acoustic Classifier: Vehicle Rumble, Car Horn, Wind vs Human Speech
+{
+  assert.strictEqual(typeof MochiSos.classifyAcousticFrame, 'function', 'classifyAcousticFrame must be exported');
+
+  // Motorcycle / bus diesel engine rumble (~72 Hz + 115 Hz sub-bass)
+  const motoRumble = new Float32Array(2048);
+  for (let i = 0; i < motoRumble.length; i++) {
+    const t = i / 16000;
+    motoRumble[i] = 0.22 * Math.sin(2 * Math.PI * 72 * t) + 0.14 * Math.sin(2 * Math.PI * 115 * t);
+  }
+  const motoRes = MochiSos.classifyAcousticFrame(motoRumble, 16000);
+  assert.strictEqual(motoRes.isHumanSpeech, false, 'Motorcycle/bus engine rumble must be rejected');
+  assert.strictEqual(motoRes.noiseKind, 'vehicle_rumble', 'Must classify sub-bass engine noise as vehicle_rumble');
+
+  // Pure narrowband car/motorcycle horn (~480 Hz pure tone)
+  const carHorn = new Float32Array(2048);
+  for (let i = 0; i < carHorn.length; i++) {
+    carHorn[i] = 0.25 * Math.sin((2 * Math.PI * 480 * i) / 16000);
+  }
+  const hornRes = MochiSos.classifyAcousticFrame(carHorn, 16000);
+  assert.strictEqual(hornRes.isHumanSpeech, false, 'Pure single-tone car horn must NOT trigger false speech barge-in');
+  assert.strictEqual(hornRes.noiseKind, 'horn_siren', 'Must classify pure-tone horn as horn_siren');
+
+  // Human harmonic speech (185 Hz F0 + 540 Hz F1 + 1320 Hz F2 + 2450 Hz F3)
+  const humanSpeech = new Float32Array(2048);
+  for (let i = 0; i < humanSpeech.length; i++) {
+    const t = i / 16000;
+    humanSpeech[i] =
+      0.09 * Math.sin(2 * Math.PI * 185 * t) +
+      0.14 * Math.sin(2 * Math.PI * 555 * t) +
+      0.10 * Math.sin(2 * Math.PI * 1295 * t) +
+      0.05 * Math.sin(2 * Math.PI * 2405 * t);
+  }
+  const humanRes = MochiSos.classifyAcousticFrame(humanSpeech, 16000);
+  assert.strictEqual(humanRes.isHumanSpeech, true, 'Multi-harmonic human voice must be accepted as human speech');
+  assert.strictEqual(humanRes.noiseKind, 'none', 'Human speech must report noiseKind: none');
+  console.log('  ✓ 512-FFT Vehicle Rumble, Car Horn & Wind vs Human Harmonic Speech Classifier verified');
+}
+
+// 30. Instant First-Activation on Card Toggle + Two-Way Duplex Visualizer (MOCHI <-> KAMU)
+{
+  const dom30 = new Map();
+  const makeNode30 = (tag) => {
+    let inner = '';
+    const attrs = {};
+    const clsSet = new Set();
+    const children = [];
+    const statusNode = { textContent: '' };
+    const node = {
+      tagName: String(tag || 'DIV').toUpperCase(),
+      id: '',
+      style: { setProperty: () => {} },
+      children,
+      get className() { return Array.from(clsSet).join(' '); },
+      set className(v) {
+        clsSet.clear();
+        String(v || '').split(/\s+/).filter(Boolean).forEach((c) => clsSet.add(c));
+      },
+      setAttribute: (k, v) => { attrs[k] = String(v); },
+      getAttribute: (k) => attrs[k] || null,
+      getClientRects: () => [{ width: 240, height: 220 }],
+      classList: {
+        add: (c) => clsSet.add(c),
+        remove: (c) => clsSet.delete(c),
+        contains: (c) => clsSet.has(c)
+      },
+      appendChild: (c) => {
+        children.push(c);
+        if (c && c.id) dom30.set(c.id, c);
+        return c;
+      },
+      contains: (c) => children.includes(c),
+      remove: () => {
+        if (node.id) dom30.delete(node.id);
+      },
+      set innerHTML(v) { inner = String(v || ''); },
+      get innerHTML() { return inner; },
+      querySelector: (sel) => (sel === '.fz-sw-status' ? statusNode : null),
+      querySelectorAll: () => [],
+      _statusNode: statusNode
+    };
+    return node;
+  };
+  const pawSideStage = makeNode30('div');
+  pawSideStage.className = 'fz-paw-side';
+  let wsOpenedCount = 0;
+  let wsSentPayloads = [];
+  class InstantToggleWS {
+    constructor(url) {
+      this.url = url;
+      this.readyState = 1;
+      wsOpenedCount++;
+    }
+    send(raw) { wsSentPayloads.push(JSON.parse(raw)); }
+    close() { this.readyState = 3; }
+  }
+  const store30 = { fz_mochi_sos_enabled: '0', fz_gemini_api_key: 'direct-test-key' };
+  const sb30 = {
+    console, setTimeout, clearTimeout, setInterval, clearInterval,
+    localStorage: {
+      getItem: (k) => (Object.prototype.hasOwnProperty.call(store30, k) ? store30[k] : null),
+      setItem: (k, v) => { store30[k] = String(v); },
+      removeItem: (k) => { delete store30[k]; }
+    },
+    navigator: {},
+    WebSocket: InstantToggleWS,
+    Date, Math, Number, String, RegExp, Object, Float32Array, Uint16Array, Int16Array,
+    state: { gems: { balance: 80 }, level: 2, userName: 'Nadia' },
+    location: { hostname: 'localhost', href: 'http://localhost:4173/' },
+    document: {
+      baseURI: 'http://localhost:4173/',
+      getElementById: (id) => dom30.get(id) || null,
+      querySelector: (sel) => (sel.includes('.fz-paw-side') ? pawSideStage : null),
+      querySelectorAll: () => [],
+      createElement: (tag) => makeNode30(tag),
+      body: makeNode30('body'),
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    },
+    FiezelI18n: { getLocale: () => 'id', t: (_k, fb) => fb || _k, registerCopy: () => {} }
+  };
+  vm.createContext(sb30);
+  vm.runInContext(code, sb30);
+  const M30 = sb30.FiezelMochiVoiceSos;
+  const q30 = { id: 'q30', type: 'grammar', stem: '私は学生____。', options: ['です', 'ます'], answerIndex: 0 };
+  M30.onQuizSessionStart({ type: 'grammar', measure: false });
+  M30.setActiveQuestion(q30, { cfgType: 'grammar' });
+  const toggleBtn = M30.mountCardToggle(q30);
+  assert.ok(toggleBtn, 'Card toggle must mount on .fz-paw-side');
+  assert.strictEqual(M30.isMochiEnabled(), false, 'Initially OFF per storage');
+
+  // Clicking toggle ON must immediately activate call + mount Two-Way Duplex Visualizer without modal stall!
+  toggleBtn.onclick({ preventDefault() {}, stopPropagation() {} });
+  assert.strictEqual(M30.isMochiEnabled(), true, 'Clicking toggle ON immediately enables Mochi SOS');
+  assert.strictEqual(M30.isCallActive(), true, 'Clicking toggle ON immediately starts live duplex call');
+  assert.ok(wsOpenedCount >= 1, 'WebSocket connection must start immediately on first toggle ON');
+
+  const vis = dom30.get('fzMochiVoiceUnder');
+  assert.ok(vis, 'Two-Way Duplex Visualizer #fzMochiVoiceUnder must mount immediately on .fz-paw-side');
+  assert.ok(vis.innerHTML.includes('fz-sw-chan-mochi') && vis.innerHTML.includes('fz-sw-chan-user'), 'Visualizer must render both MOCHI and USER duplex channels');
+  M30._setVoiceVisualizerSpeaking(true);
+  assert.strictEqual(vis.classList.contains('is-speaking'), true, 'Mochi speaking state reflected on duplex visualizer');
+  M30._setVoiceVisualizerUserSpeaking(true, 0.04);
+  assert.strictEqual(vis.classList.contains('is-user-speaking'), true, 'User barge-in state reflected on duplex visualizer');
+  M30._setVoiceVisualizerNoiseShield('vehicle_rumble');
+  assert.strictEqual(vis.classList.contains('is-noise-filtered'), true, 'Vehicle rumble noise shield state reflected on duplex visualizer');
+  assert.ok(vis._statusNode.textContent.includes('Bising'), 'Visualizer status label displays vehicle noise suppression notice');
+  M30.onQuizSessionEnd('test30_done');
+  console.log('  ✓ Instant First-Activation & Two-Way Duplex Visualizer (MOCHI <-> KAMU + Noise Shield) verified');
+}
+
 execFileSync(process.execPath, [path.join(ROOT, 'tests', 'brain-fsrs-oracle.suite.cjs')], { stdio: 'inherit' });
 execFileSync(process.execPath, [path.join(ROOT, 'tests', 'japanese-grammar-conjugator.suite.cjs')], { stdio: 'inherit' });
 
-console.log('\n>>> ALL MOCHI VOICE SOS UNIT TESTS PASSED (28/28)! <<<');
+console.log('\n>>> ALL MOCHI VOICE SOS UNIT TESTS PASSED (30/30)! <<<');

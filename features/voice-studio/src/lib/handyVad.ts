@@ -18,6 +18,13 @@ const VOCAL_FREQ_MAX = 4000.0;
 const NOISE_ALPHA = 0.002;
 const INITIAL_NOISE_FLOOR_DB = -65.0;
 
+export type AmbientNoiseKind =
+  | 'vehicle_rumble'
+  | 'horn_siren'
+  | 'wind_broadband'
+  | 'transient_knock'
+  | 'none';
+
 export interface HandyFrameScore {
   score: number;
   isVoice: boolean;
@@ -26,6 +33,7 @@ export interface HandyFrameScore {
   spectralFlatness: number;
   pitchCorr: number;
   vocalSnrDb: number;
+  noiseKind?: AmbientNoiseKind;
 }
 
 export interface HandyVadProcessResult {
@@ -462,6 +470,14 @@ export class HandyHumanVad {
       spectralFlatness > maxFlatness
     ) {
       this.rejectedHighEnergyStreak = Math.min(120, this.rejectedHighEnergyStreak + 1);
+      const rejectedNoiseKind: AmbientNoiseKind =
+        crestFactor > 6.2
+          ? 'transient_knock'
+          : singleToneConcentration > maxToneConc
+            ? 'horn_siren'
+            : spectralFlatness > maxFlatness
+              ? 'wind_broadband'
+              : 'vehicle_rumble';
       return {
         score: 0,
         isVoice: false,
@@ -470,6 +486,7 @@ export class HandyHumanVad {
         spectralFlatness,
         pitchCorr: 0,
         vocalSnrDb,
+        noiseKind: rejectedNoiseKind,
       };
     }
 
@@ -556,6 +573,7 @@ export class HandyHumanVad {
       spectralFlatness,
       pitchCorr: bestCorr,
       vocalSnrDb,
+      noiseKind: isVoice ? 'none' : (isSteadyNonSpeech ? 'vehicle_rumble' : 'none'),
     };
   }
 

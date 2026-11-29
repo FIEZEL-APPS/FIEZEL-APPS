@@ -30,6 +30,7 @@ import {
 import { buildSswTurnDossierForHttp } from './sswSenseiTeacher.ts';
 import { wbPick, wbFmt } from './i18n.ts';
 import { openerSpokenText } from './boardSpeechText.ts';
+import { clampSpeechRate, timeStretchPcmWsola } from './wsolaTimeStretch.ts';
 
 export type LiveTransportMode = 'ws-duplex' | 'turn-by-turn-fallback';
 
@@ -1494,8 +1495,8 @@ export function buildCambridgeModelAnswerFallback(
   const card: BeginnerReplyCard = {
     id: `cambridge_model_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
     tier: 'cambridge_model',
-    badgeId: wbFmt('🎯 Best Answer ({level})', '🎯 Jawaban Terbaik ({level})', '🎯 คำตอบแนะนำ ({level})', { level: badgeLevel }, locale),
-    badgeTh: `🎯 คำตอบแนะนำ (${badgeLevel})`,
+    badgeId: wbFmt('Best Answer ({level})', 'Jawaban Terbaik ({level})', 'คำตอบแนะนำ ({level})', { level: badgeLevel }, locale),
+    badgeTh: `คำตอบแนะนำ (${badgeLevel})`,
     tierLabelId: `${badgeLevel} Model Answer`,
     tierLabelTh: `${badgeLevel} Model Answer`,
     text,
@@ -3304,8 +3305,8 @@ export async function requestRealtimeCopilotAssist(params: {
           ? cards.slice(0, 1).map((c) => ({
               ...c,
               tier: 'cambridge_model' as any,
-              badgeId: c.badgeId || wbFmt('🎯 Best Answer (Level {level})', '🎯 Jawaban Terbaik (Level {level})', '🎯 คำตอบแนะนำ (Level {level})', { level: cefrLevel }, params.locale),
-              badgeTh: c.badgeTh || `🎯 คำตอบแนะนำ (Level ${cefrLevel})`,
+              badgeId: c.badgeId || wbFmt('Best Answer (Level {level})', 'Jawaban Terbaik (Level {level})', 'คำตอบแนะนำ (Level {level})', { level: cefrLevel }, params.locale),
+              badgeTh: c.badgeTh || `คำตอบแนะนำ (Level ${cefrLevel})`,
               tierLabelId: `Level ${cefrLevel} Model Answer`,
               tierLabelTh: `Level ${cefrLevel} Model Answer`,
             }))
@@ -5334,8 +5335,8 @@ export async function resolveAiReply(
       ? cards.slice(0, 1).map((c) => ({
           ...c,
           tier: 'cambridge_model' as any,
-          badgeId: c.badgeId || `🎯 Jawaban Terbaik (Level ${cefrLevel})`,
-          badgeTh: c.badgeTh || `🎯 คำตอบแนะนำ (Level ${cefrLevel})`,
+          badgeId: c.badgeId || `Jawaban Terbaik (Level ${cefrLevel})`,
+          badgeTh: c.badgeTh || `คำตอบแนะนำ (Level ${cefrLevel})`,
           tierLabelId: c.tierLabelId || `Level ${cefrLevel} Model Answer`,
           tierLabelTh: c.tierLabelTh || `Level ${cefrLevel} Model Answer`,
         }))
@@ -6625,6 +6626,15 @@ export class LivePcmStreamScheduler {
   private flushTimerId: number | null = null;
   private epoch = 0;
   private latestFlushParams: PcmSchedulerFlushParams | null = null;
+  private playbackRate = 1.0;
+
+  setPlaybackRate(rate: number): void {
+    this.playbackRate = clampSpeechRate(rate);
+  }
+
+  getPlaybackRate(): number {
+    return this.playbackRate;
+  }
 
   constructor(options: LivePcmStreamSchedulerOptions = {}) {
     this.sampleRate = options.sampleRate ?? 24000;
@@ -6805,14 +6815,19 @@ export class LivePcmStreamScheduler {
     }
 
     this.hasScheduledInTurn = true;
-    const buffer = ctx.createBuffer(1, totalSamples, this.sampleRate);
-    buffer.getChannelData(0).set(merged);
+    const effectivePcm =
+      Math.abs(this.playbackRate - 1.0) >= 0.02 && totalSamples >= 576
+        ? timeStretchPcmWsola(merged, this.playbackRate, this.sampleRate)
+        : merged;
+    const outSamples = effectivePcm.length;
+    const buffer = ctx.createBuffer(1, outSamples, this.sampleRate);
+    buffer.getChannelData(0).set(effectivePcm);
 
     const source = ctx.createBufferSource();
     source.buffer = buffer;
 
     const startAt = this.nextStartTime;
-    const duration = buffer.duration > 0 ? buffer.duration : totalSamples / this.sampleRate;
+    const duration = buffer.duration > 0 ? buffer.duration : outSamples / this.sampleRate;
     this.nextStartTime = startAt + duration;
 
     const destination = getDestination(ctx);

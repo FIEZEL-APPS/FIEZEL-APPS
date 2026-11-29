@@ -196,13 +196,22 @@
     return WATERMARK_REGEX.test(s) || VS_WATERMARK_REGEX.test(s) || HOMOGLYPH_REGEX.test(s);
   }
 
+  var CJK_OR_HTML_RE = /<|[\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]/;
+
   function watermarkText(text, optSignature) {
     if (!text || typeof text !== 'string') return text;
     if (hasWatermark(text)) return text;
     var sig = optSignature || getLearnerSignature();
     var mark = encode(sig);
 
-    // Sisipkan setelah kata pertama jika ada spasi, atau di akhir jika tanpa spasi
+    // Untuk kalimat Jepang/Mandarin (CJK/Kana) atau string berisi tag HTML (<span ...>),
+    // wajib letakkan watermark di AKHIR kalimat agar tidak pernah membelah kata/tag HTML
+    // atau memutus anotasi furigana/pinyin (.ja-run / .zh-ruby).
+    if (CJK_OR_HTML_RE.test(text)) {
+      return text + mark;
+    }
+
+    // Sisipkan setelah kata pertama jika ada spasi (teks Latin polos), atau di akhir jika tanpa spasi
     var firstSpace = text.indexOf(' ');
     if (firstSpace > -1) {
       return text.slice(0, firstSpace) + mark + text.slice(firstSpace);

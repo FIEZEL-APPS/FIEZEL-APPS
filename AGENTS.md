@@ -28,7 +28,8 @@ Setiap agent di workspace ini WAJIB mematuhi batas wilayah berkas live produksi 
      - **Infrastruktur & Rilis**: `android/**`, `tests/**`, `.github/workflows/**`, `tools/bump-build.mjs`, `tools/fiezel-guardians.mjs`, `deploy/**`
 2. **Larangan Keras Mencampuradukkan Artefak Mati (Zero Zombie Code)**:
    - DILARANG KERAS membuat folder mockup eksperimen baru di root workspace atau membangkitkan kembali file purwarupa pensiun.
-   - DILARANG KERAS mengimpor atau memunculkan kembali aset maskot kartun 2D PAW lama. Seluruh persona visual WAJIB menggunakan Mochi (3D Three.js WebGL / Mochi companion).
+   - DILARANG KERAS mengimpor atau memunculkan kembali aset maskot kartun 2D PAW lama maupun gambar maskot berekor statis pensiun `mochi-mascot-idle.png` (SHA256 `9c985abb4b06efa874d08446c4b1c9e18744a0506e22c3d3e354cf2857984176`) yang telah dihapus permanen. Seluruh persona visual WAJIB menggunakan Mochi 3D Three.js WebGL (`mochi-mascot/fiezel-mochi.js` / `FiezelMochiCompanion`).
+   - DILARANG KERAS memakai emoji bawaan OS (seperti 🌱, 🚀, 🏆, 🎯, 🤝, 🧭, ✏️) sebagai ikon UI di antarmuka aplikasi. Seluruh ikon UI WAJIB menggunakan sistem ikon vektor duotone eksklusif FIEZEL (`features/ui/fiezel-icons.js` atau SVG kustom terkalibrasi).
    - Setiap agen yang mencampuradukkan file lama atau membawa kode mati ke dalam fitur baru dianggap melanggar integritas arsitektur.
 
 ## 0-C. CSS ARCHITECTURE, SPECIFICITY SANITY, & ZERO-STACKING INVARIANT (ATURAN MUTLAK CSS)

@@ -189,6 +189,7 @@ export interface SocraticQuickChoice {
 }
 
 export type InteractiveMechanicKind =
+  | 'experiment_sandbox'
   | 'balance_seesaw'
   | 'scratch_reveal'
   | 'venn_bucket_sorter'
@@ -200,6 +201,49 @@ export type InteractiveMechanicKind =
   | 'wave_pendulum_oscillator'
   | 'surgical_ink_strike'
   | 'step_derivation';
+
+export type ExperimentSandboxKind =
+  | 'cube_3d_net'
+  | 'geometry_2d_morph'
+  | 'cartesian_graph_lab'
+  | 'math_transform_lab'
+  | 'math_applied_lab'
+  | 'fraction_grid_mixer'
+  | 'algebra_live_scale'
+  | 'stats_prob_lab'
+  | 'number_sequence_lab'
+  | 'circuit_ohm_live'
+  | 'newton_motion_track'
+  | 'glbb_kinematics_graph'
+  | 'spring_pendulum_lab'
+  | 'pascal_hydraulic_lab'
+  | 'magnet_faraday_lab'
+  | 'optics_wave_lab'
+  | 'thermo_matter_lab'
+  | 'chem_atom_bohr'
+  | 'chem_bonding_lab'
+  | 'chem_reaction_balancer'
+  | 'chem_kinetics_separation_lab'
+  | 'chem_acid_base_ph'
+  | 'bio_cell_mitosis'
+  | 'bio_photosynthesis_organ'
+  | 'bio_heart_circulation_lab'
+  | 'bio_food_web_lab'
+  | 'bio_osmosis_dna_system_lab'
+  | 'bio_genetics_punnett'
+  | 'earth_space_simulator'
+  | 'earth_seasons_kepler_cycle_lab'
+  | 'parametric_formula_lab'
+  | 'grammar_time_morph'
+  | 'en_tense_timeline_lab'
+  | 'en_voice_clause_lab'
+  | 'en_spatial_preposition_lab'
+  | 'ja_particle_physics_lab'
+  | 'ja_conjugation_gear_lab'
+  | 'ja_kanji_pitch_lab'
+  | 'zh_tone_sandhi_lab'
+  | 'zh_hanzi_radical_lab'
+  | 'zh_syntax_classifier_lab';
 
 export type InkPaletteId =
   | 'cobalt_blueprint'
@@ -276,6 +320,8 @@ export interface WhiteboardStepCommand {
     | 'checkpoint';
   domainType?: WhiteboardDomainType;
   mechanic?: InteractiveMechanicKind;
+  sandboxKind?: ExperimentSandboxKind;
+  sandboxParams?: Record<string, number | string | boolean>;
   inkPalette?: InkPaletteId;
   roughHatch?: RoughHatchKind;
   variantSeed?: number;

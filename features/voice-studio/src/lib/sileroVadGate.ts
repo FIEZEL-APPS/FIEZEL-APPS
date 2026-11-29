@@ -29,6 +29,7 @@ export interface SileroVadGateCallbacks {
   onHumanSpeechState: (speaking: boolean) => void;
   onHumanBargeIn: () => void;
   onBargeCandidateAudio?: (samples16k: Float32Array, rms: number) => void;
+  onAmbientNoiseRejected?: (noiseKind: string, rms: number) => void;
   onSpeechPcm16kBase64: (pcmBase64: string) => void;
   onSpeechEnded: () => void;
   onFrameTelemetry?: (telemetry: SileroFrameTelemetry) => void;
@@ -337,7 +338,7 @@ export class SileroNeuralVadGate {
               (/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || '') ||
                 (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
             const isModulatedHumanBarge =
-              hm === null || (hm.isVoice && hm.pitchCorr >= 0.42 && hm.vocalToRumble >= 1.35);
+              hm !== null && hm.isVoice && hm.pitchCorr >= 0.44 && hm.vocalToRumble >= 1.45 && hm.spectralFlatness <= 0.56;
             const isMobileAecHumanBarge =
               isMobilePwaDevice &&
               pSpeech >= 0.72 &&
@@ -363,23 +364,27 @@ export class SileroNeuralVadGate {
               if (frame && frame.length > 0 && cb.onBargeCandidateAudio) {
                 cb.onBargeCandidateAudio(new Float32Array(frame), rms);
               }
-              const requiredSileroBargeStreak = isMobilePwaDevice ? 6 : 8;
+              const requiredSileroBargeStreak = isMobilePwaDevice ? 4 : 5;
               if (
                 ((speechStreak >= requiredSileroBargeStreak &&
-                  hasDynamicSpeechModulation(bargeRmsSeries)) ||
-                  speechStreak >= 18) &&
+                  (hasDynamicSpeechModulation(bargeRmsSeries) || pSpeech >= 0.86)) ||
+                  speechStreak >= 12) &&
                 Date.now() - lastBargeAt > 700
               ) {
                 lastBargeAt = Date.now();
                 speechStreak = 0;
                 bargeRmsSeries.length = 0;
                 preRollBase64.length = 0;
+                burstOpen = true;
                 this.confirmedSpeaking = true;
                 cb.onHumanBargeIn();
                 cb.onHumanSpeechState(true);
               }
               return;
             } else {
+              if (hm && !hm.isVoice && hm.noiseKind && hm.noiseKind !== 'none' && rms >= 0.016) {
+                cb.onAmbientNoiseRejected?.(hm.noiseKind, rms);
+              }
               if (pSpeech < 0.65 || !isModulatedHumanBarge) {
                 speechStreak = 0;
                 bargeRmsSeries.length = 0;
@@ -396,9 +401,12 @@ export class SileroNeuralVadGate {
             // Crisp auto-send pause (~448ms-480ms) after human stops speaking
             const endSilenceFrames = isMobile ? 14 : 15;
             const listenHm = frame && frame.length >= 256 ? handyVerifier.scoreFrame512(frame, false) : null;
+            if (listenHm && !listenHm.isVoice && listenHm.noiseKind && listenHm.noiseKind !== 'none' && rms >= 0.015) {
+              cb.onAmbientNoiseRejected?.(listenHm.noiseKind, rms);
+            }
             const notMechanicalRumble =
-              !listenHm || rms < 0.016 || listenHm.vocalToRumble >= 0.35 || listenHm.isVoice;
-            const isActiveVoiceFrame = pSpeech >= 0.48 && rms >= 0.0022 && notMechanicalRumble;
+              !listenHm || (listenHm.vocalToRumble >= 0.85 && listenHm.spectralFlatness <= 0.60 && (listenHm.isVoice || listenHm.pitchCorr >= 0.28));
+            const isActiveVoiceFrame = pSpeech >= 0.54 && rms >= 0.0032 && notMechanicalRumble;
             if (isActiveVoiceFrame) {
               this.lastHumanSpeechAt = Date.now();
               speechStreak += 1;
@@ -435,7 +443,7 @@ export class SileroNeuralVadGate {
 
           if (!pcmBase64) return;
 
-          if (burstOpen || speechStreak > 0) {
+          if (burstOpen) {
             while (preRollBase64.length > 0) {
               const pre = preRollBase64.shift();
               if (pre) cb.onSpeechPcm16kBase64(pre);

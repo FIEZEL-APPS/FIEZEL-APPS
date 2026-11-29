@@ -111,7 +111,7 @@
     'social.deeplink-working': 'Sebentar ya…',
     'social.deeplink-need-handle': 'Satu langkah lagi: pilih nama samaran. Ini satu-satunya yang dilihat temanmu — bukan nama aslimu.',
     'social.deeplink-create-accept': 'Buat &amp; terima',
-    'social.deeplink-success-title': 'Kalian sekarang teman belajar 🎉',
+    'social.deeplink-success-title': 'Kalian sekarang teman belajar',
     'social.deeplink-success-body': '@{handle} sudah masuk daftar temanmu. Saling sorak, saling kejar Poin Bukti mingguan.',
     'social.deeplink-duel-btn': 'Main Duel Belajar',
     'social.deeplink-desc': 'Tantang temanmu dalam duel belajar 8 soal berwaktu untuk menguji penguasaan materi.',

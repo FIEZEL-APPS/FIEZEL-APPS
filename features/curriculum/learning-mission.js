@@ -345,8 +345,8 @@
       esc(t('kurikulum.rapor-ortu-card-title', 'Rapor untuk orang tua')) + '</h3>' +
       '<p class="muted">' + esc(t('kurikulum.rapor-ortu-card-sub', 'Dokumen yang sama dibaca guru — unduh gambar untuk dibagikan, atau cetak.')) + '</p>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap">' +
-      '<button class="btn primary sm" data-a="rapor-png" data-testid="rapor-png-btn">🖼️ ' + esc(t('kurikulum.rapor-png-btn', 'Unduh PNG')) + '</button>' +
-      '<button class="btn ghost sm" data-a="rapor-print" data-testid="rapor-print-btn">🖨️ ' + esc(t('kurikulum.rapor-print-btn', 'Cetak / PDF')) + '</button></div></div>' +
+      '<button class="btn primary sm" data-a="rapor-png" data-testid="rapor-png-btn">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('image', 14) : '') + ' ' + esc(t('kurikulum.rapor-png-btn', 'Unduh PNG')) + '</button>' +
+      '<button class="btn ghost sm" data-a="rapor-print" data-testid="rapor-print-btn">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('printer', 14) : '') + ' ' + esc(t('kurikulum.rapor-print-btn', 'Cetak / PDF')) + '</button></div></div>' +
       '<div class="card"><label class="f">Gabung kelas dengan kode guru<input id="joinCode3" placeholder="FZ-XXXXXX" data-testid="join-code-3"></label>' +
       '<button class="btn primary sm" data-a="join" data-testid="join-btn-3">Gabung</button></div></div>';
   }

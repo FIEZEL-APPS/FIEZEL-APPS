@@ -3323,7 +3323,7 @@
     return scopeB + '<div class="tg-grid tg-grid-kpi">' + kpi.map(function (k, i) { return '<div class="tg-kpi tg-rise" style="--d:' + i * 60 + 'ms" data-testid="tg-kpi-' + i + '">' + icon(k[2]) + '<small>' + k[0] + '</small><b>' + k[1] + '</b>' + (k[3] != null ? bar(k[3], i === 2 ? 'is-warn' : '') : '') + '</div>'; }).join('') + '</div>' +
       '<div class="tg-grid tg-grid-2">' +
       '<section class="tg-card tg-rise" style="--d:200ms" data-testid="tg-greet-list"><div class="tg-card-head"><div><p class="tg-kicker">Deteksi dini</p><h3>Siapa yang perlu disapa hari ini</h3></div><span class="tg-count">' + greet.length + '</span></div>' +
-      (greet.length ? '<ul class="tg-list">' + greet.slice(0, 6).map(function (x) { return '<li class="tg-row" data-testid="tg-greet-' + x.s.id + '">' + avatar(x.s) + '<div class="tg-row-body"><b>' + esc(x.s.name) + ' ' + riskPill(x.r) + '</b><small>' + esc(x.r.reasons.join(' · ') || 'perlu dipantau') + '</small><em>' + esc(x.r.action) + '</em></div><div class="tg-row-actions"><button type="button" class="tg-btn is-small is-primary" data-tg="modal" data-kind="greet" data-id="' + x.s.id + '" data-testid="tg-greet-btn-' + x.s.id + '">' + icon('message-circle-heart') + ' Kartu sapa</button><button type="button" class="tg-btn is-small is-ghost" data-tg="drawer" data-id="' + x.s.id + '">Detail</button></div></li>'; }).join('') + '</ul>' : '<p class="tg-empty">Semua siswa dalam kondisi aman. Nikmati kopimu ☕</p>') + '</section>' +
+      (greet.length ? '<ul class="tg-list">' + greet.slice(0, 6).map(function (x) { return '<li class="tg-row" data-testid="tg-greet-' + x.s.id + '">' + avatar(x.s) + '<div class="tg-row-body"><b>' + esc(x.s.name) + ' ' + riskPill(x.r) + '</b><small>' + esc(x.r.reasons.join(' · ') || 'perlu dipantau') + '</small><em>' + esc(x.r.action) + '</em></div><div class="tg-row-actions"><button type="button" class="tg-btn is-small is-primary" data-tg="modal" data-kind="greet" data-id="' + x.s.id + '" data-testid="tg-greet-btn-' + x.s.id + '">' + icon('message-circle-heart') + ' Kartu sapa</button><button type="button" class="tg-btn is-small is-ghost" data-tg="drawer" data-id="' + x.s.id + '">Detail</button></div></li>'; }).join('') + '</ul>' : '<p class="tg-empty">Semua siswa dalam kondisi aman. Nikmati kopimu </p>') + '</section>' +
       '<div class="tg-stack">' +
       '<section class="tg-card tg-rise" style="--d:260ms"><div class="tg-card-head"><div><p class="tg-kicker">Agenda</p><h3>Tenggat & tugas</h3></div></div>' + (ag.length ? '<ul class="tg-agenda">' + ag.slice(0, 5).map(function (a) { return '<li class="is-' + a.kind + '"><span class="tg-dot"></span><div><b>' + esc(a.a.title) + '</b><small>' + (a.a.deadline ? 'Tenggat ' + esc(a.a.deadline) : 'Tanpa tenggat') + ' · ' + a.pending + ' belum selesai' + (a.kind === 'lewat' ? ' · <strong>lewat</strong>' : '') + '</small></div></li>'; }).join('') + '</ul>' : '<p class="tg-empty">Tidak ada tenggat aktif.</p>') + '</section>' +
       '<section class="tg-card tg-card-ink tg-rise" style="--d:320ms" data-testid="tg-misconception"><p class="tg-kicker">Miskonsepsi kelas</p>' + (mis.length ? '<h3>' + esc(mis[0].label) + ' <span>' + pct(mis[0].acc) + '</span></h3><p>' + esc(mis[0].pattern) + '. ' + mis[0].low + ' siswa di bawah 50%.</p><p class="tg-plan">' + icon('lightbulb') + ' ' + esc(mis[0].lesson) + '</p><div class="tg-actions"><button type="button" class="tg-btn is-light is-small" data-tg="modal" data-kind="assign" data-skill="' + mis[0].skill + '">' + t('guru.buat-latihan', 'Buat latihan') + ' ' + esc(mis[0].label) + '</button><button type="button" class="tg-btn is-ghost-light is-small" data-tg="view" data-view="insights" data-skill="' + mis[0].skill + '">Lihat kelompok belajar</button></div>' : '<p>' + t('guru.belum-data-latihan', 'Belum ada data latihan murid.') + '</p>') + '</section>' +
@@ -3341,7 +3341,7 @@
     return __scopeNote + '<div class="tg-toolbar"><div class="tg-tabs">' + st.classes.map(function (k) { return '<button type="button" class="tg-tab' + (k.id === c.id ? ' is-active' : '') + '" data-tg="pick-class" data-id="' + k.id + '">' + esc(k.name) + '<small>' + k.students.length + '</small></button>'; }).join('') + '<button type="button" class="tg-tab is-add" data-tg="modal" data-kind="new-class" data-testid="tg-new-class">' + t('guru.kelas-tambah-btn', '+ Kelas') + '</button></div>' +
       '<div class="tg-toolbar-actions"><label class="tg-search">' + icon('search') + '<input type="search" placeholder="' + t('guru.cari-siswa', 'Cari siswa…') + '" value="' + esc(ui.filter) + '" data-tg-input="filter" data-testid="tg-student-search" aria-label="' + esc(t('guru.cari-siswa', 'Cari siswa…')) + '"></label><button type="button" class="tg-btn is-ghost" data-tg="modal" data-kind="attendance" data-testid="tg-attendance">' + icon('check-square') + '<span>Absensi</span></button><button type="button" class="tg-btn is-ghost" data-tg="export-csv" data-testid="tg-export-csv">' + icon('download') + '<span>CSV</span></button><button type="button" class="tg-btn is-ghost" data-tg="export-rekap" data-testid="tg-export-rekap">' + icon('file-text') + '<span>' + t('guru.rekap-erapor', 'Rekap e-Rapor') + '</span></button>' + (root.FiezelRaporKKTP ? '<button type="button" class="tg-btn is-ghost" data-tg="modal" data-kind="rapor-kktp" data-testid="tg-rapor-kktp">' + icon('notebook-pen') + '<span>' + esc(t('sekolah.rapor-kktp', 'Rapor KKTP')) + '</span></button>' : '') + '<button type="button" class="tg-btn is-primary" data-tg="modal" data-kind="add-students" data-testid="tg-add-students">' + icon('user-plus') + '<span>' + t('guru.tambah-siswa', 'Tambah siswa') + '</span></button></div></div>' +
       '<section class="tg-card tg-class-meta"><div><p class="tg-kicker">' + esc(mapelNames[c.subject] || c.subject || 'English') + ' · Level ' + esc(c.level) + (c.demo ? ' · <span class="tg-demo">data contoh</span>' : '') + '</p><h3>' + esc(c.name) + '</h3>' +
-      (c.latestAnnouncement && c.latestAnnouncement.text ? '<p class="tg-latest-ann" style="margin:4px 0 8px;font-size:13px;color:var(--tg-text)">📢 <b>Pengumuman:</b> ' + esc(c.latestAnnouncement.text) + ' <small class="tg-muted">(' + esc(c.latestAnnouncement.teacher || 'Wali kelas') + (c.latestAnnouncement.at ? ' · ' + T.fmtDate(c.latestAnnouncement.at) : '') + ')</small></p>' : '') +
+      (c.latestAnnouncement && c.latestAnnouncement.text ? '<p class="tg-latest-ann" style="margin:4px 0 8px;font-size:13px;color:var(--tg-text)"><b>Pengumuman:</b> ' + esc(c.latestAnnouncement.text) + ' <small class="tg-muted">(' + esc(c.latestAnnouncement.teacher || 'Wali kelas') + (c.latestAnnouncement.at ? ' · ' + T.fmtDate(c.latestAnnouncement.at) : '') + ')</small></p>' : '') +
       '<small>Kode kelas <b class="tg-mono">' + esc(c.code) + '</b> — ' + esc(t('guru.kode-kelas-jelas', 'murid mengetiknya saat onboarding; setiap selesai sesi, hasilnya dikirim ke server dan masuk ke sini otomatis.')) + ' ' + (c.sync && c.sync.claimed ? '<span class="tg-ok">Kode terdaftar di server.</span>' : S().syncAvailable() === 'ok' ? '<span class="tg-muted">Kode belum terdaftar — tekan Sinkron.</span>' : '<span class="tg-muted">Tanpa akun guru, tempel kode hasil murid secara manual.</span>') + '</small></div><div class="tg-actions"><button type="button" class="tg-btn is-ghost is-small" data-tg="modal" data-kind="edit-class">' + icon('pencil') + ' ' + t('umum.ubah', 'Ubah') + '</button><details class="tg-more"><summary class="tg-btn is-ghost is-small" aria-label="' + esc(t('guru.aksi-lain', 'Aksi lain')) + '">' + icon('more-horizontal') + '</summary><div class="tg-more-menu"><button type="button" class="tg-btn is-danger is-small" data-tg="delete-class" data-testid="tg-delete-class">' + icon('trash-2') + ' ' + t('guru.hapus-kelas', 'Hapus kelas') + '</button></div></details></div></section>' +
       (list.length ? '<div class="tg-table-wrap"><table class="tg-table" data-testid="tg-student-table"><thead><tr><th>Siswa</th><th>' + t('umum.status', 'Status') + '</th><th>Akurasi</th><th>Terakhir aktif</th><th>Kehadiran</th><th>' + t('umum.tugas', 'Tugas') + '</th><th></th></tr></thead><tbody>' +
         list.map(function (x) { var s = x.s, d = T.daysSince(s.lastActiveAt), att = T.attendanceRate(s, 10); return '<tr data-tg="drawer" data-id="' + s.id + '" data-testid="tg-student-row-' + s.id + '"><td><div class="tg-who">' + avatar(s) + '<div><b>' + esc(s.name) + '</b><small>' + (s.parentPhone ? icon('phone') + ' ortu tersimpan' : '<span class="tg-muted">belum ada kontak ortu</span>') + '</small></div></div></td><td>' + riskPill(x.r) + '</td><td><div class="tg-acc">' + bar(T.overallAcc(s)) + '<span>' + pct(T.overallAcc(s)) + '</span></div></td><td>' + (d == null ? '<span class="tg-muted">—</span>' : d === 0 ? 'Hari ini' : d + ' hari lalu') + '</td><td>' + (att == null ? '—' : Math.round(att * 100) + '%') + '</td><td>' + (x.r.pending ? x.r.pending + ' belum' + (x.r.late ? ' <strong class="tg-late">' + x.r.late + ' lewat</strong>' : '') : '<span class="tg-ok">beres</span>') + '</td><td class="tg-row-end">' + icon('chevron-right') + '</td></tr>'; }).join('') + '</tbody></table></div>' :
@@ -3420,9 +3420,9 @@
         var tgt = c.students.filter(function (s) { return T.targeted(a, s); }), done = tgt.filter(function (s) { return a.done && a.done[s.id]; }), accs = done.map(function (s) { return a.done[s.id].acc; }).filter(function (v) { return v != null; }), avg = accs.length ? accs.reduce(function (x, y) { return x + y; }, 0) / accs.length : null;
         var late = a.deadline && a.deadline < td && done.length < tgt.length;
         var asgCode = T.assignmentCode(c, a);
-        var waMsgCard = '📢 *TUGAS FIEZEL: ' + a.title + '*\n' +
+        var waMsgCard = '*TUGAS FIEZEL: ' + a.title + '*\n' +
           'Dari: ' + (st.teacher.name || 'Guru') + ' · ' + t('umum.kelas', 'Kelas') + ': ' + c.name + ' (' + c.code + ')\n' +
-          '📝 ' + a.itemIds.length + ' ' + t('umum.soal', 'Soal') + ' · ' + a.minutes + ' min' + (a.deadline ? ' · Tenggat: ' + a.deadline : '') + '\n\n' +
+          '' + a.itemIds.length + ' ' + t('umum.soal', 'Soal') + ' · ' + a.minutes + ' min' + (a.deadline ? ' · Tenggat: ' + a.deadline : '') + '\n\n' +
           'Buka FIEZEL → KelasKu / Today Plan → tempel kode tugas ini:\n' + asgCode;
         return '<article class="tg-card tg-assign' + (a.mode === 'ujian' ? ' is-exam' : '') + '" data-testid="tg-assign-' + a.id + '"><div class="tg-card-head"><div><p class="tg-kicker">' + (a.mode === 'ujian' ? icon('shield') + ' Ujian · ' + a.timer + ' mnt · acak' : icon('pencil-ruler') + ' Latihan · ' + a.minutes + ' mnt') + '</p><h3>' + esc(a.title) + '</h3></div><button type="button" class="tg-icon-btn" data-tg="archive-assign" data-id="' + a.id + '" aria-label="' + esc(t('guru.siklus.arsipkan', 'Arsipkan')) + '" title="' + esc(t('guru.siklus.arsipkan', 'Arsipkan')) + '" data-testid="tg-archive-' + a.id + '">' + icon('archive') + '</button></div>' +
           '<p class="tg-muted">' + a.skills.map(function (k) { return mapelName(k) || T.SKILL_LABEL[k] || k; }).join(' + ') + ' · ' + a.itemIds.length + ' soal · ' + (a.targets ? tgt.length + ' siswa terpilih' : 'seluruh kelas') + '</p>' +
@@ -4177,12 +4177,12 @@
               var cleanCardTitle = cItem.name.replace(/^Bab\s+\d+:\s*/i, '');
               return '<button type="button" class="tg-chapter-card' + (isSel ? ' is-active' : '') + '" data-tg="select-bab" data-code="' + esc(cItem.code) + '" data-title="' + esc(cItem.name) + '" data-testid="tg-assign-bab-card-' + cItem.babNum + '">' +
                 '<div class="tg-chap-top">' +
-                  '<span class="tg-chap-pill">📖 ' + esc(t('guru.bab-label', 'Bab')) + ' ' + cItem.babNum + '</span>' +
+                  '<span class="tg-chap-pill">' + esc(t('guru.bab-label', 'Bab')) + ' ' + cItem.babNum + '</span>' +
                   '<span class="tg-chap-grade">' + esc(t('guru.kelas-label', 'Kelas')) + ' ' + cItem.grade + '</span>' +
                 '</div>' +
                 '<h5 class="tg-chap-title">' + esc(cleanCardTitle) + '</h5>' +
                 '<div class="tg-chap-meta">' +
-                  '<span class="tg-chap-count">📚 ' + qCount + ' ' + esc(t('guru.soal-count', 'soal')) + '</span>' +
+                  '<span class="tg-chap-count">' + qCount + ' ' + esc(t('guru.soal-count', 'soal')) + '</span>' +
                   (isSel ? '<span class="tg-chap-selected-pill">✓ ' + esc(t('guru.terpilih', 'Aktif')) + '</span>' : '') +
                 '</div>' +
               '</button>';
@@ -4193,7 +4193,7 @@
         var gradeFilterHtml = '';
         if (availableGrades.length > 1) {
           gradeFilterHtml = '<div class="tg-grade-filter-row">' +
-            '<span class="tg-filter-label">' + esc(t('guru.jenjang-kelas-label', '🎯 Jenjang Kelas:')) + '</span>' +
+            '<span class="tg-filter-label">' + esc(t('guru.jenjang-kelas-label', 'Jenjang Kelas:')) + '</span>' +
             '<button type="button" class="tg-grade-pill' + (curGradeFilter === 'all' ? ' is-active' : '') + '" data-tg="filter-grade" data-grade="all">' + esc(t('guru.semua-kelas', 'Semua Kelas')) + '</button>' +
             availableGrades.map(function (gr) {
               return '<button type="button" class="tg-grade-pill' + (curGradeFilter === String(gr) ? ' is-active' : '') + '" data-tg="filter-grade" data-grade="' + gr + '">' + esc(t('guru.kelas-label', 'Kelas')) + ' ' + gr + '</button>';
@@ -4215,12 +4215,12 @@
             var opts = groupItems.map(function (cItem) {
               var isSel = (cItem.code === mCode || cItem.name === mTitle);
               var qCount = (getMapelQuestionsForCompetency(curSId, cItem.code).items || []).length;
-              var label = '📖 ' + t('guru.bab-label', 'Bab') + ' ' + cItem.babNum + ': ' + cItem.name + ' (' + qCount + ' ' + t('guru.soal-count', 'soal') + ')';
+              var label = '' + t('guru.bab-label', 'Bab') + ' ' + cItem.babNum + ': ' + cItem.name + ' (' + qCount + ' ' + t('guru.soal-count', 'soal') + ')';
               return '<option value="' + esc(cItem.code) + '" data-title="' + esc(cItem.name) + '" data-materi="' + esc(cItem.materi || '') + '"' + (isSel ? ' selected' : '') + '>' +
                 esc(label) +
               '</option>';
             }).join('');
-            return '<optgroup label="📚 ' + esc(t('guru.kelas-label', 'Kelas')) + ' ' + gKey + ' SMP / Fase D">' + opts + '</optgroup>';
+            return '<optgroup label="' + esc(t('guru.kelas-label', 'Kelas')) + ' ' + gKey + ' SMP / Fase D">' + opts + '</optgroup>';
           }).join('');
 
           compSelectHtml = '<div class="tg-bab-section">' +
@@ -4246,11 +4246,11 @@
 
           if (rawSubs.length) {
             subTopicsHtml = '<div class="tg-subbab-box">' +
-              '<div class="tg-subbab-head">🎯 <b>' + esc(t('guru.subbab-topik-bab', 'Sub-bab & Indikator Materi di Bab Ini:')) + '</b></div>' +
+              '<div class="tg-subbab-head"><b>' + esc(t('guru.subbab-topik-bab', 'Sub-bab & Indikator Materi di Bab Ini:')) + '</b></div>' +
               '<div class="tg-subbab-list">' +
                 rawSubs.map(function (st, sIdx) {
                   return '<div class="tg-subbab-item">' +
-                    '<span class="tg-subbab-badge">📌 ' + esc(t('guru.subbab-label', 'Sub-bab')) + ' ' + curBabNum + '.' + (sIdx + 1) + '</span>' +
+                    '<span class="tg-subbab-badge">' + esc(t('guru.subbab-label', 'Sub-bab')) + ' ' + curBabNum + '.' + (sIdx + 1) + '</span>' +
                     '<span class="tg-subbab-title">' + esc(st) + '</span>' +
                   '</div>';
                 }).join('') +
@@ -4263,10 +4263,10 @@
           '<div class="tg-topic-badge-row">' +
             '<span class="tg-badge is-subject">' + esc(catItem ? catItem.name : curSId) + '</span>' +
             '<span class="tg-badge is-grade">' + esc(t('guru.kelas-label', 'Kelas')) + ' ' + curGrade + '</span>' +
-            '<span class="tg-badge is-bab">📖 ' + esc(t('guru.bab-label', 'Bab')) + ' ' + curBabNum + '</span>' +
-            '<span class="tg-badge is-count">📚 ' + totalAvailable + ' ' + esc(t('guru.soal-tersedia-bab', 'Soal Siap Pakai di Bab Ini')) + '</span>' +
+            '<span class="tg-badge is-bab">' + esc(t('guru.bab-label', 'Bab')) + ' ' + curBabNum + '</span>' +
+            '<span class="tg-badge is-count">' + totalAvailable + ' ' + esc(t('guru.soal-tersedia-bab', 'Soal Siap Pakai di Bab Ini')) + '</span>' +
           '</div>' +
-          '<h4 class="tg-topic-title">📖 ' + esc(t('guru.bab-label', 'Bab')) + ' ' + curBabNum + ': ' + esc(mTitle || (catItem ? catItem.name : curSId)) + '</h4>' +
+          '<h4 class="tg-topic-title">' + esc(t('guru.bab-label', 'Bab')) + ' ' + curBabNum + ': ' + esc(mTitle || (catItem ? catItem.name : curSId)) + '</h4>' +
           subTopicsHtml +
         '</div>';
 
@@ -4275,15 +4275,15 @@
           var tb = catItem.teachingBrief;
           briefCard = '<details class="tg-brief-accordion" data-testid="tg-mapel-brief">' +
             '<summary class="tg-brief-summary-toggle">' +
-              '<span>💡 <b>' + esc(t('guru.panduan-mengajar-buka', 'Panduan Mengajar Guru & Miskonsepsi Siswa')) + '</b> <small class="tg-muted">(' + esc(t('guru.klik-buka-panduan', 'Apersepsi 5 Menit, Rumus & Trap Miskonsepsi')) + ')</small></span>' +
+              '<span><b>' + esc(t('guru.panduan-mengajar-buka', 'Panduan Mengajar Guru & Miskonsepsi Siswa')) + '</b> <small class="tg-muted">(' + esc(t('guru.klik-buka-panduan', 'Apersepsi 5 Menit, Rumus & Trap Miskonsepsi')) + ')</small></span>' +
               '<span class="tg-accordion-arrow">▼</span>' +
             '</summary>' +
             '<div class="tg-brief-card">' +
-              '<div class="tg-brief-head"><span class="tg-badge">💡 ' + esc(t('guru.panduan-mengajar', 'Panduan mengajar')) + '</span><h4>' + esc(catItem.name + (mTitle ? ' — ' + mTitle : '')) + '</h4><span class="tg-cefr-pill">' + esc(catItem.grade) + '</span></div>' +
+              '<div class="tg-brief-head"><span class="tg-badge">' + esc(t('guru.panduan-mengajar', 'Panduan mengajar')) + '</span><h4>' + esc(catItem.name + (mTitle ? ' — ' + mTitle : '')) + '</h4><span class="tg-cefr-pill">' + esc(catItem.grade) + '</span></div>' +
               '<p class="tg-brief-summary">' + esc(tb.summary) + '</p>' +
               '<div class="tg-brief-grid">' +
-                '<div class="tg-brief-col"><b>' + esc(t('guru.apersepsi-5-menit', '🎤 Apersepsi 5 Menit (Hook Kelas):')) + '</b><p>' + esc(tb.hook5Minutes) + '</p></div>' +
-                '<div class="tg-brief-col"><b>' + esc(t('guru.papan-tulis-rumus', '📋 Rumus / Konsep Papan Tulis:')) + '</b><code>' + esc(tb.boardFormula) + '</code></div>' +
+                '<div class="tg-brief-col"><b>' + esc(t('guru.apersepsi-5-menit', 'Apersepsi 5 Menit (Hook Kelas):')) + '</b><p>' + esc(tb.hook5Minutes) + '</p></div>' +
+                '<div class="tg-brief-col"><b>' + esc(t('guru.papan-tulis-rumus', 'Rumus / Konsep Papan Tulis:')) + '</b><code>' + esc(tb.boardFormula) + '</code></div>' +
               '</div>' +
               (tb.commonMisconceptions && tb.commonMisconceptions.length ? '<div class="tg-brief-miscons"><b>' + esc(t('guru.top-miskonsepsi', '⚠️ Top Miskonsepsi Siswa:')) + '</b><ul>' + tb.commonMisconceptions.map(function (mc) { return '<li><b>' + esc(mc.trap) + ':</b> ' + esc(mc.pattern) + ' ➔ <em>' + esc(mc.fix) + '</em></li>'; }).join('') + '</ul></div>' : '') +
             '</div></details>';
@@ -4291,7 +4291,7 @@
 
         var qCardsHtml = allQItems.map(function (qItem, qIdx) {
           var diff = qItem.difficulty || 'sedang';
-          var diffLabel = diff === 'dasar' ? t('guru.diff-dasar', '🟢 Dasar') : (diff === 'tinggi' ? t('guru.diff-tinggi', '🔴 Tantangan') : t('guru.diff-sedang', '🟡 Sedang'));
+          var diffLabel = diff === 'dasar' ? t('guru.diff-dasar', 'Dasar') : (diff === 'tinggi' ? t('guru.diff-tinggi', 'Tantangan') : t('guru.diff-sedang', 'Sedang'));
           var optsHtml = (qItem.options || []).map(function (optText, oIdx) {
             var isAns = (oIdx === qItem.answer);
             var letter = String.fromCharCode(65 + oIdx);
@@ -4325,7 +4325,7 @@
 
           var explanationHtml = (mainWhy || trapHtml) ? (
             '<details class="tg-q-explanation">' +
-              '<summary class="tg-q-exp-toggle">💡 ' + esc(t('guru.lihat-pembahasan', 'Lihat Pembahasan & Catatan Guru')) + '</summary>' +
+              '<summary class="tg-q-exp-toggle">' + esc(t('guru.lihat-pembahasan', 'Lihat Pembahasan & Catatan Guru')) + '</summary>' +
               '<div class="tg-q-exp-body">' +
                 (mainWhy ? '<p><b>' + esc(t('guru.kunci-konsep', 'Konsep Jawaban:')) + '</b> ' + esc(mainWhy) + '</p>' : '') +
                 trapHtml +
@@ -4350,13 +4350,13 @@
         var previewCard = '<div class="tg-qbank-section" data-testid="tg-mapel-preview">' +
           '<div class="tg-qbank-header">' +
             '<div class="tg-qbank-title-group">' +
-              '<h5>📚 ' + esc(t('guru.daftar-soal-bab', 'Bank Soal di Bab Ini')) + ' <span class="tg-count-pill" data-tg-q-count-label>' + totalAvailable + ' ' + esc(t('guru.soal-tersedia', 'Soal Siap Pakai')) + '</span></h5>' +
+              '<h5>' + esc(t('guru.daftar-soal-bab', 'Bank Soal di Bab Ini')) + ' <span class="tg-count-pill" data-tg-q-count-label>' + totalAvailable + ' ' + esc(t('guru.soal-tersedia', 'Soal Siap Pakai')) + '</span></h5>' +
               '<p class="tg-muted tg-small">' + esc(t('guru.sub-daftar-soal', 'Guru dapat melihat butir soal, kunci jawaban (hijau), pembahasan, dan memilih soal yang ingin diterbitkan.')) + '</p>' +
             '</div>' +
             '<div class="tg-qbank-quick-btns">' +
-              '<button type="button" class="tg-q-quick-btn" data-tg="quick-count" data-count="5">⚡ ' + esc(t('guru.pilih-5-soal', 'Pilih 5 Soal (Latihan)')) + '</button>' +
-              '<button type="button" class="tg-q-quick-btn" data-tg="quick-count" data-count="10">📝 ' + esc(t('guru.pilih-10-soal', 'Pilih 10 Soal (Ulangan)')) + '</button>' +
-              '<button type="button" class="tg-q-quick-btn" data-tg="quick-count" data-count="' + totalAvailable + '">💯 ' + esc(t('guru.pilih-semua-soal', 'Pilih Semua')) + ' (' + totalAvailable + ')</button>' +
+              '<button type="button" class="tg-q-quick-btn" data-tg="quick-count" data-count="5">' + esc(t('guru.pilih-5-soal', 'Pilih 5 Soal (Latihan)')) + '</button>' +
+              '<button type="button" class="tg-q-quick-btn" data-tg="quick-count" data-count="10">' + esc(t('guru.pilih-10-soal', 'Pilih 10 Soal (Ulangan)')) + '</button>' +
+              '<button type="button" class="tg-q-quick-btn" data-tg="quick-count" data-count="' + totalAvailable + '">' + esc(t('guru.pilih-semua-soal', 'Pilih Semua')) + ' (' + totalAvailable + ')</button>' +
             '</div>' +
           '</div>' +
           '<div class="tg-qbank-list">' + qCardsHtml + '</div>' +
@@ -4400,14 +4400,14 @@
         if (curUnit && curUnit.teachingBrief) {
           var tb = curUnit.teachingBrief;
           briefCard = '<div class="tg-brief-card">' +
-            '<div class="tg-brief-head"><span class="tg-badge">💡 ' + esc(t('guru.panduan-mengajar', 'Panduan mengajar')) + '</span><h4>' + esc(curUnit.title) + '</h4><span class="tg-cefr-pill">' + esc(curUnit.targetCefr) + '</span></div>' +
+            '<div class="tg-brief-head"><span class="tg-badge">' + esc(t('guru.panduan-mengajar', 'Panduan mengajar')) + '</span><h4>' + esc(curUnit.title) + '</h4><span class="tg-cefr-pill">' + esc(curUnit.targetCefr) + '</span></div>' +
             '<p class="tg-brief-summary">' + esc(tb.summary) + '</p>' +
             '<div class="tg-brief-grid">' +
-              '<div class="tg-brief-col"><b>' + t('guru.apersepsi-5-menit', '🎤 Apersepsi 5 Menit (Hook Kelas):') + '</b><p>' + esc(tb.hook5Minutes) + '</p></div>' +
-              '<div class="tg-brief-col"><b>📋 Rumus Papan Tulis:</b><code>' + esc(tb.boardFormula) + '</code></div>' +
+              '<div class="tg-brief-col"><b>' + t('guru.apersepsi-5-menit', 'Apersepsi 5 Menit (Hook Kelas):') + '</b><p>' + esc(tb.hook5Minutes) + '</p></div>' +
+              '<div class="tg-brief-col"><b>Rumus Papan Tulis:</b><code>' + esc(tb.boardFormula) + '</code></div>' +
             '</div>' +
             (tb.commonMisconceptions && tb.commonMisconceptions.length ? '<div class="tg-brief-miscons"><b>⚠️ Top Miskonsepsi Siswa:</b><ul>' + tb.commonMisconceptions.map(function (mc) { return '<li><b>' + esc(mc.trap) + ':</b> ' + esc(mc.pattern) + ' ➔ <em>' + esc(mc.fix) + '</em></li>'; }).join('') + '</ul></div>' : '') +
-            (tb.keyVocabulary && tb.keyVocabulary.length ? '<div class="tg-brief-vocab"><b>📖 Kosakata Kunci:</b><div class="tg-vocab-chips">' + tb.keyVocabulary.map(function (v) { return '<span class="tg-vocab-chip">' + esc(v.word) + ' <em>(' + esc(v.meaning) + ')</em></span>'; }).join('') + '</div></div>' : '') +
+            (tb.keyVocabulary && tb.keyVocabulary.length ? '<div class="tg-brief-vocab"><b>Kosakata Kunci:</b><div class="tg-vocab-chips">' + tb.keyVocabulary.map(function (v) { return '<span class="tg-vocab-chip">' + esc(v.word) + ' <em>(' + esc(v.meaning) + ')</em></span>'; }).join('') + '</div></div>' : '') +
             '</div>';
         }
 
@@ -4453,9 +4453,9 @@
           stepGuide + tabHeader + tabContent +
           '<label class="tg-label">' + t('guru.judul-tugas-bab', 'Judul Tugas / Bab') + '<input name="title" maxlength="80" value="' + esc(defaultTitle) + '" placeholder="' + esc(t('guru.judul-otomatis', 'Kosongkan untuk judul otomatis')) + '" data-testid="tg-assign-title"></label>' +
           '<div class="tg-form-row"><label class="tg-label">' + t('guru.jumlah-soal', 'Jumlah soal') + (tab === 'mapel' && mapelAvailable ? (' <small class="tg-muted">(' + esc(t('guru.tersedia-label', 'tersedia')) + ' ' + mapelAvailable + ' ' + esc(t('guru.soal-di-bab-ini', 'soal di bab ini')) + ')</small>') : (tab === 'curriculum' && curUnit ? ' <small class="tg-muted">(tersedia ' + tersedia + ')</small>' : '')) + '<select name="count">' + countOptions.map(function (n) { return '<option' + (n === (tab === 'mapel' && mapelAvailable ? Math.min(mapelAvailable, 5) : tab === 'curriculum' && curUnit ? Math.min(tersedia, 8) : 5) ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label><label class="tg-label">' + t('guru.tenggat-label', 'Tenggat') + '<input type="date" name="deadline" value="' + T.today(Date.now() + 2 * T.DAY) + '" data-testid="tg-assign-deadline"></label></div>' +
-          '<label class="tg-label">' + esc(t('guru.langkah-2-mode', '2. Atur Mode & Waktu')) + '</label><div class="tg-mode"><label class="tg-mode-opt"><input type="radio" name="mode" value="latihan"' + (curAssignMode !== 'ujian' ? ' checked' : '') + '><div><b>🟢 ' + esc(t('guru.mode-latihan-title', 'Mode Latihan Mandiri')) + '</b><small>' + esc(t('guru.mode-latihan-sub', 'Kunci & pembahasan langsung terbuka setelah murid menjawab tiap soal. Cocok untuk PR & belajar mandiri.')) + '</small></div></label><label class="tg-mode-opt"><input type="radio" name="mode" value="ujian"' + (curAssignMode === 'ujian' ? ' checked' : '') + ' data-testid="tg-assign-mode-exam"><div><b>🛡️ ' + esc(t('guru.mode-ujian-title', 'Mode Ujian / Kuis Terjadwal')) + '</b><small>' + esc(t('guru.mode-ujian-sub', 'Ada timer hitung mundur, urutan soal diacak otomatis (anti-contek), nilai terekam otomatis ke rekap guru.')) + '</small></div></label></div>' +
+          '<label class="tg-label">' + esc(t('guru.langkah-2-mode', '2. Atur Mode & Waktu')) + '</label><div class="tg-mode"><label class="tg-mode-opt"><input type="radio" name="mode" value="latihan"' + (curAssignMode !== 'ujian' ? ' checked' : '') + '><div><b>' + esc(t('guru.mode-latihan-title', 'Mode Latihan Mandiri')) + '</b><small>' + esc(t('guru.mode-latihan-sub', 'Kunci & pembahasan langsung terbuka setelah murid menjawab tiap soal. Cocok untuk PR & belajar mandiri.')) + '</small></div></label><label class="tg-mode-opt"><input type="radio" name="mode" value="ujian"' + (curAssignMode === 'ujian' ? ' checked' : '') + ' data-testid="tg-assign-mode-exam"><div><b>' + esc(t('guru.mode-ujian-title', 'Mode Ujian / Kuis Terjadwal')) + '</b><small>' + esc(t('guru.mode-ujian-sub', 'Ada timer hitung mundur, urutan soal diacak otomatis (anti-contek), nilai terekam otomatis ke rekap guru.')) + '</small></div></label></div>' +
           '<div class="tg-form-row"><label class="tg-label">' + t('guru.durasi-timer-ujian', 'Durasi Timer (khusus Ujian)') + '<select name="timer"><option value="10">10 Menit</option><option value="15" selected>15 Menit</option><option value="20">20 Menit</option><option value="30">30 Menit</option><option value="45">45 Menit</option><option value="60">60 Menit</option></select></label></div>' +
-          '<label class="tg-label ch-face-guard-toggle" style="display:flex;align-items:center;gap:10px;margin:8px 0;cursor:pointer;"><input type="checkbox" name="face_guard" value="1" checked data-testid="tg-assign-face-guard"> <span><b>🛡️ Wajibkan Verifikasi Wajah & Kamera Pengawas</b> (deteksi otomatis saat murid meninggalkan layar ujian)</span></label>' +
+          '<label class="tg-label ch-face-guard-toggle" style="display:flex;align-items:center;gap:10px;margin:8px 0;cursor:pointer;"><input type="checkbox" name="face_guard" value="1" checked data-testid="tg-assign-face-guard"> <span><b>Wajibkan Verifikasi Wajah & Kamera Pengawas</b> (deteksi otomatis saat murid meninggalkan layar ujian)</span></label>' +
           '<label class="tg-label">' + t('guru.target-kelas-paralel', 'Terapkan ke kelas paralel (1 klik untuk banyak kelas)') + '</label><div class="tg-chips tg-chips-select" data-testid="tg-assign-classes">' + st.classes.map(function (k) { return '<label class="tg-chip is-check"><input type="checkbox" name="target_classes" value="' + k.id + '"' + (k.id === (c && c.id) ? ' checked' : '') + ' data-testid="tg-assign-class-' + k.id + '"><span>' + esc(k.name) + ' <b>(' + (k.students ? k.students.length : 0) + ')</b></span></label>'; }).join('') + '</div>' +
           '<label class="tg-label">Untuk siapa</label><div class="tg-chips tg-chips-select tg-chips-scroll"><label class="tg-chip is-check"><input type="radio" name="scope" value="all"' + (tgt.length ? '' : ' checked') + '><span>Seluruh kelas</span></label>' + c.students.map(function (s) { return '<label class="tg-chip is-check"><input type="checkbox" name="targets" value="' + s.id + '"' + (tgt.indexOf(s.id) !== -1 ? ' checked' : '') + '><span>' + esc(s.name) + '</span></label>'; }).join('') + '</div>' +
         '</div>' +
@@ -4468,16 +4468,16 @@
       var tg = c.students.filter(function (s) { return T.targeted(a, s); }), notDone = tg.filter(function (s) { return !(a.done && a.done[s.id]); }), code = T.assignmentCode(c, a);
       var teacherName = (st.teacher && st.teacher.name) || 'gurumu';
       var modeLabel = a.mode === 'ujian' ? t('guru.mode-ujian-title', 'Mode Ujian / Kuis Terjadwal') + ' (' + a.timer + ' min)' : t('guru.mode-latihan-title', 'Mode Latihan Mandiri');
-      var waMsg = '📢 *TUGAS FIEZEL: ' + a.title + '*\n' +
+      var waMsg = '*TUGAS FIEZEL: ' + a.title + '*\n' +
         'Dari: ' + teacherName + ' · ' + t('umum.kelas', 'Kelas') + ': ' + c.name + ' (' + c.code + ')\n' +
-        '📝 ' + a.itemIds.length + ' ' + t('umum.soal', 'Soal') + ' · ' + a.minutes + ' min' + (a.deadline ? ' · Tenggat: ' + a.deadline : '') + ' · Mode: ' + modeLabel + '\n\n' +
-        '📱 *Cara Mengerjakan di Aplikasi FIEZEL:*\n' +
+        '' + a.itemIds.length + ' ' + t('umum.soal', 'Soal') + ' · ' + a.minutes + ' min' + (a.deadline ? ' · Tenggat: ' + a.deadline : '') + ' · Mode: ' + modeLabel + '\n\n' +
+        '*Cara Mengerjakan di Aplikasi FIEZEL:*\n' +
         '1. Buka aplikasi FIEZEL\n' +
         '2. Buka bagian "KelasKu" atau "Today Plan"\n' +
         '3. Ketuk "Punya kode tugas dari guru?"\n' +
         '4. Tempel kode tugas di bawah ini:\n\n' +
         code + '\n\n' +
-        '✨ Nilai dan progres latihanmu akan otomatis terekam ke sistem guru setelah selesai. Semangat belajar! 💪';
+        'Nilai dan progres latihanmu akan otomatis terekam ke sistem guru setelah selesai. Semangat belajar! ';
       title = m.kind === 'share-assign' ? t('guru.kirim-tugas-murid', 'Kirim tugas ke murid') : t('guru.status-titik', 'Status:') + ' ' + a.title;
       var canSend = T.syncAvailable() === 'ok', busy = ui.sending === a.id;
       body = (m.kind === 'share-assign' ? '<div class="tg-send-box" data-testid="tg-send-box">' +
@@ -4505,7 +4505,7 @@
               '</div>' +
             '</div>' +
           '</div></div><hr class="tg-hr">' : '') +
-        '<div class="tg-card-head"><h4>' + notDone.length + ' belum selesai · ' + (tg.length - notDone.length) + ' selesai</h4></div><ul class="tg-mini-list tg-send-list">' + tg.map(function (s) { var d = a.done && a.done[s.id], sent = T.sentTo(a, s); return '<li class="' + (d ? 'is-done' : '') + '">' + avatar(s, 'sm') + ' <span class="tg-grow">' + esc(s.name) + (sent && !d ? ' <small class="tg-muted">· terkirim</small>' : '') + '</span>' + (d ? ' <span class="tg-ok">' + pct(d.acc) + '</span>' : (canSend ? '<button type="button" class="tg-btn is-small ' + (sent ? 'is-ghost' : 'is-primary') + '" data-tg="send-assign" data-id="' + a.id + '" data-sid="' + s.id + '" data-testid="tg-send-one-' + s.id + '"' + (busy ? ' disabled' : '') + '>' + icon('send') + (sent ? ' Kirim ulang' : ' Kirim') + '</button>' : '') + ' <button type="button" class="tg-link" data-tg="mark-done" data-id="' + a.id + '" data-sid="' + s.id + '">tandai selesai</button>') + '</li>'; }).join('') + '</ul>' + (notDone.length ? '<div class="tg-actions"><button type="button" class="tg-btn is-ghost is-small" data-tg="copy" data-text="' + esc('Pengingat: tugas *' + a.title + '* belum selesai untuk: ' + notDone.map(function (s) { return s.name; }).join(', ') + (a.deadline ? '. Tenggat ' + a.deadline : '') + '. Semangat! 💪') + '">' + icon('bell') + ' ' + esc(t('guru.salin-pengingat', 'Salin pengingat untuk yang belum')) + '</button></div>' : '');
+        '<div class="tg-card-head"><h4>' + notDone.length + ' belum selesai · ' + (tg.length - notDone.length) + ' selesai</h4></div><ul class="tg-mini-list tg-send-list">' + tg.map(function (s) { var d = a.done && a.done[s.id], sent = T.sentTo(a, s); return '<li class="' + (d ? 'is-done' : '') + '">' + avatar(s, 'sm') + ' <span class="tg-grow">' + esc(s.name) + (sent && !d ? ' <small class="tg-muted">· terkirim</small>' : '') + '</span>' + (d ? ' <span class="tg-ok">' + pct(d.acc) + '</span>' : (canSend ? '<button type="button" class="tg-btn is-small ' + (sent ? 'is-ghost' : 'is-primary') + '" data-tg="send-assign" data-id="' + a.id + '" data-sid="' + s.id + '" data-testid="tg-send-one-' + s.id + '"' + (busy ? ' disabled' : '') + '>' + icon('send') + (sent ? ' Kirim ulang' : ' Kirim') + '</button>' : '') + ' <button type="button" class="tg-link" data-tg="mark-done" data-id="' + a.id + '" data-sid="' + s.id + '">tandai selesai</button>') + '</li>'; }).join('') + '</ul>' + (notDone.length ? '<div class="tg-actions"><button type="button" class="tg-btn is-ghost is-small" data-tg="copy" data-text="' + esc('Pengingat: tugas *' + a.title + '* belum selesai untuk: ' + notDone.map(function (s) { return s.name; }).join(', ') + (a.deadline ? '. Tenggat ' + a.deadline : '') + '. Semangat! ') + '">' + icon('bell') + ' ' + esc(t('guru.salin-pengingat', 'Salin pengingat untuk yang belum')) + '</button></div>' : '');
     } else if (m.kind === 'greet' || m.kind === 'parent') {
       var s2 = student(m.id); if (!s2) return '';
       var text = m.kind === 'greet' ? T.greetingCard(c, s2, st.teacher) : T.parentReport(c, s2, st.teacher);
@@ -5179,7 +5179,7 @@
       form.reset();
       ui.modal = null;
       saveMinutes(2);
-      if (viaWa) window.open(T.waLink('', '📣 ' + c.name + '\n' + text), '_blank');
+      if (viaWa) window.open(T.waLink('', '' + c.name + '\n' + text), '_blank');
       else copy(text, 'Pengumuman disimpan & tersalin.');
     }
     else if (kind === 'journal' && c) { c.journal.push({ id: T.uid('jr'), at: Date.now(), text: String(fd.get('text')).trim(), tags: fd.getAll('tags') }); form.reset(); toast('Refleksi tersimpan.'); }

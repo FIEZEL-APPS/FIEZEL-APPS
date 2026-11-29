@@ -37,6 +37,13 @@ export const BYTE_LIMITS = Object.freeze({
   '/api/learner/messages/reply': 4096,
   '/api/learner/messages/read': 1024,
   '/api/owner/send-message': 8192,
+  '/api/scholarships/feed': 512,
+  '/api/scholarships/inspect': 2048,
+  '/api/owner/scholarships/sync': 2048,
+  '/api/owner/scholarships/sources': 4096,
+  '/api/owner/scholarships/test-alert': 1024,
+  '/api/leaderboard/universal': 512,
+  '/api/leaderboard/sync': 131072,
   // --- endpoint fase ini -----------------------------------------------------
   '/api/auth/anon': 512,
   '/api/auth/claim': 2048,

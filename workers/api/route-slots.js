@@ -147,6 +147,10 @@ import { ROUTES as VOICE_LIVE_ROUTES } from './voice/route-voice-live.js';
 import { ROUTES as GEM_GRANT_ROUTES } from './route-gem-grant.js';
 /* --- SLOT 16: PESAN OWNER-MURID & REWARD (route-learner-messages.js) — /api/learner/messages*, /api/owner/send-message, /api/owner/learner-messages [TERPASANG] */
 import { ROUTES as LEARNER_MESSAGES_ROUTES } from './route-learner-messages.js';
+/* --- SLOT 17: RADAR BEASISWA SMA (scholarships/route-scholarships.js) — /api/scholarships/feed, /api/owner/scholarships/sync [TERPASANG] */
+import { ROUTES as SCHOLARSHIP_ROUTES } from './scholarships/route-scholarships.js';
+/* --- SLOT 18: PAPAN PERINGKAT UNIVERSAL TOP 100 HARIAN (route-leaderboard.js) — /api/leaderboard/universal, /api/leaderboard/sync [TERPASANG] */
+import { ROUTES as UNIVERSAL_LEADERBOARD_ROUTES } from './route-leaderboard.js';
 
 export const EXTRA_ROUTES = [
   ...buildExtraRoutes(),  /* SLOT 1-4 */
@@ -164,4 +168,6 @@ export const EXTRA_ROUTES = [
   ...VOICE_LIVE_ROUTES,       /* SLOT 14 */
   ...GEM_GRANT_ROUTES,        /* SLOT 15 */
   ...LEARNER_MESSAGES_ROUTES, /* SLOT 16 */
+  ...SCHOLARSHIP_ROUTES,      /* SLOT 17 */
+  ...UNIVERSAL_LEADERBOARD_ROUTES, /* SLOT 18 */
 ];

@@ -719,44 +719,269 @@ body.fsl-session-active .fsl-feedback .fsl-actions {
 button[data-next] {
   flex: 1 !important;
   width: 100% !important;
-  background: #FFE02E !important;
-  color: #101018 !important;
-  -webkit-text-fill-color: #101018 !important;
+  background: linear-gradient(180deg, #10B981 0%, #059669 100%) !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
   font-weight: 800 !important;
-  font-size: 16px !important;
+  font-size: 15.5px !important;
   letter-spacing: -0.01em !important;
-  border: 1.5px solid #241A11 !important;
-  border-bottom: 4px solid #241A11 !important;
-  border-radius: 999px !important;
+  border: 1.5px solid #047857 !important;
+  border-radius: 16px !important;
   min-height: 50px !important;
   height: 50px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   cursor: pointer !important;
-  box-shadow: 0 4px 14px rgba(36, 26, 17, 0.22) !important;
+  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.24) !important;
   opacity: 1 !important;
-  transition: transform 0.1s ease, box-shadow 0.1s ease !important;
+  transition: transform 0.12s ease, box-shadow 0.12s ease !important;
 }
 .fsl-feedback .fsl-actions button[data-next]:active,
 .fsl-actions button[data-next]:active,
 button[data-next]:active {
-  transform: translateY(2px) !important;
-  border-bottom-width: 1.5px !important;
-  box-shadow: 0 2px 6px rgba(36, 26, 17, 0.14) !important;
+  transform: translateY(1px) !important;
+  box-shadow: 0 3px 8px rgba(5, 150, 105, 0.18) !important;
 }
 
-/* 8. SINGLE-SCREEN VIEWPORT FIT & CLEAN LAYOUT */
+/* 8. PINNED FULL-WIDTH STUDIO TOPBAR, FULL-VIEWPORT SCALE, & TWO-STAGE MASCOT SEPARATION */
+.fsl-session-topbar {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 64px !important;
+  min-height: 64px !important;
+  z-index: 95 !important;
+  background: var(--bg-canvas, #FAF9F6) !important;
+  border-bottom: 1px solid rgba(22, 22, 24, 0.08) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  width: 100% !important;
+  padding: 0 clamp(14px, 2.8vw, 32px) !important;
+  box-sizing: border-box !important;
+}
+.fsl-session-topbar .fsl-topbar-exit,
+.fsl-session-topbar .fsl-topbar-help {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  left: auto !important;
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #0F172A !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+}
+.fsl-session-topbar .fsl-topbar-exit:hover,
+.fsl-session-topbar .fsl-topbar-help:hover {
+  background: #F8FAFC !important;
+  border-color: #CBD5E1 !important;
+}
+.fsl-session-topbar .fsl-topbar-progress {
+  flex: 1 1 auto !important;
+  max-width: 460px !important;
+  margin: 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+}
+.fsl-session-topbar .fsl-topbar-progress-meta {
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: baseline !important;
+  gap: 3px !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  color: #0F172A !important;
+  font-variant-numeric: tabular-nums !important;
+}
+.fsl-session-topbar .fsl-topbar-progress-meta span {
+  font-weight: 600 !important;
+  color: #64748B !important;
+}
+.fsl-session-topbar .fsl-progress {
+  flex: 1 1 auto !important;
+  height: 8px !important;
+  background: #E7E2D8 !important;
+  border-radius: 999px !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+}
+.fsl-session-topbar .fsl-progress > span {
+  display: block !important;
+  height: 100% !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, #F59E0B 0%, #D97706 100%) !important;
+}
+.fsl-session-topbar .fsl-topbar-right {
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+.fsl-session-topbar .fsl-topbar-gems {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 38px !important;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #0F172A !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+}
+.fsl-session-topbar .fsl-topbar-pill {
+  flex: 0 0 auto !important;
+  height: 38px !important;
+  padding: 0 14px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  border-radius: 999px !important;
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #0F172A !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+  white-space: nowrap !important;
+}
+
+/* Hide redundant inner corner close button when session topbar is rendered */
+.fsl-session-shell .fsl-card > .fsl-exit-btn:not(.fsl-topbar-exit):not(.fsl-topbar-help),
+.fsl-session-shell .fsl-card .fsl-actions > button[data-exit] {
+  display: none !important;
+}
+
+/* Speaking & Dictation Studio Controls */
+.fsl-question-surface {
+  background: #FAF8F4 !important;
+  border: 1.5px solid #EAE2D6 !important;
+  border-radius: 20px !important;
+  padding: 20px 22px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 14px !important;
+}
+html body #app .fsl-card .fsl-question-surface h2,
+html body #app .fsl-session-shell .fsl-card h2,
+html body .fsl-card.fsl-card-listening h2,
+html body .fsl-card.fsl-card-speaking h2 {
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+  padding-right: 0 !important;
+  margin: 0 !important;
+}
+html body #app .fsl-card-speaking .fsl-prompt,
+.fsl-card-speaking .fsl-prompt {
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+}
+.fsl-speaking-controls {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  width: 100% !important;
+}
+.fsl-card-speaking button[data-recognize],
+.fsl-card button[data-submit] {
+  width: 100% !important;
+  min-height: 56px !important;
+  padding: 14px 22px !important;
+  border-radius: 16px !important;
+  background: #0F172A !important;
+  border: 1.5px solid #0F172A !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14) !important;
+  cursor: pointer !important;
+}
+.fsl-card-speaking button[data-record] {
+  width: 100% !important;
+  min-height: 54px !important;
+  padding: 12px 20px !important;
+  border-radius: 16px !important;
+  background: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+  font-size: 15.5px !important;
+  font-weight: 750 !important;
+  box-shadow: 0 2px 0 #E2E8F0 !important;
+  cursor: pointer !important;
+}
+.fsl-card-speaking .fsl-prompt {
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  border-radius: 16px !important;
+  padding: 16px 20px !important;
+  margin: 0 !important;
+  color: #0F172A !important;
+  font-size: clamp(1.12rem, 1.6vw, 1.32rem) !important;
+  font-weight: 750 !important;
+  line-height: 1.45 !important;
+}
+.fsl-card-speaking .fsl-status {
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 16px !important;
+  padding: 14px 18px !important;
+  color: #334155 !important;
+  font-size: 0.95rem !important;
+  font-weight: 650 !important;
+  margin: 0 !important;
+}
+.fsl-card .fsl-input {
+  width: 100% !important;
+  min-height: 58px !important;
+  padding: 16px 20px !important;
+  border-radius: 18px !important;
+  border: 1.5px solid #CBD5E1 !important;
+  background: #F8FAFC !important;
+  color: #0F172A !important;
+  font-size: 16.5px !important;
+  font-weight: 650 !important;
+  box-sizing: border-box !important;
+}
+.fsl-card .fsl-input:focus {
+  outline: none !important;
+  border-color: #F59E0B !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16) !important;
+}
+
+html body:has(.fsl-session-shell) main.app,
 body.fz-stage-sl.fsl-session-active .app,
 body.fsl-session-active .app {
   min-height: 100dvh !important;
   display: flex !important;
   flex-direction: column !important;
   justify-content: center !important;
-  padding-top: max(8px, env(safe-area-inset-top, 8px)) !important;
-  padding-left: 12px !important;
-  padding-right: 12px !important;
-  padding-bottom: max(16px, env(safe-area-inset-bottom, 16px)) !important;
+  padding-top: 80px !important;
+  padding-left: 14px !important;
+  padding-right: 14px !important;
+  padding-bottom: max(18px, env(safe-area-inset-bottom, 18px)) !important;
   box-sizing: border-box !important;
 }
 body.fz-stage-sl.fsl-session-active #app,
@@ -778,26 +1003,49 @@ body.fz-stage-sl.fsl-session-active .skills-page,
 body.fsl-session-active .skills-page,
 body:has(.fsl-card-listening) .skills-page,
 body:has(.fsl-card-speaking) .skills-page {
-  padding-top: max(8px, env(safe-area-inset-top, 8px)) !important;
+  padding-top: 0 !important;
   margin-top: 0 !important;
 }
 body.fz-stage-sl.fsl-session-active .fsl-shell,
 body.fsl-session-active .fsl-shell {
-  max-width: 540px !important;
+  max-width: 560px !important;
   margin: auto !important;
+  gap: 12px !important;
 }
-body.fz-stage-sl.fsl-session-active .fsl-card-listening,
-body.fsl-session-active .fsl-card-listening,
-body.fz-stage-sl.fsl-session-active .fsl-card-speaking,
-body.fsl-session-active .fsl-card-speaking {
-  flex: 1 1 auto !important;
-  min-height: calc(100dvh - var(--fz-topbar-h, 65px) - 60px) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  justify-content: space-between !important;
-  padding: 16px 18px !important;
-  box-sizing: border-box !important;
-  margin-bottom: 0 !important;
+
+@media (max-width: 767px) {
+  .fsl-session-topbar .fsl-topbar-gems {
+    display: none !important;
+  }
+  .fsl-side-stage {
+    display: none !important;
+  }
+  .fsl-session-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+  }
+  body.fz-stage-sl.fsl-session-active .fsl-card-listening,
+  body.fsl-session-active .fsl-card-listening,
+  body.fz-stage-sl.fsl-session-active .fsl-card-speaking,
+  body.fsl-session-active .fsl-card-speaking {
+    flex: 0 1 auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: 14px !important;
+    padding: 20px 18px !important;
+    background: #FFFFFF !important;
+    border: 1.5px solid #EAE2D6 !important;
+    border-radius: 24px !important;
+    box-shadow: 0 10px 28px rgba(22, 22, 24, 0.05) !important;
+    box-sizing: border-box !important;
+    margin-bottom: 0 !important;
+  }
+  .fsl-session-shell .fsl-card h2 {
+    padding-right: 0 !important;
+  }
 }
 
 /* ANTI-COLLISION PADDING: Mencegah tombol mengambang "Lanjut" menabrak naskah/gem-footer */
@@ -816,94 +1064,169 @@ body.fsl-session-active .fsl-card:has(.fsl-feedback) {
   margin-bottom: calc(76px + env(safe-area-inset-bottom, 16px)) !important;
 }
 
+/* TABLET & DESKTOP (>=768px): FULL-VIEWPORT PROPORTIONAL TWO-STAGE STUDIO (ZERO EMPTY VOID) */
 @media (min-width: 768px) {
+  html body:has(.fsl-session-shell) main.app,
+  body.fz-stage-sl.fsl-session-active .app,
+  body.fsl-session-active .app {
+    padding: 88px clamp(20px, 3vw, 40px) 28px !important;
+    min-height: 100svh !important;
+    justify-content: center !important;
+  }
   body.fz-stage-sl.fsl-session-active .fsl-shell,
-  body.fsl-session-active .fsl-shell {
-    max-width: min(980px, 92vw) !important;
+  body.fsl-session-active .fsl-shell,
+  .fsl-shell.fsl-session-shell {
+    max-width: min(1260px, 94vw) !important;
+    width: 100% !important;
     margin: auto !important;
+    gap: 0 !important;
+  }
+  .fsl-session-shell .fsl-session-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) clamp(296px, 29vw, 372px) !important;
+    gap: clamp(22px, 2.4vw, 32px) !important;
+    align-items: stretch !important;
+    min-height: clamp(480px, 68svh, 600px) !important;
+    width: 100% !important;
+  }
+  /* Hide inline mobile mascot inside card so Mochi lives exclusively on her dedicated right stage */
+  .fsl-session-shell .fsl-card > .fsl-player,
+  .fsl-session-shell .fsl-card > .fsl-mascot-strip {
+    display: none !important;
   }
   body.fz-stage-sl.fsl-session-active .fsl-card-listening,
   body.fz-stage-sl.fsl-session-active .fsl-card-speaking,
+  .fsl-session-shell .fsl-card,
   .fsl-card-listening,
   .fsl-card-speaking {
-    padding: 24px 28px !important;
-    border-radius: 28px !important;
-    display: grid !important;
-    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr) !important;
-    column-gap: 28px !important;
-    row-gap: 16px !important;
-    align-items: start !important;
-  }
-  .fsl-card-listening h2,
-  .fsl-card-speaking h2 {
-    grid-column: 1 / -1 !important;
-    margin-bottom: 4px !important;
-    padding-right: 50px !important;
-  }
-  .fsl-card-listening .fsl-player {
-    grid-column: 1 !important;
-    grid-row: 2 !important;
-    height: 150px !important;
-    max-height: 160px !important;
-  }
-  .fsl-card-listening .fsl-audio-actions {
-    grid-column: 1 !important;
-    grid-row: 3 !important;
-    margin: 0 !important;
-  }
-  .fsl-card-listening .fsl-work {
-    grid-column: 2 !important;
-    grid-row: 2 / span 3 !important;
-    margin: 0 !important;
-  }
-  .fsl-card-listening [data-feedback] {
-    grid-column: 2 !important;
-  }
-  .fsl-card-listening .fsl-gem-footer {
-    grid-column: 1 / -1 !important;
-    margin-top: 12px !important;
-  }
-
-  .fsl-card-speaking .fsl-kicker {
-    grid-column: 1 / -1 !important;
-  }
-  .fsl-card-speaking .fsl-mascot-strip {
-    grid-column: 1 !important;
-    grid-row: 3 !important;
-    height: 140px !important;
-  }
-  .fsl-card-speaking .fsl-mascot-strip .fsl-mascot-slot,
-  .fsl-card-speaking .fsl-mascot-strip .fsl-mascot {
-    width: 120px !important;
-    height: 120px !important;
-  }
-  .fsl-card-speaking .fsl-prompt {
-    grid-column: 2 !important;
-    grid-row: 3 !important;
-  }
-  .fsl-card-speaking .fsl-actions {
-    grid-column: 1 !important;
-    grid-row: 4 !important;
     display: flex !important;
     flex-direction: column !important;
-    gap: 10px !important;
+    justify-content: space-between !important;
+    align-items: stretch !important;
+    gap: 20px !important;
+    min-height: clamp(480px, 68svh, 600px) !important;
+    padding: clamp(28px, 3vw, 40px) clamp(28px, 3.4vw, 44px) !important;
+    background: #FFFFFF !important;
+    border: 1.5px solid #EAE2D6 !important;
+    border-radius: 28px !important;
+    box-shadow: 0 14px 40px rgba(22, 22, 24, 0.055), 0 2px 6px rgba(22, 22, 24, 0.02) !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
   }
-  .fsl-card-speaking .fsl-status {
-    grid-column: 2 !important;
-    grid-row: 4 !important;
+  .fsl-question-surface {
+    padding: clamp(26px, 3vw, 36px) clamp(26px, 3.2vw, 38px) !important;
+    border-radius: 22px !important;
+    gap: 16px !important;
   }
-  .fsl-card-speaking .fsl-privacy {
-    grid-column: 2 !important;
-    grid-row: 5 !important;
+  .fsl-card-speaking .fsl-question-surface {
+    flex: 1 1 auto !important;
   }
-  .fsl-card-speaking [data-feedback] {
-    grid-column: 2 !important;
-    grid-row: 6 !important;
+  .fsl-card-listening h2,
+  .fsl-card-speaking h2,
+  .fsl-session-shell .fsl-card h2 {
+    margin: 0 !important;
+    padding-right: 0 !important;
+    font-size: clamp(1.42rem, 2.15vw, 1.82rem) !important;
+    font-weight: 800 !important;
+    line-height: 1.38 !important;
+    letter-spacing: -0.022em !important;
+    color: #0F172A !important;
+    -webkit-text-fill-color: #0F172A !important;
   }
-  .fsl-card-listening .fsl-mascot-slot .fz-mochi-viewport,
-  .fsl-card-listening .fsl-mascot-slot canvas {
-    pointer-events: none !important;
-    z-index: 1 !important;
+  .fsl-card-listening .fsl-play-hero {
+    height: 58px !important;
+    min-height: 58px !important;
+    max-height: 58px !important;
+    font-size: 16.5px !important;
+    border-radius: 18px !important;
+    padding: 0 24px !important;
+  }
+  .fsl-card-listening .fsl-options {
+    gap: 11px !important;
+  }
+  .fsl-card-listening .fsl-option {
+    min-height: 56px !important;
+    padding: 13px 18px !important;
+    border-radius: 17px !important;
+    font-size: 15.5px !important;
+  }
+  .fsl-card-listening .fsl-option .fsl-option-text {
+    color: #0F172A !important;
+  }
+  .fsl-card-listening .fsl-audio-actions,
+  .fsl-card-listening .fsl-work,
+  .fsl-card-speaking .fsl-actions {
+    width: 100% !important;
+    margin: 0 !important;
+  }
+  .fsl-speaking-controls {
+    margin-top: auto !important;
+    gap: 14px !important;
+  }
+  .fsl-card-speaking .fsl-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+  .fsl-card-speaking button[data-recognize],
+  .fsl-card-speaking button[data-record] {
+    min-height: 58px !important;
+    font-size: 16px !important;
+    border-radius: 18px !important;
+  }
+  .fsl-card-listening .fsl-gem-footer {
+    width: 100% !important;
+    margin-top: auto !important;
+    padding-top: 14px !important;
+  }
+  /* Dedicated Right 3D Mochi Stage Card */
+  .fsl-side-stage {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 20px !important;
+    padding: 32px 24px !important;
+    background: radial-gradient(circle at 50% 44%, #FAF7F0 0%, #FFFFFF 76%) !important;
+    border: 1.5px solid #E8DFD1 !important;
+    border-radius: 28px !important;
+    box-shadow: 0 14px 40px rgba(22, 22, 24, 0.055), 0 2px 6px rgba(22, 22, 24, 0.02) !important;
+    box-sizing: border-box !important;
+    min-height: clamp(480px, 68svh, 600px) !important;
+    overflow: visible !important;
+  }
+  .fsl-side-stage .fsl-side-mochi {
+    width: clamp(232px, 22vw, 280px) !important;
+    height: clamp(228px, 21vw, 272px) !important;
+    min-height: 228px !important;
+    max-height: 280px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: relative !important;
+    overflow: visible !important;
+  }
+  .fsl-side-stage .fsl-side-mochi fiezel-mascot {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 224px !important;
+    display: block !important;
+    overflow: visible !important;
+  }
+  .fsl-side-stage .fsl-side-wave {
+    height: 26px !important;
+    width: 160px !important;
+    color: #F59E0B !important;
+  }
+  .fsl-side-stage.is-playing .fsl-side-wave i {
+    animation: fslEqBar 0.82s ease-in-out infinite !important;
+    animation-delay: calc(var(--i, 0) * 0.07s) !important;
+  }
+  .fsl-side-stage.is-playing .fsl-side-wave i:nth-child(3n) {
+    animation-duration: 1.06s !important;
+  }
+  .fsl-side-stage.is-playing .fsl-side-wave i:nth-child(3n+2) {
+    animation-duration: 0.66s !important;
   }
   .fsl-card-listening .fsl-actions,
   .fsl-card-listening .fsl-options,

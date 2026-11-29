@@ -42,7 +42,7 @@
     'story.btn_quiz': 'เริ่มทำแบบทดสอบ →',
     'story.btn_library': 'กลับสู่ห้องสมุด ✓',
     'story.btn_reread': '↺ อ่านซ้ำ',
-    'story.hint_tap': '👆 แตะคันจิที่มีเส้นใต้เพื่อดูความหมาย',
+    'story.hint_tap': 'แตะคันจิที่มีเส้นใต้เพื่อดูความหมาย',
     'story.btn_start': 'เริ่มอ่าน →',
     'story.mizuki_title': '舞妓の一日',
     'story.mizuki_subtitle': 'หนึ่งวันของไมโกะ มิซึกิ',
@@ -61,7 +61,7 @@
     'story.btn_quiz': 'Start Final Quiz →',
     'story.btn_library': 'Back to Library ✓',
     'story.btn_reread': '↺ Re-read',
-    'story.hint_tap': '👆 Tap underlined kanji to view meaning',
+    'story.hint_tap': 'Tap underlined kanji to view meaning',
     'story.btn_start': 'Start Reading →',
     'story.mizuki_title': 'A Day in the Life of a Maiko',
     'story.mizuki_subtitle': 'A Day in the Life of Maiko Mizuki',
@@ -673,7 +673,7 @@
           svgArt: makeSceneSvg('mizuki-1', 'Kamar Kimono'),
           speaker: 'Mizuki',
           role: 'Calon Geisha / Maiko (17 Tahun)',
-          avatar: '👘',
+          avatar: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5"/></svg>',
           jp: 'ミズキは17<ruby>歳<rt>さい</rt></ruby>の<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'舞妓\',\'まいこ\',\'calon geisha / maiko\')">舞妓<rt>まいこ</rt></ruby>です。<ruby>毎朝<rt>まいあさ</rt></ruby>、<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'部屋\',\'へや\',\'kamar / ruangan\')">部屋<rt>へや</rt></ruby>で<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'美しい\',\'うつくしい\',\'indah / cantik\')">美しい<rt>うつくしい</rt></ruby><ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'着物\',\'きもの\',\'pakaian kimono tradisional\')">着物<rt>きもの</rt></ruby>を<ruby>着<rt>き</rt></ruby>ます。',
           id: 'Mizuki adalah seorang maiko berusia 17 tahun. Setiap pagi di kamarnya, dia mengenakan pakaian kimono yang indah.'
         },
@@ -684,7 +684,7 @@
           svgArt: makeSceneSvg('mizuki-2', 'Lorong Gion'),
           speaker: 'Narator',
           role: 'Kisah Kyoto N5 (Comprehensible Input)',
-          avatar: '🌸',
+          avatar: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5"/></svg>',
           jp: '<ruby>赤<rt>あか</rt></ruby>い<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'傘\',\'かさ\',\'payung tradisional\')">傘<rt>かさ</rt></ruby>を<ruby>持<rt>も</rt></ruby>って、<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'京都\',\'きょうと\',\'kota Kyoto\')">京都<rt>きょうと</rt></ruby>の<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'古い\',\'ふるい\',\'kuno / tua\')">古い<rt>ふるい</rt></ruby><ruby>道<rt>みち</rt></ruby>を<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'静かに\',\'しずかに\',\'dengan tenang\')">静かに<rt>しずかに</rt></ruby><ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'歩きます\',\'あるきます\',\'berjalan kaki\')">歩きます<rt>あるきます</rt></ruby>。',
           id: 'Membawa payung merah, dia melangkah dengan tenang di jalanan batu kuno kota Kyoto.'
         },
@@ -695,7 +695,7 @@
           svgArt: makeSceneSvg('mizuki-3', 'Kedai Teh Ochaya'),
           speaker: 'Pemilik Kedai',
           role: 'Tuan Rumah Kedai Teh (Ochaya)',
-          avatar: '🍵',
+          avatar: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5"/></svg>',
           jp: '「おはようございます、ミズキさん。<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'今日\',\'きょう\',\'hari ini\')">今日<rt>きょう</rt></ruby>も<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'元気\',\'げんき\',\'sehat / bersemangat\')">元気<rt>げんき</rt></ruby>ですね。<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'お茶\',\'おちゃ\',\'teh hijau Jepang\')">お茶<rt>おちゃ</rt></ruby>をどうぞ。」',
           id: '"Selamat pagi, Mizuki-san. Hari ini bersemangat sekali ya. Mari minum teh hangatnya."'
         },
@@ -706,7 +706,7 @@
           svgArt: makeSceneSvg('mizuki-4', 'Panggung Menari'),
           speaker: 'Instruktur Tari',
           role: 'Instruktur Seni Budaya Tradisional',
-          avatar: '🪭',
+          avatar: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5"/></svg>',
           jp: '<ruby>夕方<rt>ゆうがた</rt></ruby>、<ruby>先生<rt>せんせい</rt></ruby>と<ruby>一緒<rt>いっしょ</rt></ruby>に<ruby>伝統的<rt>でんとうてき</rt></ruby>な<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'踊り\',\'おどり\',\'tarian tradisional\')">踊り<rt>おどり</rt></ruby>と<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'音楽\',\'おんがく\',\'musik\')">音楽<rt>おんがく</rt></ruby>を<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'練習します\',\'れんしゅうします\',\'berlatih\')">練習します<rt>れんしゅうします</rt></ruby>。',
           id: 'Menjelang sore, bersama sang pengajar dia tekun mendalami tarian tradisional dan musik.'
         },
@@ -759,7 +759,7 @@
           svgArt: makeSceneSvg('asakusa', 'Kaminarimon Asakusa'),
           speaker: 'Kenji',
           role: 'Mahasiswa Tokyo',
-          avatar: '👦',
+          avatar: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5"/></svg>',
           jp: 'ケンジは<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'朝\',\'あさ\',\'pagi hari\')">朝<rt>あさ</rt></ruby><ruby>早<rt>はや</rt></ruby>く、<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'有名\',\'ゆうめい\',\'terkenal\')">有名<rt>ゆうめい</rt></ruby>な<ruby>浅草<rt>あさくさ</rt></ruby>の<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'お寺\',\'おてら\',\'kuil Buddha\')">お寺<rt>おてら</rt></ruby>に<ruby>来<rt>き</rt></ruby>ました。<ruby>大<rt>おお</rt></ruby>きな<ruby>赤<rt>あか</rt></ruby>いちょうちんがあります。',
           id: 'Pagi-pagi sekali, Kenji datang ke kuil terkenal di Asakusa. Di sana ada lampion merah yang sangat besar.'
         },
@@ -770,7 +770,7 @@
           svgArt: makeSceneSvg('asakusa', 'Kucing Mikan'),
           speaker: 'Narator',
           role: 'Kisah Sehari-hari N5',
-          avatar: '🐱',
+          avatar: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5"/></svg>',
           jp: '<ruby>門<rt>もん</rt></ruby>のそばに、<ruby>茶色<rt>ちゃいろ</rt></ruby>の<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'猫\',\'ねこ\',\'kucing\')">猫<rt>ねこ</rt></ruby>が<ruby>座<rt>すわ</rt></ruby>っています。みんなはその<ruby>猫<rt>ねこ</rt></ruby>を「ミカン」と<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'呼びます\',\'よびます\',\'memanggil\')">呼びます<rt>よびます</rt></ruby>。',
           id: 'Di dekat gerbang, seekor kucing belang duduk dengan tenang. Warga sekitar memanggil kucing itu "Mikan".'
         },
@@ -781,7 +781,7 @@
           svgArt: makeSceneSvg('asakusa', 'Ramalan Omikuji'),
           speaker: 'Kenji',
           role: 'Mahasiswa Tokyo',
-          avatar: '👦',
+          avatar: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5"/></svg>',
           jp: 'ケンジは<ruby>手<rt>て</rt></ruby>を<ruby>洗<rt>あら</rt></ruby>ってから、お<ruby>祈<rt>いの</rt></ruby>りをしました。<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'おみくじ\',\'おみくじ\',\'kertas ramalan kuil\')">おみくじ<rt>おみくじ</rt></ruby>を<ruby>引<rt>ひ</rt></ruby>くと、「<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'大吉\',\'だいきち\',\'sangat beruntung\')">大吉<rt>だいきち</rt></ruby>」が<ruby>出<rt>で</rt></ruby>ました。',
           id: 'Setelah mencuci tangan, Kenji berdoa. Saat mengambil ramalan omikuji, keluar tulisan "Daikichi" (sangat beruntung).'
         },
@@ -792,7 +792,7 @@
           svgArt: makeSceneSvg('asakusa', 'Kedai Senbei'),
           speaker: 'Kenji',
           role: 'Mahasiswa Tokyo',
-          avatar: '👦',
+          avatar: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5"/></svg>',
           jp: '<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'お寺\',\'おてら\',\'kuil Buddha\')">お寺<rt>おてら</rt></ruby>の<ruby>前<rt>まえ</rt></ruby>の<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'店\',\'みせ\',\'kedai / toko\')">店<rt>みせ</rt></ruby>で、<ruby>温<rt>あたた</rt></ruby>かい<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'せんべい\',\'せんべい\',\'kerupuk beras tradisional Jepang\')">せんべい<rt>せんべい</rt></ruby>を<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'買いました\',\'かいました\',\'telah membeli\')">買いました<rt>かいました</rt></ruby>。ミカンにも<ruby>少<rt>すこ</rt></ruby>し<ruby>見<rt>み</rt></ruby>せてあげました。',
           id: 'Di kedai depan kuil, dia membeli kerupuk senbei yang masih hangat dan memperlihatkannya ke Mikan.'
         },
@@ -845,7 +845,7 @@
           svgArt: makeSceneSvg('shinkansen', 'Peron Tokyo'),
           speaker: 'Taro',
           role: 'Pelajar',
-          avatar: '🚄',
+          avatar: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5"/></svg>',
           jp: 'タロウは<ruby>朝<rt>あさ</rt></ruby>7<ruby>時<rt>じ</rt></ruby>に<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'東京駅\',\'とうきょうえき\',\'Stasiun Tokyo\')">東京駅<rt>とうきょうえき</rt></ruby>に<ruby>着<rt>つ</rt></ruby>きました。ホームに<ruby>白<rt>しろ</rt></ruby>い<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'新幹線\',\'しんかんせん\',\'kereta cepat Shinkansen\')">新幹線<rt>しんかんせん</rt></ruby>が<ruby>待<rt>ま</rt></ruby>っています。',
           id: 'Taro tiba di Stasiun Tokyo pukul 7 pagi. Di peron, sebuah kereta Shinkansen putih sudah menunggu.'
         },
@@ -856,7 +856,7 @@
           svgArt: makeSceneSvg('shinkansen', 'Kabin Kereta'),
           speaker: 'Petugas Kereta',
           role: 'Penyiar Kereta Shinkansen',
-          avatar: '👨‍✈️',
+          avatar: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5"/></svg>',
           jp: '「この<ruby>新幹線<rt>しんかんせん</rt></ruby>は、<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'最新\',\'さいしん\',\'terbaru / modern\')">最新<rt>さいしん</rt></ruby>の<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'自動運転\',\'じどううんてん\',\'kemudi otomatis\')">自動運転<rt>じどううんてん</rt></ruby>システムで<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'安全に\',\'あんぜんに\',\'dengan aman\')">安全に<rt>あんぜんに</rt></ruby><ruby>走<rt>はし</rt></ruby>ります。ごゆっくりお<ruby>過<rt>す</rt></ruby>ごしください。」',
           id: '"Kereta Shinkansen ini melaju aman dengan sistem kemudi otomatis terbaru. Selamat menikmati perjalanan Anda."'
         },
@@ -867,7 +867,7 @@
           svgArt: makeSceneSvg('shinkansen', 'Pemandangan Gunung Fuji'),
           speaker: 'Taro',
           role: 'Pelajar',
-          avatar: '🚄',
+          avatar: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5"/></svg>',
           jp: '<ruby>電車<rt>でんしゃ</rt></ruby>がスピードを<ruby>上<rt>あ</rt></ruby>げます。<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'窓\',\'まど\',\'jendela\')">窓<rt>まど</rt></ruby>の<ruby>外<rt>そと</rt></ruby>を<ruby>見<rt>み</rt></ruby>ると、<ruby>青<rt>あお</rt></ruby>い<ruby>空<rt>そら</rt></ruby>の<ruby>下<rt>した</rt></ruby>に<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'富士山\',\'ふじさん\',\'Gunung Fuji\')">富士山<rt>ふじさん</rt></ruby>がはっきりと<ruby>見<rt>み</rt></ruby>えました。',
           id: 'Kereta menambah kecepatannya. Saat menatap ke luar jendela, di bawah langit biru Gunung Fuji terlihat sangat jelas.'
         },
@@ -878,7 +878,7 @@
           svgArt: makeSceneSvg('shinkansen', 'Tiba di Shin-Osaka'),
           speaker: 'Taro',
           role: 'Pelajar',
-          avatar: '🚄',
+          avatar: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5"/></svg>',
           jp: 'たったの2<ruby>時間半<rt>じかんはん</rt></ruby>で、<ruby>新大阪駅<rt>しんおおさかえき</rt></ruby>に<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'到着\',\'とうちゃく\',\'tiba / sampai\')">到着<rt>とうちゃく</rt></ruby>しました。とても<ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'速くて\',\'はやくて\',\'cepat\')">速くて<rt>はやくて</rt></ruby><ruby class="fz-story-token" onclick="window.FiezelStoryReader.inspectWord(\'快適\',\'かいてき\',\'nyaman / menyenangkan\')">快適<rt>かいてき</rt></ruby>でした。',
           id: 'Hanya dalam waktu 2,5 jam, kereta sudah tiba di Stasiun Shin-Osaka. Perjalanan yang sangat cepat dan nyaman.'
         },
@@ -1310,7 +1310,7 @@
                 '</div>' +
               '</div>' +
               '<div class="fz-play-controls">' +
-                '<button type="button" id="fzBtnPlay" class="fz-btn-play' + (isPlaying ? ' playing' : '') + '" onclick="window.FiezelStoryReader.toggleAudio()" aria-label="' + (isPlaying ? 'Pause' : 'Play') + '">' + (isPlaying ? '⏸' : '▶') + '</button>' +
+                '<button type="button" id="fzBtnPlay" class="fz-btn-play' + (isPlaying ? ' playing' : '') + '" onclick="window.FiezelStoryReader.toggleAudio()" aria-label="' + (isPlaying ? 'Pause' : 'Play') + '">' + (isPlaying ? '❚❚' : '▶') + '</button>' +
                 '<div class="fz-progress-bar-wrap" onclick="window.FiezelStoryReader.seekAudio(event)" title="' + t('story.audio-scrub-aria', 'Seek audio timeline') + '">' +
                   '<div id="fzAudioProgress" class="fz-progress-bar-fill"></div>' +
                 '</div>' +
@@ -1322,7 +1322,7 @@
           '<div class="fz-reader-card">' +
             '<div class="fz-reader-header">' +
               '<h3 class="fz-reader-title">' + dispTitle + '</h3>' +
-              (exam ? '' : '<span class="fz-reader-hint">' + t('story.hint_tap', '👆 Tap underlined kanji for meaning & BKT') + '</span>') +
+              (exam ? '' : '<span class="fz-reader-hint">' + t('story.hint_tap', 'Tap underlined kanji for meaning & BKT') + '</span>') +
             '</div>' +
             '<div class="fz-script-flow">' +
               '<div class="fz-sentence-block active">' +
@@ -1369,14 +1369,14 @@
             '</div>' +
             '<div class="fz-audio-console">' +
               '<div class="fz-speaker-row">' +
-                '<div id="fzSpeakerAvatar" class="fz-speaker-avatar' + (isPlaying ? ' speaking' : '') + '">🎓</div>' +
+                '<div id="fzSpeakerAvatar" class="fz-speaker-avatar' + (isPlaying ? ' speaking' : '') + '">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('scholarship', 20) : '') + '</div>' +
                 '<div class="fz-speaker-meta">' +
                   '<div class="fz-speaker-name">' + t('story.quiz_speaker_name', 'Exam Instructor') + '</div>' +
                   '<div class="fz-speaker-role">' + t('story.quiz_audio_role', 'Quiz Question Audio (Japanese)') + '</div>' +
                 '</div>' +
               '</div>' +
               '<div class="fz-play-controls">' +
-                '<button type="button" id="fzBtnPlay" class="fz-btn-play' + (isPlaying ? ' playing' : '') + '" onclick="window.FiezelStoryReader.toggleAudio()" aria-label="' + (isPlaying ? 'Pause' : 'Play') + '">' + (isPlaying ? '⏸' : '▶') + '</button>' +
+                '<button type="button" id="fzBtnPlay" class="fz-btn-play' + (isPlaying ? ' playing' : '') + '" onclick="window.FiezelStoryReader.toggleAudio()" aria-label="' + (isPlaying ? 'Pause' : 'Play') + '">' + (isPlaying ? '❚❚' : '▶') + '</button>' +
                 '<div class="fz-progress-bar-wrap" onclick="window.FiezelStoryReader.seekAudio(event)" title="' + t('story.audio-scrub-aria', 'Seek audio timeline') + '">' +
                   '<div id="fzAudioProgress" class="fz-progress-bar-fill"></div>' +
                 '</div>' +
@@ -1546,7 +1546,7 @@
       if (percent) percent.innerText = pct + '%';
       if (statusMsg) {
         if (pct >= 60) {
-          statusMsg.innerHTML = '<b style="color:var(--emerald,#10b981);">' + t('story.vocab_mastered', '✨ Kosakata Dikuasai') + '</b>';
+          statusMsg.innerHTML = '<b style="color:var(--emerald,#10b981);">' + t('story.vocab_mastered', 'Kosakata Dikuasai') + '</b>';
         } else {
           statusMsg.innerHTML = '<span style="color:var(--accent,#0284c7);">' + t('story.vocab_saved', 'Progres kata tersimpan') + '</span>';
         }
@@ -1655,7 +1655,7 @@
     var avatar = document.getElementById('fzSpeakerAvatar');
     var prog = document.getElementById('fzAudioProgress');
     if (btn) {
-      btn.innerText = playing ? '⏸' : '▶';
+      btn.innerText = playing ? '❚❚' : '▶';
       btn.setAttribute('aria-label', playing ? 'Jeda Audio' : 'Putar Dialog');
       if (playing) btn.classList.add('playing');
       else btn.classList.remove('playing');

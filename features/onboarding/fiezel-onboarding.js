@@ -389,6 +389,23 @@
     return normalizeCourse(record && record.course);
   }
 
+  function sanitizeSchProfile(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var g = Number(raw.grade);
+    var by = Number(raw.birthYear);
+    var bm = Number(raw.birthMonth);
+    return {
+      grade: (g === 11 || g === 12) ? g : 10,
+      birthYear: (isFinite(by) && by >= 2003 && by <= 2015) ? Math.floor(by) : null,
+      birthMonth: (isFinite(bm) && bm >= 1 && bm <= 12) ? Math.floor(bm) : null
+    };
+  }
+
+  function storedScholarshipProfile(env) {
+    var record = readRecord(env);
+    return sanitizeSchProfile(record && record.scholarshipProfile);
+  }
+
   /** Kode kelas yang dimasukkan murid, atau '' bila tidak ada. */
   function storedClassCode(env) {
     var record = readRecord(env);
@@ -439,13 +456,15 @@
       var furi = detail && typeof detail.furigana === 'boolean' ? detail.furigana : (previous.furigana !== false);
       var pinyin = detail && typeof detail.pinyin === 'boolean' ? detail.pinyin : (previous.pinyin !== false);
       var placementTier = normalizePlacementTier((detail && detail.placementTier) || previous.placementTier);
+      var goalVal = String((detail && detail.goal) || previous.goal || '');
+      var schProf = sanitizeSchProfile((detail && detail.scholarshipProfile) || previous.scholarshipProfile);
       store.setItem(STORAGE_KEY, JSON.stringify({
         done: true,
         at: Number(detail && detail.at) || 0,
         via: String((detail && detail.via) || 'finish'),
         locale: normalizeLocale((detail && detail.locale) || previous.locale),
         name: name,
-        goal: String((detail && detail.goal) || ''),
+        goal: goalVal,
         level: String((detail && detail.level) || ''),
         role: normalizeRole((detail && detail.role) || previous.role),
         classCode: String((detail && detail.classCode) || previous.classCode || ''),
@@ -453,8 +472,18 @@
         kanaPreference: kanaPref,
         furigana: furi,
         pinyin: pinyin,
-        placementTier: placementTier
+        placementTier: placementTier,
+        scholarshipProfile: schProf
       }));
+      if ((goalVal === 'scholarship' || schProf) && env && env.FiezelScholarshipRadar && typeof env.FiezelScholarshipRadar.syncFromOnboarding === 'function') {
+        try {
+          env.FiezelScholarshipRadar.syncFromOnboarding({
+            goal: goalVal,
+            course: course,
+            scholarshipProfile: schProf
+          }, store);
+        } catch (_) {}
+      }
       if (course === 'ja') {
         try {
           var jaDisp = {};
@@ -1108,8 +1137,18 @@
   // ---------------------------------------------------------------------------------------
   // Step 3: Goal Selection + CEFR self-report
   // ---------------------------------------------------------------------------------------
-  function goalMarkup(env, selectedGoal, selectedLevel, selectedCourse) {
+  function shortMonthName(m1) {
+    try {
+      var loc = (I18N && typeof I18N.getBcp47 === 'function' && I18N.getBcp47()) || 'id-ID';
+      return new Intl.DateTimeFormat(loc, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, m1 - 1, 15)));
+    } catch (_) {
+      return String(m1);
+    }
+  }
+
+  function goalMarkup(env, selectedGoal, selectedLevel, selectedCourse, schProfile) {
     var activeCourse = selectedCourse ? normalizeCourse(selectedCourse) : storedCourse(env);
+    var sch = sanitizeSchProfile(schProfile) || { grade: 10, birthYear: null, birthMonth: null };
     var GOAL_ICONS = {
       school: '<svg viewBox="0 0 36 36" width="30" height="30" fill="none" aria-hidden="true"><path d="M18 7L4 13.5L18 20L32 13.5L18 7Z" fill="#8A1C2E"/><path d="M9.5 16.5V23.5C9.5 26 13.3 28 18 28C22.7 28 26.5 26 26.5 23.5V16.5L18 20.5L9.5 16.5Z" fill="#6E1423"/><path d="M30 14.5V23" stroke="#E5A93C" stroke-width="2" stroke-linecap="round"/><circle cx="30" cy="24" r="1.8" fill="#E5A93C"/></svg>',
       campus: '<svg viewBox="0 0 36 36" width="30" height="30" fill="none" aria-hidden="true"><path d="M18 6L6 12.5H30L18 6Z" fill="#6B6059"/><rect x="6" y="12.5" width="24" height="2.5" rx="0.8" fill="#8C7E74"/><rect x="9" y="15" width="3" height="11" fill="#7D716A"/><rect x="16.5" y="15" width="3" height="11" fill="#7D716A"/><rect x="24" y="15" width="3" height="11" fill="#7D716A"/><rect x="5" y="26" width="26" height="3" rx="1" fill="#5A504A"/></svg>',
@@ -1119,7 +1158,19 @@
       scholarship: '<svg viewBox="0 0 36 36" width="30" height="30" fill="none" aria-hidden="true"><path d="M11 8H25V15C25 18.9 21.9 22 18 22C14.1 22 11 18.9 11 15V8Z" fill="#E5A93C"/><path d="M11 10H7.5C6.7 10 6 10.7 6 11.5V13C6 15.5 8 17.5 10.5 17.5H11.5" stroke="#D4952A" stroke-width="2.2"/><path d="M25 10H28.5C29.3 10 30 10.7 30 11.5V13C30 15.5 28 17.5 25.5 17.5H24.5" stroke="#D4952A" stroke-width="2.2"/><rect x="16.2" y="22" width="3.6" height="4.5" fill="#C48720"/><rect x="12" y="26.5" width="12" height="3.2" rx="1.2" fill="#8A1C2E"/><path d="M18 11.5L19 13.7L21.3 14L19.6 15.6L20 17.9L18 16.8L16 17.9L16.4 15.6L14.7 14L17 13.7L18 11.5Z" fill="#FFF8E7"/></svg>'
     };
 
+    var curLoc = (I18N && typeof I18N.getLocale === 'function' && I18N.getLocale()) || 'id';
+    var zhExamFallback = curLoc === 'id' ? 'Persiapan HSK / TOCFL' : (curLoc === 'th' ? 'พื้นฐานสอบ HSK / TOCFL' : 'HSK / TOCFL Foundation');
+    var zhDailyFallback = curLoc === 'id' ? 'Bahasa Mandarin harian' : (curLoc === 'th' ? 'ภาษาจีนในชีวิตประจำวัน' : 'Everyday Mandarin');
     var goals = goalOptions(env).map(function (g) {
+      if (activeCourse === 'zh') {
+        if (g.id === 'exam_foundation') {
+          return { id: g.id, label: T('onboarding.zh-goal-exam', zhExamFallback), description: g.description };
+        }
+        if (g.id === 'everyday') {
+          return { id: g.id, label: T('onboarding.zh-goal-everyday', zhDailyFallback), description: g.description };
+        }
+        return g;
+      }
       if (activeCourse !== 'ja') return g;
       if (g.id === 'exam_foundation') {
         var jaExam = T('kursus-ja.journey.goal-exam-label');
@@ -1161,6 +1212,39 @@
       var selected = lv === selectedLevel;
       return '<button type="button" role="radio" aria-checked="' + (selected ? 'true' : 'false') + '" class="fiezel-level-chip fz-plain' + (selected ? ' is-selected' : '') + '" data-ob-level="' + lv + '">' + lv + '</button>';
     }).join('') + '</div>' : '';
+    var schBlock = '';
+    if (selectedGoal === 'scholarship') {
+      var schYears = [2008, 2009, 2010, 2011, 2012].map(function (yr) {
+        var isYr = sch.birthYear === yr;
+        return '<button type="button" role="radio" aria-checked="' + (isYr ? 'true' : 'false') + '" class="fz-ob-sch-chip fz-plain' + (isYr ? ' is-selected' : '') + '" data-ob-sch-year="' + yr + '">' + yr + '</button>';
+      }).join('');
+      var schMonths = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (mo) {
+        var isMo = sch.birthMonth === mo;
+        return '<button type="button" role="radio" aria-checked="' + (isMo ? 'true' : 'false') + '" class="fz-ob-sch-chip is-month fz-plain' + (isMo ? ' is-selected' : '') + '" data-ob-sch-month="' + mo + '">' + escapeHtml(shortMonthName(mo)) + '</button>';
+      }).join('');
+      schBlock = '<div class="fz-ob-sch-panel" data-testid="ob-scholarship-panel">'
+        + '<div class="fz-ob-sch-head">'
+        + '  <b>' + escapeHtml(T('onboarding.sch-panel-title')) + '</b>'
+        + '  <span>' + escapeHtml(T('onboarding.sch-panel-desc')) + '</span>'
+        + '</div>'
+        + '<div class="fz-ob-sch-group">'
+        + '  <span class="fz-ob-sch-label">' + escapeHtml(T('onboarding.sch-grade-label')) + '</span>'
+        + '  <div class="fz-ob-sch-seg is-three" role="radiogroup" aria-label="' + escapeHtml(T('onboarding.sch-grade-label')) + '">'
+        + '    <button type="button" role="radio" aria-checked="' + (sch.grade === 10 ? 'true' : 'false') + '" class="fz-ob-sch-seg-btn fz-plain' + (sch.grade === 10 ? ' is-selected' : '') + '" data-ob-sch-grade="10">' + escapeHtml(T('onboarding.sch-grade-10')) + '</button>'
+        + '    <button type="button" role="radio" aria-checked="' + (sch.grade === 11 ? 'true' : 'false') + '" class="fz-ob-sch-seg-btn fz-plain' + (sch.grade === 11 ? ' is-selected' : '') + '" data-ob-sch-grade="11">' + escapeHtml(T('onboarding.sch-grade-11')) + '</button>'
+        + '    <button type="button" role="radio" aria-checked="' + (sch.grade === 12 ? 'true' : 'false') + '" class="fz-ob-sch-seg-btn fz-plain' + (sch.grade === 12 ? ' is-selected' : '') + '" data-ob-sch-grade="12">' + escapeHtml(T('onboarding.sch-grade-12')) + '</button>'
+        + '  </div>'
+        + '</div>'
+        + '<div class="fz-ob-sch-group">'
+        + '  <span class="fz-ob-sch-label">' + escapeHtml(T('onboarding.sch-year-label')) + '</span>'
+        + '  <div class="fz-ob-sch-chips" role="radiogroup" aria-label="' + escapeHtml(T('onboarding.sch-year-label')) + '">' + schYears + '</div>'
+        + '</div>'
+        + '<div class="fz-ob-sch-group">'
+        + '  <span class="fz-ob-sch-label">' + escapeHtml(T('onboarding.sch-month-label')) + '</span>'
+        + '  <div class="fz-ob-sch-chips is-months" role="radiogroup" aria-label="' + escapeHtml(T('onboarding.sch-month-label')) + '">' + schMonths + '</div>'
+        + '</div>'
+        + '</div>';
+    }
     return reveal(env, 3, 4, {
       showBack: true,
       showSkip: uxOn('leanIntro') ? false : undefined,
@@ -1173,6 +1257,7 @@
       + '<div class="fiezel-goal-grid" role="radiogroup" aria-label="' + escapeHtml(T('onboarding.step-goal')) + '">' + cards + '</div>'
       + (selectedGoal ? '<div class="fiezel-level-block"><p class="fiezel-note" style="margin-top:6px;font-weight:700;">' + escapeHtml(T('onboarding.step-level-aria')) + '</p>' + levelRow
         + T('onboarding.level-perkiraan-singkat') + '</div>' : '')
+      + schBlock
       + btn(T('onboarding.next-arrow'), 'data-ob-advance' + (selectedGoal ? '' : ' disabled'))
       + btn(T('onboarding.btn-skip-step'), 'data-ob-step-skip', 'ghost')
       + dots(5, 3)
@@ -1276,10 +1361,11 @@
   // ---------------------------------------------------------------------------------------
   // Step 6: Summary & Ready
   // ---------------------------------------------------------------------------------------
-  function summaryMarkup(env, learnerName, selectedGoal, selectedLevel, reduceMotion) {
+  function summaryMarkup(env, learnerName, selectedGoal, selectedLevel, reduceMotion, schProfile) {
     var name = normalizeName(learnerName);
     var goals = goalOptions(env);
     var goalLabel = (goals.filter(function (g) { return g.id === selectedGoal; })[0] || {}).label || T('onboarding.not-set');
+    var sch = selectedGoal === 'scholarship' ? sanitizeSchProfile(schProfile) : null;
     var confetti = '';
     if (!reduceMotion) {
       var pieces = '';
@@ -1303,6 +1389,7 @@
       + '<div class="fiezel-summary-card">'
       + (name ? '<div class="fiezel-summary-row"><b>' + T('onboarding.summary-name-label') + '</b><span>' + escapeHtml(name) + '</span></div>' : '')
       + '<div class="fiezel-summary-row"><b>' + T('onboarding.summary-goal-label') + '</b><span>' + escapeHtml(goalLabel) + '</span></div>'
+      + (sch ? '<div class="fiezel-summary-row"><b>' + escapeHtml(T('onboarding.sch-summary-label')) + '</b><span>' + escapeHtml(T('onboarding.sch-summary-val', { grade: sch.grade })) + '</span></div>' : '')
       + '<div class="fiezel-summary-row"><b>' + T('onboarding.summary-level-label') + '</b><span>' + escapeHtml(selectedLevel || T('onboarding.not-set')) + '</span></div>'
       + '<div class="fiezel-summary-row"><b>' + T('onboarding.summary-reminder-label') + '</b><span>' + T('onboarding.reminder-on') + '</span></div>'
       + '<div class="fiezel-summary-row"><b>' + T('onboarding.summary-streak-label') + '</b><span>' + T('onboarding.summary-streak-zero') + '</span></div>'
@@ -1364,6 +1451,10 @@
     var selectedPlacementTier = storedPlacementTier(target);
     var selectedGoal = '';
     var selectedLevel = '';
+    var savedSch = storedScholarshipProfile(target);
+    var selectedSchGrade = savedSch ? savedSch.grade : 10;
+    var selectedSchYear = savedSch ? savedSch.birthYear : null;
+    var selectedSchMonth = savedSch ? savedSch.birthMonth : null;
     var closed = false;
 
     // Bila sesi sebelumnya ditutup setelah bahasa dipilih tetapi sebelum nama selesai,
@@ -1653,10 +1744,10 @@
       else if (step === 1) html = nameMarkup(target, typedName);
       else if (step === COURSE_STEP) html = courseMarkup(target, selectedCourse, selectedKanaPref, selectedFurigana, courseStage, selectedPinyin);
       else if (step === 2) html = carouselMarkup(target, slide);
-      else if (step === 3) html = goalMarkup(target, selectedGoal, selectedLevel, selectedCourse);
+      else if (step === 3) html = goalMarkup(target, selectedGoal, selectedLevel, selectedCourse, { grade: selectedSchGrade, birthYear: selectedSchYear, birthMonth: selectedSchMonth });
       else if (step === 4) html = placementMarkup(target, selectedPlacementTier);
       else if (step === 5) html = scheduleMarkup(target);
-      else html = summaryMarkup(target, typedName, selectedGoal, selectedLevel, reduceMotion);
+      else html = summaryMarkup(target, typedName, selectedGoal, selectedLevel, reduceMotion, { grade: selectedSchGrade, birthYear: selectedSchYear, birthMonth: selectedSchMonth });
       var bottomDune = '<div class="fz-ob-bottom-ornament" aria-hidden="true">'
         + '<svg viewBox="0 0 412 120" preserveAspectRatio="none">'
         + '<path d="M0,70 C90,45 180,85 270,60 C340,40 385,68 412,55 L412,120 L0,120 Z" fill="rgba(235, 222, 206, 0.55)"></path>'
@@ -1768,7 +1859,10 @@
       if (closed) return;
       closed = true;
       clearMascotTimers();
-      markCompleted(target, { at: now, via: via, locale: selectedLocale, name: typedName, goal: selectedGoal, level: selectedLevel, role: selectedRole, classCode: typedClassCode, course: selectedCourse, kanaPreference: selectedKanaPref, furigana: selectedFurigana, pinyin: selectedPinyin, placementTier: selectedPlacementTier });
+      var currentSchProf = selectedGoal === 'scholarship'
+        ? { grade: selectedSchGrade, birthYear: selectedSchYear, birthMonth: selectedSchMonth }
+        : null;
+      markCompleted(target, { at: now, via: via, locale: selectedLocale, name: typedName, goal: selectedGoal, level: selectedLevel, role: selectedRole, classCode: typedClassCode, course: selectedCourse, kanaPreference: selectedKanaPref, furigana: selectedFurigana, pinyin: selectedPinyin, placementTier: selectedPlacementTier, scholarshipProfile: currentSchProf });
       // Serah terima hanya pada penyelesaian sungguhan; skip/placement keluar lewat fade
       // lama (§2.3: dilewati pada kurangi-gerak dan pada jalur tes penempatan).
       var handedOff = via === 'finish' ? beginHandoff() : false;
@@ -1938,7 +2032,23 @@
       if (step === 2 && slide < CAROUSEL_SLIDES.length - 1) { slide += 1; paint(); return; }
       if (isLastStep()) { finish('finish'); return; }
       if (step === 3 && selectedGoal && typeof opts.onGoal === 'function') {
-        try { opts.onGoal({ goal: selectedGoal, level: selectedLevel }); } catch (_) {}
+        try {
+          if (selectedGoal === 'scholarship') {
+            var schPayload = { grade: selectedSchGrade, birthYear: selectedSchYear, birthMonth: selectedSchMonth };
+            if (target && target.FiezelScholarshipRadar && typeof target.FiezelScholarshipRadar.syncFromOnboarding === 'function') {
+              try {
+                target.FiezelScholarshipRadar.syncFromOnboarding({
+                  goal: 'scholarship',
+                  course: selectedCourse,
+                  scholarshipProfile: schPayload
+                }, target.localStorage);
+              } catch (_) {}
+            }
+            opts.onGoal({ goal: selectedGoal, level: selectedLevel, scholarshipProfile: schPayload });
+          } else {
+            opts.onGoal({ goal: selectedGoal, level: selectedLevel });
+          }
+        } catch (_) {}
       }
       goStep(sequenceStep(1));
     }
@@ -2344,6 +2454,36 @@
             });
           })(levelButtons[j]);
         }
+        var schGradeButtons = host.querySelectorAll('[data-ob-sch-grade]');
+        for (var sg = 0; sg < schGradeButtons.length; sg++) {
+          (function (button) {
+            button.addEventListener('click', function () {
+              var gv = Number(button.getAttribute('data-ob-sch-grade'));
+              selectedSchGrade = (gv === 11 || gv === 12) ? gv : 10;
+              paint();
+            });
+          })(schGradeButtons[sg]);
+        }
+        var schYearButtons = host.querySelectorAll('[data-ob-sch-year]');
+        for (var sy = 0; sy < schYearButtons.length; sy++) {
+          (function (button) {
+            button.addEventListener('click', function () {
+              var yr = Number(button.getAttribute('data-ob-sch-year'));
+              selectedSchYear = selectedSchYear === yr ? null : yr;
+              paint();
+            });
+          })(schYearButtons[sy]);
+        }
+        var schMonthButtons = host.querySelectorAll('[data-ob-sch-month]');
+        for (var sm = 0; sm < schMonthButtons.length; sm++) {
+          (function (button) {
+            button.addEventListener('click', function () {
+              var mo = Number(button.getAttribute('data-ob-sch-month'));
+              selectedSchMonth = selectedSchMonth === mo ? null : mo;
+              paint();
+            });
+          })(schMonthButtons[sm]);
+        }
       } catch (_) { /* tanpa listener, tombol lewati global tetap ada lewat markup */ }
     }
 
@@ -2408,6 +2548,7 @@
     storedLocale: storedLocale,
     storedClassCode: storedClassCode,
     storedCourse: storedCourse,
+    storedScholarshipProfile: storedScholarshipProfile,
     markLocaleSelected: markLocaleSelected,
     COURSE_STEP: COURSE_STEP,
     COURSES: COURSES,

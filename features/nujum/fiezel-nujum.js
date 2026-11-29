@@ -690,8 +690,8 @@
           var errorType = (event && event.error) || 'unknown';
           var msg = 'Mikrofon error. Gunakan tombol sentuh.';
           if (errorType === 'not-allowed') msg = '⚠️ Izinkan mikrofon di pengaturan browser.';
-          else if (errorType === 'no-speech') msg = '🔇 Tidak terdengar suara. Coba lebih keras.';
-          else if (errorType === 'network') msg = '📡 Koneksi terputus. Gunakan tombol sentuh.';
+          else if (errorType === 'no-speech') msg = 'Tidak terdengar suara. Coba lebih keras.';
+          else if (errorType === 'network') msg = 'Koneksi terputus. Gunakan tombol sentuh.';
           else if (errorType === 'aborted') msg = 'Mic dihentikan.';
           previewEl.textContent = msg;
           previewEl.classList.add('is-active');
@@ -803,7 +803,7 @@
     if (!screenEl) { callback(); return; }
     var overlay = doc.createElement('div');
     overlay.className = 'nujum-ready-overlay';
-    overlay.innerHTML = '<div class="nujum-ready-count">⚡</div><div class="nujum-ready-label">' + esc(njPick('GET READY...', 'BERSIAP...')) + '</div>';
+    overlay.innerHTML = '<div class="nujum-ready-count">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('bolt', 34) : '') + '</div><div class="nujum-ready-label">' + esc(njPick('GET READY...', 'BERSIAP...')) + '</div>';
     screenEl.appendChild(overlay);
 
     setTimeout(function () {
@@ -1007,14 +1007,14 @@
 
     showVerdict([
       '<div class="nujum-loss-card is-timeout">',
-      '  <div class="nujum-loss-title">' + njPick('⏱️ TIME UP (+{pts} MACHINE PTS)', '⏱️ WAKTU HABIS (+{pts} POIN MESIN)', { pts: points }) + '</div>',
+      '  <div class="nujum-loss-title">' + njPick('TIME UP (+{pts} MACHINE PTS)', 'WAKTU HABIS (+{pts} POIN MESIN)', { pts: points }) + '</div>',
       doubleLossBanner,
       '  <div class="nujum-loss-quote">«' + njTxt(toScript) + '»</div>',
       '  <div class="nujum-loss-pattern">',
       '    <b>' + njPick('Correct form:', 'Bentuk benar:') + '</b> «' + q.options[q.correctIndex] + '». ' + njRule(q),
       '  </div>',
       '  <div style="display:flex;flex-direction:column;gap:6px">',
-      '    <button class="nujum-dispute-btn" id="nujumDisputeBtn">' + t('nujum.dispute_claim', '⚡ SANGGAH KLAIM (Buktikan 3 Soal)') + '</button>',
+      '    <button class="nujum-dispute-btn" id="nujumDisputeBtn">' + t('nujum.dispute_claim', 'SANGGAH KLAIM (Buktikan 3 Soal)') + '</button>',
       '    <button class="nujum-next-btn" id="nujumNextRoundBtn">' + t('nujum.accept_next', 'Terima & Lanjut Ronde →') + '</button>',
       '  </div>',
       '</div>'
@@ -1108,7 +1108,7 @@
       speakMachine(swScript);
 
       var doubleDownBanner = nujumState.isDoubleDown
-        ? '<div style="background:#FEF3C7;color:#92400E;border:1px solid #D97706;padding:4px 8px;border-radius:6px;font-weight:800;font-size:0.75rem;margin-bottom:8px">' + njPick('🔥 DOUBLE DOWN WON (+2 PTS YOU)', '🔥 DOUBLE DOWN BERHASIL (+2 POIN KAMU)') + '</div>'
+        ? '<div style="background:#FEF3C7;color:#92400E;border:1px solid #D97706;padding:4px 8px;border-radius:6px;font-weight:800;font-size:0.75rem;margin-bottom:8px">' + njPick('DOUBLE DOWN WON (+2 PTS YOU)', 'DOUBLE DOWN BERHASIL (+2 POIN KAMU)') + '</div>'
         : '';
 
       showVerdict([
@@ -1169,7 +1169,7 @@
         '    <b>' + njPick('Correct form:', 'Bentuk benar:') + '</b> «' + q.options[q.correctIndex] + '». ' + njRule(q),
         '  </div>',
         '  <div style="display:flex;flex-direction:column;gap:6px">',
-        '    <button class="nujum-dispute-btn" id="nujumDisputeBtn">' + t('nujum.dispute_claim', '⚡ SANGGAH KLAIM (Buktikan 3 Soal)') + '</button>',
+        '    <button class="nujum-dispute-btn" id="nujumDisputeBtn">' + t('nujum.dispute_claim', 'SANGGAH KLAIM (Buktikan 3 Soal)') + '</button>',
         '    <button class="nujum-next-btn" id="nujumNextRoundBtn">' + t('nujum.accept_next', 'Terima & Lanjut Ronde →') + '</button>',
         '  </div>',
         '</div>'
@@ -1240,7 +1240,7 @@
       '  </div>',
       '  <div style="text-align:center;margin:4px 0">',
       '    <button class="nujum-echo-record-btn" id="nujumEchoMicBtn">',
-      '      <span>🎙️</span>',
+      '      <span>' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('mic', 16) : '') + '</span>',
       '      <span>' + njPick('Speak the Correct Form', 'Ucapkan Bentuk yang Benar') + '</span>',
       '    </button>',
       '    <div id="nujumEchoFeedback" style="margin-top:6px"></div>',
@@ -1248,7 +1248,7 @@
       '  <div class="nujum-kaidah-card"><b>' + njPick('Rule:', 'Kaidah:') + '</b> ' + njRule(q) + '</div>',
       '  <div style="display:flex;flex-direction:column;gap:6px">',
       '    <button class="nujum-teleport-btn" id="nujumTeleportPracticeBtn">',
-      '      <span>🚀</span> ' + t('nujum.teleport_practice', 'Latih Materi Ini Sekarang (Modul Latihan) →'),
+      '      <span>' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('rocket', 15) : '') + '</span> ' + t('nujum.teleport_practice', 'Latih Materi Ini Sekarang (Modul Latihan) →'),
       '    </button>',
       '    <button class="nujum-next-btn" id="nujumNextRoundBtn">',
       '      ' + t('nujum.next_round', 'Lanjut Ronde Duel Berikutnya →'),
@@ -1457,7 +1457,7 @@
       '  </div>',
       '  <div class="nujum-tactical-grid">',
       probe.options.map(function (opt) {
-        return '    <button class="nujum-tactical-chip nujum-opt-btn" data-probe-val="' + escapeHtml(opt) + '"><div class="nujum-chip-content"><span class="nujum-chip-strike-icon">🎯</span><span class="nujum-chip-text">' + escapeHtml(opt) + '</span></div><span class="nujum-chip-pip"></span></button>';
+        return '    <button class="nujum-tactical-chip nujum-opt-btn" data-probe-val="' + escapeHtml(opt) + '"><div class="nujum-chip-content"><span class="nujum-chip-strike-icon"></span><span class="nujum-chip-text">' + escapeHtml(opt) + '</span></div><span class="nujum-chip-pip"></span></button>';
       }).join('\n'),
       '  </div>',
       '  <div class="nujum-footer">',
@@ -1616,7 +1616,7 @@
       '<span class="nujum-slot-pod is-trap-primed" id="nujumSlotPod">',
       '  <span class="nujum-trap-badge">JEBAKAN MESIN</span>',
       '  <span class="nujum-trap-val">«' + escapeHtml(q.targetTrap) + '»?</span>',
-      '  <span class="nujum-trap-cta">⚡ Patahkan!</span>',
+      '  <span class="nujum-trap-cta">Patahkan!</span>',
       '</span>'
     ].join('');
     var stemDisplay = q.stem.replace('___', trapMarkup);
@@ -1628,12 +1628,12 @@
     // Progressive timer display
     var timerDuration = getRoundTimerDuration();
     var roundLabel = (nujumState.roundIndex >= 7) ? njPick('FINAL', 'FINAL') : njPick('Round {num}/8', 'Ronde {num}/8', { num: nujumState.roundIndex + 1 });
-    var roundPhase = (nujumState.roundIndex <= 2) ? njPick('STANDARD', 'STANDAR') : (nujumState.roundIndex <= 4) ? njPick('INTENSIVE', 'INTENSIF') : (nujumState.roundIndex <= 6) ? njPick('CRITICAL', 'KRITIS') : '⚡ ALL-IN';
+    var roundPhase = (nujumState.roundIndex <= 2) ? njPick('STANDARD', 'STANDAR') : (nujumState.roundIndex <= 4) ? njPick('INTENSIVE', 'INTENSIF') : (nujumState.roundIndex <= 6) ? njPick('CRITICAL', 'KRITIS') : 'ALL-IN';
 
     // Shield break bonus banner
     var shieldBanner = '';
     if (nujumState.machineShield <= 0 && nujumState.scoreKamu > 0) {
-      shieldBanner = '<div class="nujum-shield-destroyed-banner">' + njPick('🛡️ MACHINE SHIELD SHATTERED — BONUS ROUND ACTIVE (+15s)', '🛡️ SHIELD MESIN HANCUR — RONDE BONUS AKTIF (+15s)') + '</div>';
+      shieldBanner = '<div class="nujum-shield-destroyed-banner">' + njPick('MACHINE SHIELD SHATTERED — BONUS ROUND ACTIVE (+15s)', 'SHIELD MESIN HANCUR — RONDE BONUS AKTIF (+15s)') + '</div>';
       timerDuration = 15.0;
     }
 
@@ -1650,7 +1650,7 @@
       '    </div>',
       '    <div class="nujum-scoreboard" id="nujumScorePill">',
       '      <span class="score-mesin">' + njPick('MACHINE', 'MESIN') + ' <b>' + nujumState.scoreMesin + '</b> <small id="nujumShieldText">(' + nujumState.machineShield + '%)</small></span>',
-      '      <span aria-hidden="true">⚡</span>',
+      '      <span aria-hidden="true">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('bolt', 14) : '') + '</span>',
       '      <span class="score-kamu"><b>' + nujumState.scoreKamu + '</b> ' + njPick('YOU', 'KAMU') + '</span>',
       '    </div>',
       '  </div>',
@@ -1678,7 +1678,7 @@
       '        </div>',
       '      </div>',
       '      <button class="nujum-double-down-btn" id="nujumDoubleDownBtn" type="button">',
-      '        <span aria-hidden="true">🔥</span>',
+      '        <span aria-hidden="true">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('flame', 14) : '') + '</span>',
       '        <span>' + njPick('Double Down', 'Tantang Balik') + '</span>',
       '        <span class="nujum-dd-tag">2x</span>',
       '      </button>',
@@ -1690,7 +1690,7 @@
 
       '  <div class="nujum-crucible-card" id="nujumCrucibleStage">',
       '    <div class="nujum-stem-sentence">' + stemDisplay + '</div>',
-      '    <div class="nujum-rule-hint">💡 RULE: ' + escapeHtml((q.skillId || 'GRAMMAR').replace(/_/g, ' ')) + '</div>',
+      '    <div class="nujum-rule-hint">RULE: ' + escapeHtml((q.skillId || 'GRAMMAR').replace(/_/g, ' ')) + '</div>',
       '  </div>',
 
       '  <div class="nujum-play-area" id="nujumPlayArea">',
@@ -1718,7 +1718,7 @@
 
       '      <div class="nujum-surrender-wrap">',
       '        <button class="nujum-surrender-text-btn" id="nujumSurrenderBtn" type="button">',
-      '          <span aria-hidden="true">🏳️</span>',
+      '          <span aria-hidden="true">' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('door', 14) : '') + '</span>',
       '          <span>' + t('nujum.surrender_unclear', 'Belum paham?') + ' <b>' + t('nujum.surrender_learn', 'Menyerah & Pelajari') + '</b></span>',
       '        </button>',
       '      </div>',
@@ -1833,7 +1833,7 @@
     if (pill) {
       pill.innerHTML = [
         '<span class="score-mesin">' + njPick('MACHINE', 'MESIN') + ' <b>' + nujumState.scoreMesin + '</b></span>',
-        '<span>⚡</span>',
+        '<span>' + ((typeof FiezelIcons !== 'undefined' && FiezelIcons.inline) ? FiezelIcons.inline('bolt', 15) : '') + '</span>',
         '<span class="score-kamu"><b>' + nujumState.scoreKamu + '</b> ' + njPick('YOU', 'KAMU') + '</span>'
       ].join('');
     }
@@ -1896,7 +1896,7 @@
       '      <span style="color:#F43F5E">' + nujumState.scoreMesin + '</span>',
       '    </div>',
       '    <div style="font-size:0.9rem;color:var(--nj-text-muted)">' + njTxt(fsScript) + '</div>',
-      (playerWon ? '    <div style="margin-top:8px"><span class="nujum-home-badge" style="background:#DDF3EA;color:#165646;border-color:#10B981">' + njPick('💎 +25 GEMS REWARD ADDED', '💎 REWARD +25 GEMS DITAMBAHKAN') + '</span></div>' : ''),
+      (playerWon ? '    <div style="margin-top:8px"><span class="nujum-home-badge" style="background:#DDF3EA;color:#165646;border-color:#10B981">' + njPick('Gem +25 GEMS REWARD ADDED', 'Gem REWARD +25 GEMS DITAMBAHKAN') + '</span></div>' : ''),
       '  </div>',
 
       '  <div class="nujum-broken-claims">',
