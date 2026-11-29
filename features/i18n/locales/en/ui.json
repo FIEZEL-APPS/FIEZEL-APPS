@@ -5414,5 +5414,13 @@
   "writing.rubric-grammatical_range_accuracy": "Grammatical range and accuracy",
   "writing.rubric-lexical_resource": "Lexical resource",
   "writing.rubric-register_mechanics": "Register and mechanics",
-  "writing.rubric-task_response": "Task achievement / response"
+  "writing.rubric-task_response": "Task achievement / response",
+  "mochi-sos.chan-mochi": "MOCHI",
+  "mochi-sos.chan-user": "YOU",
+  "mochi-sos.vis-mochi": "Mochi is explaining · Feel free to interrupt anytime",
+  "mochi-sos.vis-user": "Your voice is clear · Mochi is listening closely",
+  "mochi-sos.vis-noise": "Traffic noise filtered out · Your voice stays protected",
+  "mochi-sos.vis-horn": "Street horn muted · Keep speaking naturally",
+  "mochi-sos.vis-wind": "Wind rumble suppressed · Speak clearly",
+  "mochi-sos.vis-listen": "Voice detector active · Speak anytime hands-free"
 }

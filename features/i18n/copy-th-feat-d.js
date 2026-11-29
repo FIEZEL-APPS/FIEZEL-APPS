@@ -90,14 +90,14 @@
     'library.ask-default-topic': 'บทอ่านนี้',
     'library.ask-thinking': 'Fiezel กำลังตอบ…',
     'library.loading': 'กำลังโหลดห้องสมุด…',
-    'mochi-sos.chan-mochi': 'MOCHI',
+    'mochi-sos.chan-mochi': 'โมจิ',
     'mochi-sos.chan-user': 'คุณ',
     'mochi-sos.vis-mochi': 'โมจิกำลังอธิบาย · พูดแทรกได้ตลอดเวลา',
     'mochi-sos.vis-user': 'รับเสียงของคุณชัดเจน · โมจิกำลังตั้งใจฟัง',
     'mochi-sos.vis-noise': 'กรองเสียงรบกวนยานพาหนะอัตโนมัติ · เสียงพูดปลอดภัย',
     'mochi-sos.vis-horn': 'ตัดเสียงแตรและถนนแล้ว · พูดต่อได้เลย',
     'mochi-sos.vis-wind': 'ลดเสียงลมรบกวนแล้ว · พูดได้เลย',
-    'mochi-sos.vis-listen': 'Silero VAD ทำงาน · พูดได้ทันทีโดยไม่ต้องกดปุ่ม',
+    'mochi-sos.vis-listen': 'ระบบตรวจจับเสียงทำงาน · พูดได้ทันทีโดยไม่ต้องกดปุ่ม',
 
     /* ---------------------------------------------------------------- AKUN (§21/§22/§27) */
     'account.err-offline': 'คุณออฟไลน์อยู่ ลองใหม่เมื่อมีอินเทอร์เน็ต',

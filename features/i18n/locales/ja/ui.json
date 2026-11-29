@@ -5414,5 +5414,13 @@
   "writing.rubric-grammatical_range_accuracy": "文法の幅と正確さ",
   "writing.rubric-lexical_resource": "語彙力と表現の幅",
   "writing.rubric-register_mechanics": "文体・語調と表記の正確さ",
-  "writing.rubric-task_response": "課題の達成度"
+  "writing.rubric-task_response": "課題の達成度",
+  "mochi-sos.chan-mochi": "モチ",
+  "mochi-sos.chan-user": "あなた",
+  "mochi-sos.vis-mochi": "モチが説明しています・いつでも話しかけて割り込めます",
+  "mochi-sos.vis-user": "あなたの声をはっきり認識中・モチが聞いています",
+  "mochi-sos.vis-noise": "車の騒音を自動除去中・あなたの声だけを守ります",
+  "mochi-sos.vis-horn": "クラクションや街路音を抑制中・そのまま話してください",
+  "mochi-sos.vis-wind": "風切り音を軽減中・はっきり話してください",
+  "mochi-sos.vis-listen": "音声検出が有効です・ボタンを押さずにそのまま話せます"
 }

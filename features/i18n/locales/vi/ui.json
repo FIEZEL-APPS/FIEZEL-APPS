@@ -5414,5 +5414,13 @@
   "writing.rubric-grammatical_range_accuracy": "Độ đa dạng và chính xác ngữ pháp",
   "writing.rubric-lexical_resource": "Vốn từ vựng",
   "writing.rubric-register_mechanics": "Văn phong và quy cách trình bày",
-  "writing.rubric-task_response": "Hoàn thành yêu cầu bài viết"
+  "writing.rubric-task_response": "Hoàn thành yêu cầu bài viết",
+  "mochi-sos.chan-mochi": "MOCHI",
+  "mochi-sos.chan-user": "BẠN",
+  "mochi-sos.vis-mochi": "Mochi đang giải thích · Bạn có thể ngắt lời bất cứ lúc nào",
+  "mochi-sos.vis-user": "Giọng bạn rất rõ · Mochi đang chăm chú lắng nghe",
+  "mochi-sos.vis-noise": "Đã lọc tiếng ồn xe cộ · Giọng nói của bạn vẫn rõ ràng",
+  "mochi-sos.vis-horn": "Đã triệt tiếng còi đường phố · Hãy tiếp tục nói tự nhiên",
+  "mochi-sos.vis-wind": "Đã giảm tiếng gió rít · Hãy nói rõ ràng",
+  "mochi-sos.vis-listen": "Bộ nhận diện giọng nói đang bật · Nói trực tiếp không cần bấm nút"
 }

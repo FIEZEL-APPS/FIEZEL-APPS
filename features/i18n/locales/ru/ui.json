@@ -5414,5 +5414,13 @@
   "writing.rubric-grammatical_range_accuracy": "Грамматическое разнообразие и точность",
   "writing.rubric-lexical_resource": "Лексическое разнообразие",
   "writing.rubric-register_mechanics": "Стиль, регистр и грамотность оформления",
-  "writing.rubric-task_response": "Выполнение коммуникативной задачи"
+  "writing.rubric-task_response": "Выполнение коммуникативной задачи",
+  "mochi-sos.chan-mochi": "МОЧИ",
+  "mochi-sos.chan-user": "ВЫ",
+  "mochi-sos.vis-mochi": "Мочи объясняет · Можете перебить в любой момент",
+  "mochi-sos.vis-user": "Ваш голос слышен чётко · Мочи внимательно слушает",
+  "mochi-sos.vis-noise": "Шум транспорта отфильтрован · Ваш голос защищён",
+  "mochi-sos.vis-horn": "Уличные гудки приглушены · Продолжайте говорить",
+  "mochi-sos.vis-wind": "Шум ветра подавлен · Говорите разборчиво",
+  "mochi-sos.vis-listen": "Детектор речи активен · Говорите свободно без нажатия кнопок"
 }

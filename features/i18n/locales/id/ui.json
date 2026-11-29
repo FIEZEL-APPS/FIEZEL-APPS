@@ -5414,5 +5414,13 @@
   "writing.rubric-grammatical_range_accuracy": "Ragam dan ketepatan tata bahasa",
   "writing.rubric-lexical_resource": "Kekayaan kosakata",
   "writing.rubric-register_mechanics": "Nada dan kerapian",
-  "writing.rubric-task_response": "Penuntasan tugas"
+  "writing.rubric-task_response": "Penuntasan tugas",
+  "mochi-sos.chan-mochi": "MOCHI",
+  "mochi-sos.chan-user": "KAMU",
+  "mochi-sos.vis-mochi": "Mochi sedang menjelaskan · Silakan sela kapan saja",
+  "mochi-sos.vis-user": "Suaramu tertangkap jernih · Mochi menyimak",
+  "mochi-sos.vis-noise": "Derau kendaraan disaring otomatis · Suaramu tetap aman",
+  "mochi-sos.vis-horn": "Klakson dan bising jalanan diredam · Silakan lanjut bicara",
+  "mochi-sos.vis-wind": "Hembusan bising diredam · Silakan bicara jelas",
+  "mochi-sos.vis-listen": "Pendeteksi suara aktif · Langsung bicara tanpa ketuk tombol"
 }

@@ -5414,5 +5414,13 @@
   "writing.rubric-grammatical_range_accuracy": "Kepelbagaian dan ketepatan tatabahasa",
   "writing.rubric-lexical_resource": "Kekayaan kosa kata",
   "writing.rubric-register_mechanics": "Laras bahasa dan mekanik penulisan",
-  "writing.rubric-task_response": "Pencapaian tugasan"
+  "writing.rubric-task_response": "Pencapaian tugasan",
+  "mochi-sos.chan-mochi": "MOCHI",
+  "mochi-sos.chan-user": "ANDA",
+  "mochi-sos.vis-mochi": "Mochi sedang menerangkan · Mencelah bila-bila masa",
+  "mochi-sos.vis-user": "Suara anda jelas kedengaran · Mochi sedang mendengar",
+  "mochi-sos.vis-noise": "Bunyi bising kenderaan ditapis · Suara anda kekal jelas",
+  "mochi-sos.vis-horn": "Bunyi hon jalanan diredamkan · Teruskan bercakap",
+  "mochi-sos.vis-wind": "Deruan angin diredamkan · Bercakap dengan jelas",
+  "mochi-sos.vis-listen": "Pengesan suara aktif · Bercakap terus tanpa menekan butang"
 }

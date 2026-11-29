@@ -5414,5 +5414,13 @@
   "writing.rubric-grammatical_range_accuracy": "Saklaw at kawastuhan ng balarila",
   "writing.rubric-lexical_resource": "Saklaw at paggamit ng bokabularyo",
   "writing.rubric-register_mechanics": "Tono ng wika at wastong pagsulat",
-  "writing.rubric-task_response": "Pagtupad sa gawain"
+  "writing.rubric-task_response": "Pagtupad sa gawain",
+  "mochi-sos.chan-mochi": "MOCHI",
+  "mochi-sos.chan-user": "IKAW",
+  "mochi-sos.vis-mochi": "Nagpapaliwanag si Mochi · Maaaring sumingit anumang oras",
+  "mochi-sos.vis-user": "Malinaw ang boses mo · Nakikinig nang mabuti si Mochi",
+  "mochi-sos.vis-noise": "Sinala ang ingay ng sasakyan · Ligtas ang boses mo",
+  "mochi-sos.vis-horn": "Pinahina ang busina sa kalsada · Magpatuloy sa pagsasalita",
+  "mochi-sos.vis-wind": "Nabawasan ang ugong ng hangin · Magsalita nang malinaw",
+  "mochi-sos.vis-listen": "Aktibo ang detektor ng boses · Magsalita agad nang walang pindot"
 }

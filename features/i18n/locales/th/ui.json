@@ -5414,5 +5414,13 @@
   "writing.rubric-grammatical_range_accuracy": "ความหลากหลายและความแม่นยำทางไวยากรณ์",
   "writing.rubric-lexical_resource": "ความหลากหลายของคำศัพท์",
   "writing.rubric-register_mechanics": "ระดับภาษาและความเรียบร้อย",
-  "writing.rubric-task_response": "การตอบโจทย์ครบถ้วน"
+  "writing.rubric-task_response": "การตอบโจทย์ครบถ้วน",
+  "mochi-sos.chan-mochi": "โมจิ",
+  "mochi-sos.chan-user": "คุณ",
+  "mochi-sos.vis-mochi": "โมจิกำลังอธิบาย · พูดแทรกได้ตลอดเวลา",
+  "mochi-sos.vis-user": "รับเสียงของคุณชัดเจน · โมจิกำลังตั้งใจฟัง",
+  "mochi-sos.vis-noise": "กรองเสียงรบกวนยานพาหนะอัตโนมัติ · เสียงพูดปลอดภัย",
+  "mochi-sos.vis-horn": "ตัดเสียงแตรและถนนแล้ว · พูดต่อได้เลย",
+  "mochi-sos.vis-wind": "ลดเสียงลมรบกวนแล้ว · พูดให้ชัดเจนได้เลย",
+  "mochi-sos.vis-listen": "ระบบตรวจจับเสียงทำงาน · พูดได้ทันทีโดยไม่ต้องกดปุ่ม"
 }

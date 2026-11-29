@@ -5414,5 +5414,13 @@
   "writing.rubric-grammatical_range_accuracy": "ភាពសម្បូរបែប និងភាពត្រឹមត្រូវនៃវេយ្យាករណ៍",
   "writing.rubric-lexical_resource": "ធនធានវាក្យសព្ទ",
   "writing.rubric-register_mechanics": "កម្រិតភាសា និងអក្ខរាវិរុទ្ធ",
-  "writing.rubric-task_response": "ការសម្រេចតាមប្រធានបទ"
+  "writing.rubric-task_response": "ការសម្រេចតាមប្រធានបទ",
+  "mochi-sos.chan-mochi": "ម៉ូឈី",
+  "mochi-sos.chan-user": "អ្នក",
+  "mochi-sos.vis-mochi": "ម៉ូឈីកំពុងពន្យល់ · អាចនិយាយកាត់បានគ្រប់ពេល",
+  "mochi-sos.vis-user": "សំឡេងរបស់អ្នកច្បាស់ល្អ · ម៉ូឈីកំពុងស្តាប់ដោយយកចិត្តទុកដាក់",
+  "mochi-sos.vis-noise": "បានច្រោះសំឡេងរំខានយានយន្ត · សំឡេងរបស់អ្នកនៅតែច្បាស់",
+  "mochi-sos.vis-horn": "បានបន្ថយសំឡេងស៊ីផ្លេតាមផ្លូវ · សូមបន្តនិយាយ",
+  "mochi-sos.vis-wind": "បានកាត់បន្ថយសំឡេងខ្យល់ · សូមនិយាយឱ្យច្បាស់",
+  "mochi-sos.vis-listen": "ប្រព័ន្ធចាប់សំឡេងកំពុងដំណើរការ · និយាយភ្លាមដោយមិនបាច់ចុចប៊ូតុង"
 }
