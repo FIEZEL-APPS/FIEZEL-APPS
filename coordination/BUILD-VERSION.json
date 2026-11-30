@@ -1,7 +1,7 @@
 {
-  "version": "m025-821",
-  "claimedBy": "branch feat/unique-username-instant-tabs",
-  "claimedAt": "2026-11-30T11:49:09.746Z",
-  "reason": "feat(onboarding,social): unique username registry, instant SWR tabs, and Welcome-aligned onboarding",
+  "version": "m025-822",
+  "claimedBy": "branch fix/tablet-leaderboard-podium-m025-822",
+  "claimedAt": "2026-11-30T12:34:17.889Z",
+  "reason": "fix(ui,social): prevent tablet podium name truncation on universal leaderboard",
   "protocol": "Jangan pernah mengetik nomor build langsung ke sw.js, core-config.js, atau fiezel-diag-panel.js. Jalankan `node tools/bump-build.mjs \"<alasan singkat>\"`. Ia mengambil versi dari origin/main, menaikkan satu, lalu menulis KEEMPAT tempat sekaligus. Kalau dua sesi menaikkan bersamaan, konfliknya jatuh di berkas 8 baris ini - bukan di sw.js atau style.css."
 }

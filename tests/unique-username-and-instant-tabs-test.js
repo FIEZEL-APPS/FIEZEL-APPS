@@ -255,5 +255,9 @@ function createInMemoryCoreDb() {
   assert.ok(obSrc.includes('data-ob-name-suggestions'), 'Onboarding renders clickable username suggestion chips');
   assert.ok(obSrc.includes('opts.checkNameLive'), 'Onboarding supports debounced live username checking');
 
+  const claySrc = fs.readFileSync(path.join(ROOT, 'features/ui/fiezel-tactile-clay.css'), 'utf8');
+  assert.ok(/@media\s*\(min-width:\s*1120px\)\s*\{\s*\.fz-univ-lb-podium/.test(claySrc),
+    'Leaderboard podium switches to 3 columns only >= 1120px so tablet names never truncate');
+
   console.log('PASS: Unique Username Registry, Gmail Suggestions, Leaderboard Dedup, & Instant Tabs verified.');
 })();

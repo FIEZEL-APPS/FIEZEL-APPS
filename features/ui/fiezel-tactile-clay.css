@@ -15012,7 +15012,7 @@ button.profile-avatar-btn {
   gap: 12px;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 1120px) {
   .fz-univ-lb-podium {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
