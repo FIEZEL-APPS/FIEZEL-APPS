@@ -193,7 +193,7 @@ export async function routeAuthGoogle(ctx) {
       .prepare('SELECT sub, role, login_handle, status, institution_id FROM auth_account WHERE sub = ?1')
       .bind(link.sub)
       .first();
-    if (blockedAcc && blockedAcc.status && blockedAcc.status !== 'active') {
+    if ((blockedAcc && blockedAcc.status && blockedAcc.status !== 'active') || (await isModerationBlocked(db, link.sub))) {
       return jsonError(403, 'account_blocked', {}, opt);
     }
     await ensureIdentityRow(ctx.env, link.sub, ctx.now);
@@ -216,7 +216,7 @@ export async function routeAuthGoogle(ctx) {
     .prepare('SELECT sub, role, login_handle, status, institution_id FROM auth_account WHERE sub = ?1')
     .bind(mySub)
     .first();
-  if (currentAcc && currentAcc.status && currentAcc.status !== 'active') {
+  if ((currentAcc && currentAcc.status && currentAcc.status !== 'active') || (await isModerationBlocked(db, mySub))) {
     return jsonError(403, 'account_blocked', {}, opt);
   }
 
@@ -277,6 +277,19 @@ async function upsertEmail(db, sub, check, nowMs) {
  * Menyemai nama tampilan awal dari token Google yang SUDAH lulus verifikasi RS256.
  * Memakai DO NOTHING agar tidak pernah menimpa nama panggilan pilihan murid sendiri.
  */
+async function isModerationBlocked(db, sub) {
+  if (!db || !sub) return false;
+  try {
+    const mod = await db
+      .prepare('SELECT status FROM account_moderation WHERE sub = ?1')
+      .bind(sub)
+      .first();
+    return Boolean(mod && mod.status === 'blocked');
+  } catch (_) {
+    return false;
+  }
+}
+
 async function seedVerifiedGoogleName(db, sub, verifiedJwt, nowMs) {
   if (!sub || !verifiedJwt) return;
   const decoded = decodeGoogleToken(verifiedJwt);
@@ -325,7 +338,7 @@ export async function routeAuthSession(ctx) {
     .prepare('SELECT sub, role, login_handle, status, institution_id FROM auth_account WHERE sub = ?1')
     .bind(ctx.identity.sub)
     .first();
-  if (acc && acc.status && acc.status !== 'active') {
+  if ((acc && acc.status && acc.status !== 'active') || (await isModerationBlocked(db, ctx.identity.sub))) {
     return jsonResponse(anon, opt);
   }
   if (acc && acc.status === 'active' && acc.role !== 'learner') {

@@ -6478,7 +6478,7 @@ const CLIENT_COMMAND_SCRIPT = `
         '<button type="button" class="act-mini" data-reset-cred="' + escHtml(p.sub) + '" data-reset-name="' + escHtml(p.displayName) + '">Reset Kata Sandi</button>' +
         '<button type="button" class="act-mini" data-revoke-sess="' + escHtml(p.sub) + '">Cabut Semua Sesi</button>' +
         (p.role !== 'owner'
-          ? '<button type="button" class="act-mini" data-toggle-role="' + escHtml(p.sub) + '" data-next-role="' + (p.role === 'teacher' ? 'murid' : 'teacher') + '">Jadikan ' + (p.role === 'teacher' ? 'Murid' : 'Guru') + '</button>'
+          ? '<button type="button" class="act-mini" data-go-pane="kelasku-hub" data-close-overlay="usrDrawerBackdrop">Kelola Token Guru</button>'
           : '') +
       '</div>' +
 

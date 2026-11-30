@@ -733,7 +733,7 @@ export async function routeOwnerUserModerate(ctx) {
   const body = parsed.value || {};
 
   const action = String(body.action || '').trim().toLowerCase();
-  const allowedActions = ['block', 'unblock', 'delete', 'reset_password', 'rename', 'revoke_sessions', 'set_role'];
+  const allowedActions = ['block', 'unblock', 'delete', 'reset_password', 'rename', 'revoke_sessions'];
   if (!allowedActions.includes(action)) {
     return jsonError(400, ERR.BAD_REQUEST, { reason: 'invalid_action' }, opt);
   }
@@ -786,15 +786,8 @@ export async function routeOwnerUserModerate(ctx) {
         .bind(s, 'blocked', reason, nowMs, 'owner')
         .run();
 
-      const fallbackHandle = 'blocked_' + s.replace(/[^a-zA-Z0-9]/g, '').slice(0, 16).toLowerCase();
       try {
-        await db
-          .prepare(
-            'INSERT INTO auth_account (sub, role, login_handle, status, created_at) VALUES (?1, ?2, ?3, ?4, ?5) ' +
-            'ON CONFLICT(sub) DO UPDATE SET status = excluded.status'
-          )
-          .bind(s, 'learner', fallbackHandle, 'blocked', nowMs)
-          .run();
+        await db.prepare("UPDATE auth_account SET status = 'blocked' WHERE sub = ?1").bind(s).run();
       } catch (_) {}
 
       try {
@@ -825,12 +818,7 @@ export async function routeOwnerUserModerate(ctx) {
         .run();
 
       try {
-        const acct = await safeFirst(db, 'SELECT login_handle FROM auth_account WHERE sub = ?1', [s]);
-        if (acct && String(acct.login_handle || '').startsWith('blocked_')) {
-          await db.prepare('DELETE FROM auth_account WHERE sub = ?1').bind(s).run();
-        } else {
-          await db.prepare("UPDATE auth_account SET status = 'active' WHERE sub = ?1").bind(s).run();
-        }
+        await db.prepare("UPDATE auth_account SET status = 'active' WHERE sub = ?1").bind(s).run();
       } catch (_) {}
 
       try {
@@ -886,27 +874,12 @@ export async function routeOwnerUserModerate(ctx) {
     }
     const passHash = await hashPassword(rawPassword);
 
-    let acct = await safeFirst(db, 'SELECT sub, role, login_handle, status FROM auth_account WHERE sub = ?1', [targetSub]);
-    let loginHandle = acct && acct.login_handle && !String(acct.login_handle).startsWith('blocked_')
-      ? String(acct.login_handle)
-      : '';
-
+    const acct = await safeFirst(db, 'SELECT sub, login_handle, status FROM auth_account WHERE sub = ?1', [targetSub]);
+    const loginHandle = acct && acct.login_handle ? String(acct.login_handle) : '';
     if (!loginHandle) {
-      const emailRow = await safeFirst(db, 'SELECT email FROM auth_email WHERE sub = ?1', [targetSub]);
-      loginHandle = buildAutoHandle(targetSub, emailRow && emailRow.email);
-      try {
-        await db.prepare('INSERT OR IGNORE INTO auth_login_handle (handle, sub) VALUES (?1, ?2)').bind(loginHandle, targetSub).run();
-      } catch (_) {}
-      await db
-        .prepare(
-          'INSERT INTO auth_account (sub, role, login_handle, status, created_at) VALUES (?1, ?2, ?3, ?4, ?5) ' +
-          "ON CONFLICT(sub) DO UPDATE SET login_handle = excluded.login_handle, status = 'active'"
-        )
-        .bind(targetSub, 'learner', loginHandle, 'active', nowMs)
-        .run();
-    } else {
-      await db.prepare("UPDATE auth_account SET status = 'active' WHERE sub = ?1").bind(targetSub).run();
+      return jsonError(400, 'no_password_account', { reason: 'oauth_or_guest_only' }, opt);
     }
+    await db.prepare("UPDATE auth_account SET status = 'active' WHERE sub = ?1").bind(targetSub).run();
 
     await db
       .prepare(
@@ -947,34 +920,6 @@ export async function routeOwnerUserModerate(ctx) {
       action: 'rename',
       sub: targetSub,
       displayName: cleanName
-    }, opt);
-  }
-
-  if (action === 'set_role') {
-    const nextRole = String(body.role || '').trim().toLowerCase();
-    if (nextRole !== 'learner' && nextRole !== 'teacher') {
-      return jsonError(400, ERR.BAD_REQUEST, { reason: 'invalid_role' }, opt);
-    }
-    const existing = await safeFirst(db, 'SELECT sub, login_handle FROM auth_account WHERE sub = ?1', [targetSub]);
-    if (!existing) {
-      const emailRow = await safeFirst(db, 'SELECT email FROM auth_email WHERE sub = ?1', [targetSub]);
-      const autoHandle = buildAutoHandle(targetSub, emailRow && emailRow.email);
-      try {
-        await db.prepare('INSERT OR IGNORE INTO auth_login_handle (handle, sub) VALUES (?1, ?2)').bind(autoHandle, targetSub).run();
-      } catch (_) {}
-      await db
-        .prepare("INSERT INTO auth_account (sub, role, login_handle, status, created_at) VALUES (?1, ?2, ?3, 'active', ?4)")
-        .bind(targetSub, nextRole, autoHandle, nowMs)
-        .run();
-    } else {
-      await db.prepare('UPDATE auth_account SET role = ?2 WHERE sub = ?1').bind(targetSub, nextRole).run();
-    }
-
-    return jsonResponse({
-      ok: true,
-      action: 'set_role',
-      sub: targetSub,
-      role: nextRole
     }, opt);
   }
 

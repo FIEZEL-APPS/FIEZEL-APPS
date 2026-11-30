@@ -9,6 +9,9 @@ import {
   routeOwnerGrantGems,
   GEMS_CLAIM_PATH,
   OWNER_GRANT_GEMS_PATH,
+  OWNER_GEM_GRANTS_LIST_PATH,
+  OWNER_GRANT_GEMS_BULK_PATH,
+  OWNER_REVOKE_GEM_GRANT_PATH,
   LOYALTY_3000_CUTOFF_MS,
   WELCOME_NEW_USER_GEMS,
   LOYALTY_EXISTING_USER_GEMS,
@@ -47,11 +50,17 @@ test('Byte limits terdaftar di schema.js', () => {
 });
 
 test('Rute terdaftar di array ROUTES', () => {
-  assert.equal(ROUTES.length, 2);
+  assert.equal(ROUTES.length, 5);
   assert.equal(ROUTES[0][0], 'POST');
   assert.equal(ROUTES[0][1], GEMS_CLAIM_PATH);
   assert.equal(ROUTES[1][0], 'POST');
   assert.equal(ROUTES[1][1], OWNER_GRANT_GEMS_PATH);
+  assert.equal(ROUTES[2][0], 'GET');
+  assert.equal(ROUTES[2][1], OWNER_GEM_GRANTS_LIST_PATH);
+  assert.equal(ROUTES[3][0], 'POST');
+  assert.equal(ROUTES[3][1], OWNER_GRANT_GEMS_BULK_PATH);
+  assert.equal(ROUTES[4][0], 'POST');
+  assert.equal(ROUTES[4][1], OWNER_REVOKE_GEM_GRANT_PATH);
 });
 
 await asyncTest('Klaim tanpa autentikasi menghasilkan 401', async () => {
