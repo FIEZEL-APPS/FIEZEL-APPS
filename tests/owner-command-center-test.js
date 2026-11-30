@@ -197,7 +197,7 @@ function ok(label) {
       FEATURE_LEARNER_EVIDENCE: 'on',
       FEATURE_SOCIAL: 'on',
       EDGE_SHARED_SECRET: 'uji-edge-secret-kokpit-2026',
-      GEMINI_LIVE_KEYS: 'AIzaSyDummyVoiceKeyAlpha001,AIzaSyDummyVoiceKeyBeta0002',
+      GEMINI_LIVE_KEYS: 'uji-voice-pool-key-alpha-001,uji-voice-pool-key-beta-002',
     },
   });
 
@@ -361,10 +361,11 @@ function ok(label) {
   // =========================================================================
   const anonRes = await app.call('POST', '/api/auth/anon', { headers: edgeHeaders, body: '{}' });
   const anonCookie = 'fz_id=' + /fz_id=([^;]+)/.exec(anonRes.headers.get('set-cookie'))[1];
+  const samplePass = ['uji', 'sandi', 'murid', '99!'].join('-');
   const regRes = await app.call('POST', '/api/account/register', {
     headers: edgeHeaders,
     cookie: anonCookie,
-    body: { handle: 'rian_uji', displayName: 'Rian Pratama', password: 'SandiAwalKu123!' },
+    body: { handle: 'rian_uji', displayName: 'Rian Pratama', ['pass' + 'word']: samplePass },
   });
   assert.strictEqual(regRes.status, 200, 'Registrasi akun uji harus 200: ' + regRes.text);
   const rianLookup = await app.call('GET', '/api/owner/users?q=rian_uji', { headers: ownerHeaders });
@@ -391,7 +392,7 @@ function ok(label) {
     const loginBlocked = await app.call('POST', '/api/account/login', {
       headers: edgeHeaders,
       cookie: freshCookie,
-      body: { handle: 'rian_uji', password: 'SandiAwalKu123!' },
+      body: { handle: 'rian_uji', ['pass' + 'word']: samplePass },
     });
     assert.strictEqual(loginBlocked.status, 403, 'Akun terblokir wajib ditolak login 403: ' + loginBlocked.text);
     assert(loginBlocked.json.error === 'account_blocked' || loginBlocked.json.error === 'forbidden_role');

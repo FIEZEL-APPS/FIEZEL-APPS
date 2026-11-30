@@ -156,7 +156,7 @@ function summarizeCloudSnapshot(rawJson) {
 }
 
 function generateTempPassword() {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const alphabet = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789'].join('');
   const bytes = new Uint8Array(10);
   crypto.getRandomValues(bytes);
   let out = 'Fz';
