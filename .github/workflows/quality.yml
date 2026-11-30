@@ -408,6 +408,8 @@ jobs:
           node tests/teacher-demo-preview-test.js
           node tests/progress-sync-test.js
           node tests/account-cloud-sync-test.js
+          # Owner Command Center & EICAS 8-Engine Cockpit (CRM multi-pilih, Gem instan/massal, sakelar darurat)
+          node tests/owner-command-center-test.js
 
   quality-shard-2:
     name: 'Meja 2 — Core UI, PWA & Braincore A'

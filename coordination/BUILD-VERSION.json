@@ -1,7 +1,7 @@
 {
-  "version": "m025-819",
-  "claimedBy": "branch feat/tactile-experiment-sandbox-m025-818",
-  "claimedAt": "2026-11-29T15:20:21.773Z",
-  "reason": "feat(ui-ux,pwa): universal listening & speaking studio, japanese furigana precision, mochi sos duplex & zero-force-close",
+  "version": "m025-820",
+  "claimedBy": "branch feat/owner-command-cockpit-m025-820",
+  "claimedAt": "2026-11-30T03:30:36.117Z",
+  "reason": "feat(owner): redesign owner command center, multi-select CRM, instant gems, and EICAS 8-engine cockpit",
   "protocol": "Jangan pernah mengetik nomor build langsung ke sw.js, core-config.js, atau fiezel-diag-panel.js. Jalankan `node tools/bump-build.mjs \"<alasan singkat>\"`. Ia mengambil versi dari origin/main, menaikkan satu, lalu menulis KEEMPAT tempat sekaligus. Kalau dua sesi menaikkan bersamaan, konfliknya jatuh di berkas 8 baris ini - bukan di sw.js atau style.css."
 }

@@ -46,28 +46,33 @@ export async function routeConfig(ctx) {
   const flags = snapshot.flags;
   const kill = snapshot.enabled;
 
-  return jsonResponse(
-    {
-      protocol: PROTOCOL,
-      // Flag klien: nama-nama ini adalah field BARU. JANGAN menimpa
-      // `workerUrl` di core-config.js — `tests/remote-push-test.js:6` mengunci field
-      // itu ke regex `*.puter.work`.
-      flags,
-      // Kill switch tingkat server: klien boleh memakainya untuk menyembunyikan
-      // tombol, tapi penegakannya tetap di server (klien tidak dipercaya).
-      // PENEGAKAN NYATANYA: `feature-gate.js:aiAllowedFrom()` dipanggil
-      // `route-wiring.js` untuk setiap `POST /api/ai/task`. Sebelum P3 kalimat
-      // ini tidak punya kode di belakangnya.
-      enabled: kill,
-      // Angka yang boleh diketahui klien untuk merakit naskah UX kuota
-      // (bab 12: pesan jujur + jalur alternatif), bukan untuk menegakkan kuota.
-      limits: {
-        aiPerDay: Number(ctx.env.AI_LIMIT_PER_DAY || 0),
-        ttsCharsPerDay: Number(ctx.env.TTS_CHARS_PER_DAY || 0)
-      },
-      ttlSeconds: KV_CACHE_TTL_S,
-      serverTime: new Date(ctx.now).toISOString()
+  const payload = {
+    protocol: PROTOCOL,
+    // Flag klien: nama-nama ini adalah field BARU. JANGAN menimpa
+    // `workerUrl` di core-config.js — `tests/remote-push-test.js:6` mengunci field
+    // itu ke regex `*.puter.work`.
+    flags,
+    // Kill switch tingkat server: klien boleh memakainya untuk menyembunyikan
+    // tombol, tapi penegakannya tetap di server (klien tidak dipercaya).
+    // PENEGAKAN NYATANYA: `feature-gate.js:aiAllowedFrom()` dipanggil
+    // `route-wiring.js` untuk setiap `POST /api/ai/task`. Sebelum P3 kalimat
+    // ini tidak punya kode di belakangnya.
+    enabled: kill,
+    // Angka yang boleh diketahui klien untuk merakit naskah UX kuota
+    // (bab 12: pesan jujur + jalur alternatif), bukan untuk menegakkan kuota.
+    limits: {
+      aiPerDay: Number(ctx.env.AI_LIMIT_PER_DAY || 0),
+      ttsCharsPerDay: Number(ctx.env.TTS_CHARS_PER_DAY || 0)
     },
+    ttlSeconds: KV_CACHE_TTL_S,
+    serverTime: new Date(ctx.now).toISOString()
+  };
+  if (snapshot.banner && snapshot.banner.active === true) {
+    payload.maintenanceBanner = snapshot.banner;
+  }
+
+  return jsonResponse(
+    payload,
     {
       headers: {
         ...ctx.corsHeaders,

@@ -5801,6 +5801,68 @@ function withVoiceIdentity(handler, { requireAiFlag = false } = {}) {
   };
 }
 
+export async function inspectVoicePoolHealth(ctx) {
+  const now = Number(ctx && ctx.now) || Date.now();
+  const keys = await resolvePoolKeys(ctx);
+  const slots = [];
+  let healthyKeys = 0;
+  let cooldownKeys = 0;
+  let deadKeys = 0;
+
+  for (let i = 0; i < keys.length; i += 1) {
+    const k = keys[i];
+    const deadUntil = _quotaDeadUntilMap.get(k) || 0;
+    const coolUntil = _cooldownMap.get(k) || 0;
+    if (deadUntil > now) {
+      deadKeys += 1;
+      slots.push({ index: i + 1, status: 'dead', retryInSec: Math.ceil((deadUntil - now) / 1000) });
+    } else if (coolUntil > now) {
+      cooldownKeys += 1;
+      slots.push({ index: i + 1, status: 'cooldown', retryInSec: Math.ceil((coolUntil - now) / 1000) });
+    } else {
+      healthyKeys += 1;
+      slots.push({ index: i + 1, status: 'healthy', retryInSec: 0 });
+    }
+  }
+
+  let copilotCooldowns = 0;
+  for (const exp of _copilotCooldownMap.values()) {
+    if (exp > now) copilotCooldowns += 1;
+  }
+  let ttsCooldowns = 0;
+  for (const exp of _ttsCooldownMap.values()) {
+    if (exp > now) ttsCooldowns += 1;
+  }
+
+  return {
+    totalKeys: keys.length,
+    healthyKeys,
+    cooldownKeys,
+    deadKeys,
+    copilotCooldowns,
+    ttsCooldowns,
+    slots
+  };
+}
+
+export function flushVoicePoolCooldowns() {
+  const flushedLive = _cooldownMap.size;
+  const flushedCopilot = _copilotCooldownMap.size;
+  const flushedTts = _ttsCooldownMap.size;
+  const flushedDead = _quotaDeadUntilMap.size;
+  _cooldownMap.clear();
+  _copilotCooldownMap.clear();
+  _ttsCooldownMap.clear();
+  _quotaDeadUntilMap.clear();
+  return {
+    ok: true,
+    flushedLive,
+    flushedCopilot,
+    flushedTts,
+    flushedDead
+  };
+}
+
 export const ROUTES = [
   ['POST', '/api/voice/live-session', aiSpendGate('aiChat', routeVoiceLiveSession)],
   ['POST', '/api/voice/report-drop', withVoiceIdentity(routeVoiceReportDrop)],

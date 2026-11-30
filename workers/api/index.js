@@ -91,6 +91,7 @@ import { routeUserMe } from './route-user.js';
 import { routeConfig } from './route-config.js';
 import { EXTRA_ROUTES } from './route-slots.js';
 import { runScheduled } from './route-wiring.js';
+import { recordSystemIncident } from './route-owner-cockpit.js';
 import { notFound, methodNotAllowed, jsonError, ERR } from './errors.js';
 
 /** Rute fase ini. Bentuk: [metode, path literal, handler]. */
@@ -332,6 +333,23 @@ export default {
         err && err.message,
         compactStack(err && err.stack)
       );
+      try {
+        const db = env && (env.CORE_DB || env.DB);
+        if (db) {
+          let errPath = '';
+          try { errPath = new URL(request.url).pathname; } catch (_) {}
+          const logPromise = recordSystemIncident(db, {
+            source: 'api_worker',
+            severity: 'critical',
+            code: (err && err.name) ? String(err.name) : 'UnhandledException',
+            route: `${request.method || 'REQ'} ${errPath}`.trim(),
+            message: (err && err.message) ? String(err.message) : 'Unhandled server exception'
+          }, nowFrom(env)).catch(() => {});
+          if (executionCtx && typeof executionCtx.waitUntil === 'function') {
+            executionCtx.waitUntil(logPromise);
+          }
+        }
+      } catch (_) {}
       const cors = corsHeaders(env, request.headers.get('origin'));
       return jsonError(500, ERR.INTERNAL, {}, { headers: cors });
     }

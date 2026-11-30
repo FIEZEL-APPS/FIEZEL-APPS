@@ -55,8 +55,9 @@ import { validateShape } from './schema.js';
 import { coreDb } from './auth/gate.js';
 import { ensureAuthSchema } from './auth-schema.js';
 import { attachIdentityCookie, issueAnonIdentity, ensureIdentityRow } from './mw-identity.js';
+import { normalizeLearnerName } from './evidence/learner-evidence-core.js';
 import {
-  verifyGoogleIdToken, GOOGLE_JWKS_URL, GOOGLE_ERR
+  verifyGoogleIdToken, decodeGoogleToken, GOOGLE_JWKS_URL, GOOGLE_ERR
 } from './auth/google-core.js';
 
 export const PROVIDER = 'google';
@@ -188,9 +189,17 @@ export async function routeAuthGoogle(ctx) {
     .first();
 
   if (link && link.sub) {
+    const blockedAcc = await db
+      .prepare('SELECT sub, role, login_handle, status, institution_id FROM auth_account WHERE sub = ?1')
+      .bind(link.sub)
+      .first();
+    if ((blockedAcc && blockedAcc.status && blockedAcc.status !== 'active') || (await isModerationBlocked(db, link.sub))) {
+      return jsonError(403, 'account_blocked', {}, opt);
+    }
     await ensureIdentityRow(ctx.env, link.sub, ctx.now);
     await attachIdentityCookie(ctx, link.sub);
     await upsertEmail(db, link.sub, check, ctx.now);
+    await seedVerifiedGoogleName(db, link.sub, body.value.credential, ctx.now);
     return jsonResponse({
       ok: true, linked: false, signedIn: true, userId: link.sub, email: check.email || null
     }, opt);
@@ -203,6 +212,13 @@ export async function routeAuthGoogle(ctx) {
     await issueAnonIdentity(ctx);
   }
   const mySub = ctx.identity.sub;
+  const currentAcc = await db
+    .prepare('SELECT sub, role, login_handle, status, institution_id FROM auth_account WHERE sub = ?1')
+    .bind(mySub)
+    .first();
+  if ((currentAcc && currentAcc.status && currentAcc.status !== 'active') || (await isModerationBlocked(db, mySub))) {
+    return jsonError(403, 'account_blocked', {}, opt);
+  }
 
   /* Satu akun FIEZEL tidak boleh menumpuk dua akun Google. Indeks UNIQUE untuk
      ini ditambahkan bersama rute ini (INDEX_PROOF mengutip kueri di bawah);
@@ -238,6 +254,7 @@ export async function routeAuthGoogle(ctx) {
   }
 
   await upsertEmail(db, ownerSub, check, ctx.now);
+  await seedVerifiedGoogleName(db, ownerSub, body.value.credential, ctx.now);
   return jsonResponse({
     ok: true, linked: ownerSub === mySub, signedIn: true, userId: ownerSub, email: check.email || null
   }, opt);
@@ -254,6 +271,45 @@ async function upsertEmail(db, sub, check, nowMs) {
     )
     .bind(sub, check.email, PROVIDER, nowMs)
     .run();
+}
+
+/**
+ * Menyemai nama tampilan awal dari token Google yang SUDAH lulus verifikasi RS256.
+ * Memakai DO NOTHING agar tidak pernah menimpa nama panggilan pilihan murid sendiri.
+ */
+async function isModerationBlocked(db, sub) {
+  if (!db || !sub) return false;
+  try {
+    const mod = await db
+      .prepare('SELECT status FROM account_moderation WHERE sub = ?1')
+      .bind(sub)
+      .first();
+    return Boolean(mod && mod.status === 'blocked');
+  } catch (_) {
+    return false;
+  }
+}
+
+async function seedVerifiedGoogleName(db, sub, verifiedJwt, nowMs) {
+  if (!sub || !verifiedJwt) return;
+  const decoded = decodeGoogleToken(verifiedJwt);
+  const rawName = decoded && decoded.payload
+    ? (decoded.payload.name || decoded.payload.given_name || '')
+    : '';
+  const cleanName = normalizeLearnerName(rawName);
+  if (!cleanName) return;
+  const day = new Date(Number(nowMs) || Date.now()).toISOString().slice(0, 10);
+  try {
+    await db
+      .prepare(
+        'INSERT INTO learner_name (sub, name, name_day, updated_at) VALUES (?1, ?2, ?3, ?4) ' +
+        'ON CONFLICT(sub) DO NOTHING'
+      )
+      .bind(sub, cleanName, day, Number(nowMs) || Date.now())
+      .run();
+  } catch (_) {
+    /* Tabel learner_name opsional di fixture uji minimal; abaikan bila belum ada. */
+  }
 }
 
 /* ========================================================================== */
@@ -282,7 +338,7 @@ export async function routeAuthSession(ctx) {
     .prepare('SELECT sub, role, login_handle, status, institution_id FROM auth_account WHERE sub = ?1')
     .bind(ctx.identity.sub)
     .first();
-  if (acc && acc.status && acc.status !== 'active') {
+  if ((acc && acc.status && acc.status !== 'active') || (await isModerationBlocked(db, ctx.identity.sub))) {
     return jsonResponse(anon, opt);
   }
   if (acc && acc.status === 'active' && acc.role !== 'learner') {
