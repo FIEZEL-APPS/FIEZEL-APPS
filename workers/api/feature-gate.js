@@ -178,7 +178,15 @@ export async function readServerFlags(env, defaults) {
     ok: true,
     reason: '',
     flags: mergeFlags(clientDefaults, stored.flags),
-    enabled: mergeFlags(killDefaults, stored.enabled)
+    enabled: mergeFlags(killDefaults, stored.enabled),
+    banner: stored.banner && typeof stored.banner === 'object' && stored.banner.active === true
+      ? {
+          active: true,
+          severity: String(stored.banner.severity || 'warning').slice(0, 20),
+          notice: String(stored.banner.notice || '').slice(0, 240),
+          updatedAt: Number(stored.banner.updatedAt) || 0
+        }
+      : null
   };
 }
 

@@ -94,7 +94,7 @@ function hopByHop(string $name): bool {
 
 const UPSTREAM      = 'https://fiezel-owner.fitrajft.workers.dev';
 const EDGE_SECRET   = '__EDGE_SECRET__';   // disuntik saat pemasangan; jangan pernah masuk repo
-const MAX_BODY      = 8192;                // dashboard owner hanya menerima satu form login
+const MAX_BODY      = 65536;               // mendukung form login + aksi batch multi-select owner
 const TIMEOUT_S     = 25;
 // [F4-2] 8 -> 4 s. Leg yang diatur konstanta ini adalah origin(ArenHost) -> tepi Cloudflare
 // (RTT puluhan ms), BUKAN leg pengguna -> origin (itu diatur timeout server web/browser).
@@ -113,6 +113,8 @@ const ALLOW = [
   '/api/series'      => ['GET'],
   '/api/retention'   => ['GET'],
   '/api/cost'        => ['GET'],
+  '/api/cockpit'     => ['GET'],          // sensor 8 mesin + direktori CRM + buku besar Gem
+  '/api/action'      => ['POST'],         // mutasi AJAX instan ber-gate sesi owner
   // Ekspor CSV. GET saja: ini unduhan baca-saja atas angka yang sudah dirender halaman,
   // bukan pintu tulis. Ber-gate sesi owner di Worker, sama seperti rute data di atas —
   // allowlist ini hanya menentukan apa yang boleh MELINTAS jembatan, bukan siapa yang boleh

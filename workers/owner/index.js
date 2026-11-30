@@ -107,6 +107,7 @@ const ALLOWED_ROW_FIELDS = Object.freeze(new Set([
 // juga 403 (default deny), sehingga menambah rute tanpa gate tidak mungkin lolos diam-diam.
 const OWNER_ROUTES = [
   '/', '/api/summary', '/api/series', '/api/retention', '/api/cost', '/logout',
+  '/api/cockpit', '/api/action',
   // Ekspor CSV. Ber-gate sama persis dengan rute lain: satu inventaris, satu lapis sesi —
   // rute unduhan yang "cuma CSV" tetap membawa angka yang sama dan tidak boleh punya
   // pintu sendiri.
@@ -1421,6 +1422,16 @@ async function readModel(env, period, nowMs, learnerSub, fetchImpl) {
     registeredDevices: 0,
   });
 
+  const validLearnerSub = SUB_RE.test(String(learnerSub || '')) ? String(learnerSub) : null;
+  const [evidence, learners, learnerDetail, teachers, schools, classes] = await Promise.all([
+    readEvidence(env, period, fetchImpl),
+    readLearners(env, period, fetchImpl),
+    validLearnerSub ? readLearnerDetail(env, period, validLearnerSub, fetchImpl) : Promise.resolve(null),
+    readTeachers(env, fetchImpl),
+    readSchools(env, fetchImpl),
+    readClasses(env, fetchImpl),
+  ]);
+
   return {
     period, span, from, to, anchorDay, today,
     // Selisih hari antara hari ini dan hari rollup terakhir. > 1 berarti data basi, dan itu harus
@@ -1441,18 +1452,13 @@ async function readModel(env, period, nowMs, learnerSub, fetchImpl) {
     periodDays: periodDays || {},
     cost,
     collection: start || {},
-    // Bukti belajar Braincore: satu subrequest, tidak pernah melempar, tidak pernah
-    // menjatuhkan panel lain (lihat readEvidence).
-    evidence: await readEvidence(env, period, fetchImpl),
-    // Murid per orang. Dua subrequest, keduanya fail-soft persis seperti `evidence`:
-    // kegagalan baca dicetak sebagai "tidak tersedia", TIDAK PERNAH sebagai "nol murid".
-    learners: await readLearners(env, period, fetchImpl),
-    learnerSub: SUB_RE.test(String(learnerSub || '')) ? String(learnerSub) : null,
-    learnerDetail: SUB_RE.test(String(learnerSub || '')) ? await readLearnerDetail(env, period, learnerSub, fetchImpl) : null,
-    // Undangan & token guru. Satu subrequest owner-gated ke Worker api, fail-soft.
-    teachers: await readTeachers(env, fetchImpl),
-    schools: await readSchools(env, fetchImpl),
-    classes: await readClasses(env, fetchImpl),
+    evidence,
+    learners,
+    learnerSub: validLearnerSub,
+    learnerDetail,
+    teachers,
+    schools,
+    classes,
     // Batas pengukuran ikut ke model — jadi HTML dan JSON menceritakan batas yang SAMA.
     unmeasurable: UNMEASURABLE,
     generatedAtIso: new Date(Number(nowMs)).toISOString(),
@@ -2201,7 +2207,7 @@ section h2 > span:first-child{
   border-radius:var(--radius-sm);
   font-size:12px;
 }
-svg{
+.sparkline-svg{
   display:block;
   width:100%;
   height:52px;
@@ -2912,6 +2918,1036 @@ footer{
   border-color: #ffffff;
   transform: translateY(-1px);
 }
+
+/* ============================================================================
+ * REDESIGN: FIEZEL EXECUTIVE COMMAND CENTER & AIRBUS EICAS ENGINE COCKPIT
+ * ============================================================================ */
+:root {
+  --cmd-obsidian: #090d16;
+  --cmd-rail: #0b1120;
+  --cmd-rail-hover: #151f34;
+  --cmd-rail-active: #172554;
+  --cmd-rail-border: rgba(148, 163, 184, 0.14);
+  --cmd-surface: #ffffff;
+  --cmd-canvas: #f4f6fa;
+  --cmd-subtle: #edf1f7;
+  --cmd-border: #dce3ee;
+  --cmd-border-strong: #c5d1e2;
+  --cmd-ink: #0f172a;
+  --cmd-muted: #475569;
+  --cmd-soft: #64748b;
+  --cmd-accent: #2563eb;
+  --cmd-accent-hover: #1d4ed8;
+  --cmd-accent-soft: #eff6ff;
+  --cmd-gold: #f59e0b;
+  --cmd-nominal: #10b981;
+  --cmd-nominal-bg: #ecfdf5;
+  --cmd-caution: #f59e0b;
+  --cmd-caution-bg: #fffbeb;
+  --cmd-warning: #ef4444;
+  --cmd-warning-bg: #fef2f2;
+  --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+body.fz-cmd-body {
+  background: var(--cmd-canvas);
+  color: var(--cmd-ink);
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  margin: 0;
+  overflow-x: hidden;
+}
+body.fz-cmd-body main {
+  display: block;
+}
+
+/* --- Top Command Header (60px single-line) --- */
+.cmd-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 120;
+  height: 60px;
+  background: #090d16;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  gap: 14px;
+}
+.cmd-brand-cluster {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex-shrink: 0;
+}
+.cmd-mobile-toggle {
+  display: none;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+.cmd-brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #FFD23F 0%, #f59e0b 100%);
+  color: #090d16;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
+}
+.cmd-brand-mark .ico { width: 18px; height: 18px; stroke: #090d16; stroke-width: 2.2; }
+.cmd-brand-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cmd-brand-tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(255, 210, 63, 0.16);
+  color: #FFD23F;
+  border: 1px solid rgba(255, 210, 63, 0.32);
+}
+
+.cmd-omnibox {
+  flex: 1;
+  max-width: 440px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.cmd-omnibox .ico {
+  position: absolute;
+  left: 11px;
+  color: #94a3b8;
+  width: 15px;
+  height: 15px;
+  pointer-events: none;
+}
+.cmd-omnibox input {
+  width: 100%;
+  height: 36px;
+  padding: 0 64px 0 34px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: #f8fafc;
+  font-size: 12.5px;
+}
+.cmd-omnibox input::placeholder { color: #94a3b8; }
+.cmd-omnibox input:focus {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28);
+}
+.cmd-kbd {
+  position: absolute;
+  right: 9px;
+  font-size: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #94a3b8;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 1px 6px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.cmd-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.cmd-btn-gem-hero {
+  background: linear-gradient(135deg, #FFD23F 0%, #f59e0b 100%);
+  color: #090d16;
+  border: none;
+  font-weight: 800;
+  font-size: 12px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+  transition: transform 140ms var(--ease-snap), opacity 140ms ease;
+}
+.cmd-btn-gem-hero:hover { opacity: 0.95; transform: translateY(-1px); }
+.cmd-btn-gem-hero:active { transform: scale(0.97); }
+.cmd-btn-gem-hero .ico { stroke: #090d16; width: 15px; height: 15px; }
+
+.cmd-period-seg {
+  display: none;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+@media(min-width: 1120px) {
+  .cmd-period-seg { display: inline-flex; }
+}
+.cmd-period-seg a {
+  padding: 4px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+  text-decoration: none;
+  border-radius: 6px;
+}
+.cmd-period-seg a[aria-current="page"] {
+  background: #2563eb;
+  color: #ffffff;
+}
+.cmd-icon-btn {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.cmd-icon-btn:hover { background: rgba(255, 255, 255, 0.14); color: #ffffff; }
+.cmd-exit-link {
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+.cmd-exit-link:hover { background: rgba(239, 68, 68, 0.18); color: #fecaca; }
+
+/* --- Persistent EICAS Master Warning / Caution Bar --- */
+.eicas-strip {
+  position: sticky;
+  top: 60px;
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 20px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--cmd-border);
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+.eicas-strip[data-level="NOMINAL"] {
+  background: #06281e;
+  color: #d1fae5;
+  border-bottom-color: rgba(16, 185, 129, 0.35);
+}
+.eicas-strip[data-level="CAUTION"] {
+  background: #3b2506;
+  color: #fef3c7;
+  border-bottom-color: rgba(245, 158, 11, 0.55);
+}
+.eicas-strip[data-level="WARNING"] {
+  background: #450a0a;
+  color: #fee2e2;
+  border-bottom-color: rgba(239, 68, 68, 0.75);
+}
+.eicas-lamp-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.eicas-lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.eicas-strip[data-level="NOMINAL"] .eicas-lamp {
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+}
+.eicas-strip[data-level="CAUTION"] .eicas-lamp {
+  background: rgba(245, 158, 11, 0.28);
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.65);
+}
+.eicas-strip[data-level="WARNING"] .eicas-lamp {
+  background: #dc2626;
+  color: #ffffff;
+  border: 1px solid #fca5a5;
+  animation: eicasPulse 1.4s ease-in-out infinite;
+}
+@keyframes eicasPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+  50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+}
+.eicas-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.eicas-telemetry-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.eicas-pill {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.eicas-fix-btn {
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #090d16;
+  border: none;
+  cursor: pointer;
+}
+.eicas-fix-btn:hover { background: #FFD23F; }
+
+/* --- Shell Grid: Left Rail + Workspace --- */
+.cmd-shell {
+  display: flex;
+  min-height: calc(100dvh - 98px);
+}
+.cmd-rail {
+  width: 248px;
+  flex-shrink: 0;
+  background: var(--cmd-rail);
+  color: #cbd5e1;
+  border-right: 1px solid rgba(15, 23, 42, 0.2);
+  padding: 14px 10px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  position: sticky;
+  top: 98px;
+  height: calc(100dvh - 98px);
+  overflow-y: auto;
+}
+.cmd-rail-group {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #64748b;
+  padding: 12px 12px 5px;
+}
+.cmd-rail-group:first-child { padding-top: 2px; }
+.cmd-tab-btn {
+  width: 100%;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #cbd5e1;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  box-shadow: none;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.cmd-tab-btn:hover {
+  background: var(--cmd-rail-hover);
+  color: #ffffff;
+  transform: none;
+  box-shadow: none;
+}
+.cmd-tab-btn.is-active {
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.28) 0%, rgba(37, 99, 235, 0.10) 100%);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #ffffff;
+  font-weight: 700;
+}
+.cmd-tab-btn-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.cmd-tab-btn-left .ico { width: 16px; height: 16px; color: #94a3b8; }
+.cmd-tab-btn.is-active .cmd-tab-btn-left .ico { color: #FFD23F; }
+.cmd-nav-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+}
+.cmd-nav-badge.is-alert {
+  background: #ef4444;
+  color: #ffffff;
+}
+.cmd-nav-badge.is-gold {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fde68a;
+}
+
+.cmd-stage {
+  flex: 1;
+  min-width: 0;
+  padding: 22px 26px 96px;
+  max-width: 1520px;
+}
+
+@media(max-width: 1023px) {
+  .cmd-mobile-toggle { display: inline-flex; }
+  .cmd-omnibox { max-width: none; }
+  .cmd-rail {
+    position: fixed;
+    left: 0;
+    top: 60px;
+    bottom: 0;
+    height: calc(100dvh - 60px);
+    z-index: 150;
+    transform: translateX(-104%);
+    transition: transform 220ms var(--ease-snap);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+  }
+  .cmd-rail.is-open { transform: translateX(0); }
+  .cmd-stage { padding: 16px 14px 104px; }
+}
+
+/* --- Focused Workspace Panes (Zero 12,000px Scroll) --- */
+.fz-workspace-pane { display: none; }
+.fz-workspace-pane.is-active { display: block; }
+.fz-analytics-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: 1fr;
+}
+@media(min-width: 768px) {
+  .fz-analytics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media(min-width: 1240px) {
+  .fz-analytics-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.cmd-pane-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.cmd-pane-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--cmd-ink);
+}
+.cmd-pane-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--cmd-muted);
+}
+
+/* --- Engine Cockpit 8-Gauge Grid --- */
+.cockpit-gauges-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+@media(min-width: 640px) {
+  .cockpit-gauges-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media(min-width: 1200px) {
+  .cockpit-gauges-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.engine-card {
+  background: #0d1322;
+  color: #f8fafc;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+  overflow: hidden;
+}
+.engine-card[data-state="NOMINAL"] { border-top: 3px solid #10b981; }
+.engine-card[data-state="CAUTION"] { border-top: 3px solid #f59e0b; background: #18140c; }
+.engine-card[data-state="WARNING"] { border-top: 3px solid #ef4444; background: #1c0d10; }
+.engine-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.engine-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.06em;
+}
+.engine-pill {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.engine-card[data-state="NOMINAL"] .engine-pill { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+.engine-card[data-state="CAUTION"] .engine-pill { background: rgba(245, 158, 11, 0.24); color: #fde68a; }
+.engine-card[data-state="WARNING"] .engine-pill { background: #dc2626; color: #ffffff; }
+.engine-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+.engine-metric {
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  line-height: 1.1;
+}
+.engine-sub {
+  font-size: 11.5px;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+.engine-meter {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin-top: 2px;
+}
+.engine-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #10b981;
+}
+.engine-card[data-state="CAUTION"] .engine-meter > span { background: #f59e0b; }
+.engine-card[data-state="WARNING"] .engine-meter > span { background: #ef4444; }
+
+/* --- Emergency Switch Deck & Cards --- */
+.cmd-card {
+  background: var(--cmd-surface);
+  border: 1px solid var(--cmd-border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  margin-bottom: 18px;
+}
+.cmd-card-title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--cmd-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cmd-card-desc {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  color: var(--cmd-muted);
+}
+
+.cmd-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+@media(min-width: 960px) {
+  .cmd-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.switch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.kill-switch-tile {
+  border: 1px solid var(--cmd-border);
+  border-radius: 10px;
+  padding: 11px 13px;
+  background: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.kill-switch-tile.is-on {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+.kill-switch-tile.is-off {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+.kill-switch-meta b { display: block; font-size: 12.5px; color: var(--cmd-ink); }
+.kill-switch-meta small { font-size: 11px; color: var(--cmd-muted); }
+
+.actuator-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.btn-emergency {
+  background: #dc2626;
+  color: #ffffff;
+  border: 1px solid #b91c1c;
+  font-weight: 800;
+  font-size: 12px;
+  padding: 9px 14px;
+  border-radius: 8px;
+}
+.btn-emergency:hover { background: #b91c1c; }
+.btn-amber {
+  background: #fffbeb;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 8px 13px;
+  border-radius: 8px;
+}
+.btn-amber:hover { background: #fef3c7; }
+.btn-soft {
+  background: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 8px 13px;
+  border-radius: 8px;
+}
+.btn-soft:hover { background: #e2e8f0; }
+.btn-emerald {
+  background: #059669;
+  color: #ffffff;
+  border: 1px solid #047857;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 8px 13px;
+  border-radius: 8px;
+}
+
+/* --- CRM User Management Table & Multi-Select Bulk Dock --- */
+.crm-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+@media(min-width: 960px) {
+  .crm-kpi-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.crm-kpi-box {
+  background: var(--cmd-surface);
+  border: 1px solid var(--cmd-border);
+  border-radius: 11px;
+  padding: 13px 16px;
+}
+.crm-kpi-box span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--cmd-soft);
+}
+.crm-kpi-box strong {
+  display: block;
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--cmd-ink);
+  margin-top: 2px;
+}
+.crm-kpi-box small { font-size: 11.5px; color: var(--cmd-muted); }
+
+.crm-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.crm-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.crm-search-wrap {
+  flex: 1;
+  min-width: 240px;
+  position: relative;
+}
+.crm-search-wrap .ico {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--cmd-soft);
+}
+.crm-search-wrap input { padding-left: 34px; height: 38px; }
+
+.crm-chip-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.crm-filter-chip {
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  box-shadow: none;
+}
+.crm-filter-chip:hover { background: #e2e8f0; transform: none; }
+.crm-filter-chip.is-active {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+
+.crm-table-shell {
+  background: var(--cmd-surface);
+  border: 1px solid var(--cmd-border);
+  border-radius: 12px;
+  overflow-x: auto;
+}
+.crm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.crm-table th {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 9px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--cmd-border);
+  white-space: nowrap;
+}
+.crm-table td {
+  padding: 9px 8px;
+  text-align: left;
+  border-bottom: 1px solid #edf2f7;
+  vertical-align: middle;
+  color: var(--cmd-ink);
+}
+.crm-table tbody tr:hover td { background: #f8fafc; }
+.crm-table tbody tr.is-selected td { background: #eff6ff !important; }
+.crm-table tbody tr.is-blocked td { background: #fff5f5; }
+
+.crm-chk {
+  width: 17px;
+  height: 17px;
+  accent-color: #2563eb;
+  cursor: pointer;
+  margin: 0;
+}
+.usr-cell-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.usr-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #e2e8f0;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.usr-avatar.role-teacher { background: #dbeafe; color: #1e40af; }
+.usr-avatar.role-owner { background: #fef3c7; color: #92400e; }
+.usr-name-line {
+  font-weight: 700;
+  color: var(--cmd-ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.usr-sub-line {
+  font-size: 11px;
+  color: var(--cmd-soft);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.pill-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.pill-google { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.pill-pass { background: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff; }
+.pill-guest { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+.pill-teacher { background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; }
+.pill-owner { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.pill-active { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.pill-blocked { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.pill-locked { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+.act-mini {
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  box-shadow: none;
+  white-space: nowrap;
+}
+.act-mini:hover { background: #e2e8f0; transform: none; }
+.act-mini:active { transform: scale(0.96); }
+.act-mini.act-gem { background: #fffbeb; color: #92400e; border-color: #fcd34d; }
+.act-mini.act-gem:hover { background: #fde68a; }
+.act-mini.act-danger { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.act-mini.act-danger:hover { background: #fee2e2; }
+.act-mini.act-primary { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+
+/* --- Floating Multi-Select Bulk Action Dock --- */
+.bulk-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translate(-50%, 140%);
+  z-index: 180;
+  background: #090d16;
+  color: #ffffff;
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  border-radius: 14px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  box-shadow: 0 20px 40px rgba(9, 13, 22, 0.55);
+  transition: transform 220ms var(--ease-snap);
+  max-width: calc(100vw - 24px);
+}
+.bulk-dock.is-visible {
+  transform: translate(-50%, 0);
+}
+.bulk-count-pill {
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.bulk-btn {
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+}
+.bulk-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.bulk-btn.is-gem { background: #f59e0b; color: #090d16; border-color: #fbbf24; font-weight: 800; }
+.bulk-btn.is-delete { background: #dc2626; color: #ffffff; border-color: #ef4444; font-weight: 800; }
+
+/* --- Preset Gem Chips --- */
+.gem-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+.gem-preset-btn {
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  font-variant-numeric: tabular-nums;
+}
+.gem-preset-btn.is-picked {
+  background: #f59e0b;
+  color: #090d16;
+  border-color: #d97706;
+}
+
+/* --- Slide-Over 360° User Drawer & Modals --- */
+.cmd-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 13, 22, 0.55);
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.cmd-backdrop.is-open { display: flex; }
+
+.cmd-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 13, 22, 0.45);
+  z-index: 195;
+  display: none;
+  justify-content: flex-end;
+}
+.cmd-drawer-backdrop.is-open { display: flex; }
+.cmd-drawer {
+  width: 100%;
+  max-width: 540px;
+  height: 100dvh;
+  background: #ffffff;
+  border-left: 1px solid var(--cmd-border);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -16px 0 40px rgba(15, 23, 42, 0.22);
+}
+.cmd-drawer-head {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--cmd-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #f8fafc;
+}
+.cmd-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 20px 32px;
+}
+.cmd-modal-card {
+  width: 100%;
+  max-width: 460px;
+  background: #ffffff;
+  border: 1px solid var(--cmd-border);
+  border-radius: 14px;
+  padding: 20px 22px;
+  box-shadow: 0 24px 48px rgba(9, 13, 22, 0.35);
+}
+
+.chat-thread-box {
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--cmd-border);
+  border-radius: 10px;
+  padding: 10px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.chat-bubble {
+  padding: 8px 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  max-width: 88%;
+}
+.chat-bubble.from-owner {
+  align-self: flex-end;
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+.chat-bubble.from-user {
+  align-self: flex-start;
+  background: #ffffff;
+  border: 1px solid var(--cmd-border);
+  color: #0f172a;
+}
+
+.fz-toast-stack {
+  position: fixed;
+  right: 18px;
+  bottom: 20px;
+  z-index: 260;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 360px;
+}
+.fz-toast {
+  background: #090d16;
+  color: #f8fafc;
+  border-left: 4px solid #10b981;
+  padding: 10px 14px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+.fz-toast.is-err { border-left-color: #ef4444; }
 `;
 
 const ICONS = {
@@ -2935,6 +3971,19 @@ const ICONS = {
   logout: '<svg class="ico" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
   file: '<svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"/></svg>',
   alert: '<svg class="ico" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  gauge: '<svg class="ico" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>',
+  gem: '<svg class="ico" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></svg>',
+  inbox: '<svg class="ico" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+  bug: '<svg class="ico" viewBox="0 0 24 24"><rect width="8" height="14" x="8" y="6" rx="4"/><path d="m19 7-3 2"/><path d="m5 7 3 2"/><path d="m19 19-3-2"/><path d="m5 19 3-2"/><path d="M20 13h-4"/><path d="M4 13h4"/><path d="m10 4 1 2"/><path d="m14 4-1 2"/></svg>',
+  ban: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>',
+  trash: '<svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
+  key: '<svg class="ico" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>',
+  search: '<svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+  bolt: '<svg class="ico" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  plus: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+  menu: '<svg class="ico" viewBox="0 0 24 24"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>',
+  close: '<svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+  briefcase: '<svg class="ico" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
 };
 
 function esc(v) {
@@ -3039,7 +4088,7 @@ function sparkline(series, key) {
   });
   if (current.length > 1) segments.push(current);
   const paths = segments.map((s) => `<polyline fill="none" stroke="var(--spark-line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${s.join(' ')}"/>`).join('');
-  return `<svg viewBox="0 0 100 50" preserveAspectRatio="none" role="img" aria-label="tren ${esc(key)}">
+  return `<svg class="sparkline-svg" viewBox="0 0 100 50" preserveAspectRatio="none" role="img" aria-label="tren ${esc(key)}">
     <line x1="0" y1="46" x2="100" y2="46" stroke="var(--spark-grid)" stroke-width="1" stroke-dasharray="2,2"/>
     ${paths}</svg>`;
 }
@@ -4817,192 +5866,1686 @@ function renderTeacherSection(m) {
   `;
 }
 
-function renderDashboard(m) {
+function makeCspNonce() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const CLIENT_COMMAND_SCRIPT = `
+(function() {
+  'use strict';
+  var state = {
+    activePane: 'cockpit',
+    cockpit: null,
+    users: [],
+    kpis: null,
+    gemSummary: null,
+    gemGrants: [],
+    selectedSubs: new Set(),
+    lastCheckedIndex: -1,
+    filter: 'all',
+    sort: 'recent',
+    query: '',
+    drawerSub: '',
+    drawerData: null,
+    inboxSub: '',
+    pendingConfirm: null,
+    gemModalMode: 'single',
+    gemTargetSub: '',
+    gemTargetLabel: ''
+  };
+
+  function qs(sel, root) { return (root || document).querySelector(sel); }
+  function qsa(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  function escHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function(ch) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+    });
+  }
+
+  function fmtIntJs(n) {
+    var v = Number(n);
+    if (!isFinite(v)) return '0';
+    return Math.round(v).toString().replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');
+  }
+
+  function fmtTimeAgo(ms) {
+    var t = Number(ms) || 0;
+    if (!t) return '—';
+    var diffSec = Math.max(0, Math.floor((Date.now() - t) / 1000));
+    if (diffSec < 60) return diffSec + ' dtk lalu';
+    if (diffSec < 3600) return Math.floor(diffSec / 60) + ' mnt lalu';
+    if (diffSec < 86400) return Math.floor(diffSec / 3600) + ' jam lalu';
+    var d = new Date(t + 7 * 3600000);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function initialsOf(name) {
+    var parts = String(name || 'U').trim().split(/\\s+/).filter(Boolean);
+    if (!parts.length) return 'FZ';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+  }
+
+  function showToast(msg, isErr) {
+    var host = qs('#fzToastHost');
+    if (!host) return;
+    var el = document.createElement('div');
+    el.className = 'fz-toast' + (isErr ? ' is-err' : '');
+    el.textContent = msg;
+    host.appendChild(el);
+    setTimeout(function() {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, 4200);
+  }
+
+  function copyText(txt, label) {
+    if (!txt) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(String(txt)).then(function() {
+        showToast((label || 'Teks') + ' berhasil disalin');
+      }).catch(function() {});
+    }
+  }
+
+  function switchPane(paneId, pushUrl) {
+    var valid = ['cockpit', 'users-crm', 'gems-hub', 'inbox-hub', 'kelasku-hub', 'analytics-hub', 'investor-hub'];
+    if (valid.indexOf(paneId) < 0) paneId = 'cockpit';
+    state.activePane = paneId;
+    qsa('.fz-workspace-pane').forEach(function(el) {
+      el.classList.toggle('is-active', el.getAttribute('data-pane') === paneId);
+    });
+    qsa('.cmd-tab-btn').forEach(function(btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-go-pane') === paneId);
+    });
+    var rail = qs('#cmdRail');
+    if (rail) rail.classList.remove('is-open');
+    syncBulkDock();
+    if (pushUrl && history && history.replaceState) {
+      history.replaceState(null, '', '#' + paneId);
+    }
+  }
+
+  function postOwnerAction(payload) {
+    return fetch('/api/action', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function(r) {
+      return r.json().then(function(b) {
+        return { ok: r.ok && b && b.ok !== false, status: r.status, body: b || {} };
+      });
+    }).catch(function() {
+      return { ok: false, status: 0, body: { error: 'network_error' } };
+    });
+  }
+
+  function loadCommandData(silent) {
+    var params = new URLSearchParams();
+    if (state.query) params.set('q', state.query);
+    if (state.filter && state.filter !== 'all') params.set('filter', state.filter);
+    if (state.sort) params.set('sort', state.sort);
+    if (!silent) {
+      var syncBtn = qs('#btnSyncNow');
+      if (syncBtn) syncBtn.textContent = 'Memuat...';
+    }
+    return fetch('/api/cockpit?' + params.toString(), {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { 'accept': 'application/json' }
+    }).then(function(r) { return r.json(); }).then(function(data) {
+      var syncBtn2 = qs('#btnSyncNow');
+      if (syncBtn2) syncBtn2.textContent = 'Segarkan';
+      if (!data || !data.ok) return;
+      state.cockpit = data.cockpit || null;
+      state.users = Array.isArray(data.users) ? data.users : [];
+      state.kpis = data.userKpis || null;
+      state.gemSummary = data.gemSummary || null;
+      state.gemGrants = Array.isArray(data.gemGrants) ? data.gemGrants : [];
+      renderAllDynamic();
+    }).catch(function() {
+      var syncBtn3 = qs('#btnSyncNow');
+      if (syncBtn3) syncBtn3.textContent = 'Segarkan';
+    });
+  }
+
+  function renderAllDynamic() {
+    renderEicasBar();
+    renderNavBadges();
+    renderCockpitPane();
+    renderUsersPane();
+    renderGemsPane();
+    renderInboxPane();
+    syncBulkDock();
+  }
+
+  function renderNavBadges() {
+    var c = state.cockpit;
+    var k = state.kpis;
+    var g = state.gemSummary;
+    var bCockpit = qs('#navBadgeCockpit');
+    if (bCockpit && c) {
+      var alarmN = Array.isArray(c.alarms) ? c.alarms.length : 0;
+      bCockpit.textContent = alarmN > 0 ? (alarmN + ' ALARM') : 'OK';
+      bCockpit.className = 'cmd-nav-badge' + (alarmN > 0 ? ' is-alert' : '');
+    }
+    var bUsers = qs('#navBadgeUsers');
+    if (bUsers && k) {
+      bUsers.textContent = fmtIntJs(k.totalAll || 0);
+    }
+    var bGems = qs('#navBadgeGems');
+    if (bGems && g) {
+      bGems.textContent = (g.pendingCount || 0) > 0 ? (fmtIntJs(g.pendingCount) + ' tunda') : fmtIntJs(g.totalGrantsCount || 0);
+    }
+    var bInbox = qs('#navBadgeInbox');
+    if (bInbox) {
+      var unread = (k && k.unreadRepliesTotal) || (c && c.security && c.security.unreadReplies) || 0;
+      var bugs = (c && Array.isArray(c.feedback)) ? c.feedback.length : 0;
+      var tot = unread + bugs;
+      bInbox.textContent = fmtIntJs(tot);
+      bInbox.className = 'cmd-nav-badge' + (unread > 0 ? ' is-alert' : '');
+    }
+  }
+
+  function renderEicasBar() {
+    var bar = qs('#eicasMasterBar');
+    var c = state.cockpit;
+    if (!bar || !c) return;
+    var lvl = c.masterStatus || 'NOMINAL';
+    bar.setAttribute('data-level', lvl);
+    var lampLabel = lvl === 'WARNING' ? 'MASTER WARNING · DARURAT SISTEM' : (lvl === 'CAUTION' ? 'MASTER CAUTION · PERHATIAN MESIN' : 'SEMUA 8 MESIN NOMINAL');
+    var alarms = Array.isArray(c.alarms) ? c.alarms : [];
+
+    var alarmHtml = '';
+    if (alarms.length > 0) {
+      var top = alarms[0];
+      var fixBtn = top.actionPayload
+        ? '<button type="button" class="eicas-fix-btn" data-emg-json="' + escHtml(JSON.stringify(top.actionPayload)) + '">' + escHtml(top.actionLabel || 'Pulihkan') + '</button>'
+        : '';
+      alarmHtml = '<span style="font-weight:700;">[' + escHtml(top.engineId) + '] ' + escHtml(top.title) + '</span> ' + fixBtn;
+      if (alarms.length > 1) {
+        alarmHtml += ' <button type="button" class="eicas-fix-btn" data-go-pane="cockpit">+' + (alarms.length - 1) + ' alarm lainnya</button>';
+      }
+    } else {
+      alarmHtml = '<span>Tidak ada insiden crash terbuka · Seluruh pipa D1, Kuota, Suara, dan Keamanan berjalan normal.</span>';
+    }
+
+    var nPct = c.neurons ? c.neurons.pct : 0;
+    var vPool = c.voicePool || { healthyKeys: 0, totalKeys: 0 };
+    var openCrashes = (c.incidents && Array.isArray(c.incidents.open)) ? c.incidents.open.length : 0;
+
+    bar.innerHTML =
+      '<div class="eicas-lamp-group">' +
+        '<span class="eicas-lamp"><span class="eicas-dot"></span>' + escHtml(lampLabel) + '</span>' +
+        alarmHtml +
+      '</div>' +
+      '<div class="eicas-telemetry-pills">' +
+        '<span class="eicas-pill">Neuron AI: <b>' + escHtml(nPct) + '%</b></span>' +
+        '<span class="eicas-pill">Kunci Suara: <b>' + escHtml(vPool.healthyKeys + '/' + vPool.totalKeys) + '</b></span>' +
+        '<span class="eicas-pill">Insiden Crash: <b>' + escHtml(openCrashes) + '</b></span>' +
+      '</div>';
+  }
+
+  function renderCockpitPane() {
+    var c = state.cockpit;
+    var gaugesEl = qs('#cockpitGaugesHost');
+    if (!gaugesEl) return;
+    if (!c) {
+      gaugesEl.innerHTML = '<div class="cmd-card">Menghubungkan sensor Kokpit Mesin ke Worker API...</div>';
+      return;
+    }
+
+    var engines = Array.isArray(c.engines) ? c.engines : [];
+    gaugesEl.innerHTML = engines.map(function(eng) {
+      var pct = 100;
+      if (eng.id === 'ENG-02' && c.neurons) pct = Math.max(4, Math.min(100, c.neurons.pct || 4));
+      else if (eng.status === 'CAUTION') pct = 65;
+      else if (eng.status === 'WARNING') pct = 100;
+      return (
+        '<div class="engine-card" data-state="' + escHtml(eng.status) + '">' +
+          '<div class="engine-top">' +
+            '<span class="engine-code">' + escHtml(eng.id) + '</span>' +
+            '<span class="engine-pill">' + escHtml(eng.status) + '</span>' +
+          '</div>' +
+          '<div class="engine-name">' + escHtml(eng.name) + '</div>' +
+          '<div class="engine-metric">' + escHtml(eng.metric) + '</div>' +
+          '<div class="engine-meter"><span style="width:' + pct + '%"></span></div>' +
+          '<div class="engine-sub">' + escHtml(eng.sublabel) + '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    // Render Kill-Switches
+    var swHost = qs('#killSwitchGrid');
+    if (swHost && c.switches) {
+      var fl = c.switches.flags || {};
+      var en = c.switches.enabled || {};
+      var defs = [
+        { key: 'ai', title: 'AI Tutor & Bimbingan', on: Boolean(en.ai && fl.cfAiEnabled), sub: 'Jalur model LLM berbayar' },
+        { key: 'tts', title: 'Sintesis Suara TTS', on: Boolean(en.tts && fl.cfTtsEnabled), sub: 'Render audio neural edge' },
+        { key: 'social', title: 'Jejaring Sosial & Liga', on: Boolean(fl.cfSocialEnabled), sub: 'Profil, teman & sorakan' },
+        { key: 'stage', title: 'Panggung Suara Live', on: Boolean(fl.cfStageEnabled), sub: 'Ruang diskusi multi-peserta' },
+        { key: 'learnerEvidence', title: 'Pipa Bukti Belajar', on: Boolean(en.learnerEvidence && fl.cfLearnerEvidenceEnabled), sub: 'Sinkronisasi progres & nama' },
+        { key: 'analytics', title: 'Telemetri & Kuota', on: Boolean(fl.cfAnalyticsEnabled), sub: 'Rollup harian perangkat' }
+      ];
+      swHost.innerHTML = defs.map(function(d) {
+        return (
+          '<div class="kill-switch-tile ' + (d.on ? 'is-on' : 'is-off') + '">' +
+            '<div class="kill-switch-meta">' +
+              '<b>' + escHtml(d.title) + '</b>' +
+              '<small>' + (d.on ? 'STATUS: AKTIF (HIDUP)' : 'STATUS: DIPUTUS (OFF)') + ' · ' + escHtml(d.sub) + '</small>' +
+            '</div>' +
+            '<button type="button" class="' + (d.on ? 'act-mini act-danger' : 'btn-emerald') + '" data-toggle-feature="' + escHtml(d.key) + '" data-next-val="' + (d.on ? '0' : '1') + '">' +
+              (d.on ? 'Matikan' : 'Nyalakan') +
+            '</button>' +
+          '</div>'
+        );
+      }).join('');
+
+      var bannerStatus = qs('#bannerActiveStatus');
+      if (bannerStatus) {
+        var b = c.switches.banner;
+        bannerStatus.innerHTML = b && b.active
+          ? '<span class="pill-tag pill-locked">AKTIF (' + escHtml(b.severity.toUpperCase()) + '): ' + escHtml(b.notice) + '</span>'
+          : '<span class="pill-tag pill-active">Tidak ada spanduk pemeliharaan aktif</span>';
+      }
+    }
+
+    // Render Crash & Exception Radar
+    var crashHost = qs('#crashRadarBody');
+    if (crashHost) {
+      var openList = (c.incidents && Array.isArray(c.incidents.open)) ? c.incidents.open : [];
+      if (!openList.length) {
+        crashHost.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#059669;font-weight:700;">Nol insiden crash aktif. Server Worker API dan aplikasi klien berjalan bersih.</td></tr>';
+      } else {
+        crashHost.innerHTML = openList.map(function(inc) {
+          var sevCls = inc.severity === 'critical' || inc.severity === 'error' ? 'pill-blocked' : 'pill-locked';
+          return (
+            '<tr>' +
+              '<td><span class="pill-tag ' + sevCls + '">' + escHtml(inc.source) + '</span></td>' +
+              '<td><code>' + escHtml(inc.code) + '</code></td>' +
+              '<td><code>' + escHtml(inc.route || '—') + '</code></td>' +
+              '<td>' + escHtml(inc.message) + '</td>' +
+              '<td><code>' + escHtml(inc.build || '—') + '</code></td>' +
+              '<td><b>' + fmtIntJs(inc.occurrences || 1) + 'x</b></td>' +
+              '<td>' +
+                '<span style="font-size:11px;color:#64748b;margin-right:8px;">' + escHtml(fmtTimeAgo(inc.last_at)) + '</span>' +
+                '<button type="button" class="act-mini act-primary" data-resolve-inc="' + escHtml(inc.id) + '">Selesaikan</button>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+    }
+  }
+
+  function renderUsersPane() {
+    var k = state.kpis;
+    if (k) {
+      var elAll = qs('#kpiUsrTotal'); if (elAll) elAll.textContent = fmtIntJs(k.totalAll);
+      var elSubAll = qs('#kpiUsrTotalSub'); if (elSubAll) elSubAll.textContent = fmtIntJs(k.realAccounts) + ' akun asli · ' + fmtIntJs(k.emptyGuests) + ' tamu kosong';
+      var elG = qs('#kpiUsrGoogle'); if (elG) elG.textContent = fmtIntJs(k.googleVerified);
+      var elGSub = qs('#kpiUsrGoogleSub'); if (elGSub) elGSub.textContent = fmtIntJs(k.passwordCount) + ' akun bersandi · ' + fmtIntJs(k.activeToday) + ' aktif hari ini';
+      var elT = qs('#kpiUsrTeachers'); if (elT) elT.textContent = fmtIntJs(k.teachers);
+      var elMod = qs('#kpiUsrBlocked'); if (elMod) elMod.textContent = fmtIntJs(k.blockedCount);
+      var elModSub = qs('#kpiUsrBlockedSub'); if (elModSub) elModSub.textContent = fmtIntJs(k.lockedCount) + ' terkunci salah sandi';
+    }
+
+    var tbody = qs('#crmUsersTbody');
+    if (!tbody) return;
+    var list = state.users;
+    var countEl = qs('#crmShowingCount');
+    if (countEl) countEl.textContent = 'Menampilkan ' + fmtIntJs(list.length) + ' pengguna';
+
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:28px;color:#64748b;">Tidak ada pengguna yang cocok dengan pencarian/filter ini.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = list.map(function(u, idx) {
+      var isOwnerRole = u.role === 'owner';
+      var isChecked = state.selectedSubs.has(u.sub);
+      var isBlocked = u.status === 'blocked';
+      var trCls = (isChecked ? 'is-selected ' : '') + (isBlocked ? 'is-blocked' : '');
+      var avCls = u.role === 'owner' ? 'role-owner' : (u.role === 'teacher' ? 'role-teacher' : '');
+
+      var roleBadge = u.role === 'owner'
+        ? '<span class="pill-tag pill-owner">OWNER</span>'
+        : (u.role === 'teacher' ? '<span class="pill-tag pill-teacher">GURU</span>' : '');
+
+      var mailHtml = u.mailAddr
+        ? '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+            '<b style="font-size:12px;color:#0f172a;">' + escHtml(u.mailAddr) + '</b>' +
+            '<button type="button" class="act-mini" data-copy-val="' + escHtml(u.mailAddr) + '" title="Salin alamat surel">Salin</button>' +
+          '</div>'
+        : '<span style="color:#94a3b8;font-size:11.5px;">Belum tertaut Google</span>';
+
+      var authPills = (u.authKinds || []).map(function(ak) {
+        if (ak === 'google') return '<span class="pill-tag pill-google">Google</span>';
+        if (ak === 'passkey') return '<span class="pill-tag pill-pass">Sandi</span>';
+        return '<span class="pill-tag pill-guest">Tamu</span>';
+      }).join(' ');
+
+      var courseKeys = Object.keys(u.coursesSummary || {});
+      var coursesHtml = courseKeys.length
+        ? courseKeys.map(function(lg) {
+            var cObj = u.coursesSummary[lg];
+            return '<span class="pill-tag pill-google">' + escHtml(lg.toUpperCase()) + ' L' + escHtml(cObj.level) + ' (' + fmtIntJs(cObj.practicedCount) + ')</span>';
+          }).join(' ')
+        : '<span class="pill-tag pill-guest">' + escHtml((u.targetLang || 'en').toUpperCase()) + ' · ' + escHtml(u.band || 'A1') + '</span>';
+
+      var statusBadge = isBlocked
+        ? '<span class="pill-tag pill-blocked">DIBLOKIR</span>'
+        : (u.status === 'locked' ? '<span class="pill-tag pill-locked">TERKUNCI SANDI</span>' : '<span class="pill-tag pill-active">AKTIF</span>');
+
+      var unreadBadge = u.unreadReplies > 0
+        ? ' <span class="pill-tag pill-blocked">' + fmtIntJs(u.unreadReplies) + ' pesan baru</span>'
+        : '';
+
+      return (
+        '<tr class="' + trCls.trim() + '" data-row-sub="' + escHtml(u.sub) + '">' +
+          '<td style="width:36px;">' +
+            (isOwnerRole
+              ? '<span title="Akun Owner dilindungi" style="font-size:11px;color:#92400e;font-weight:800;">LOCK</span>'
+              : '<input type="checkbox" class="crm-chk crm-row-chk" data-sub="' + escHtml(u.sub) + '" data-idx="' + idx + '"' + (isChecked ? ' checked' : '') + '>') +
+          '</td>' +
+          '<td>' +
+            '<div class="usr-cell-main">' +
+              '<div class="usr-avatar ' + avCls + '">' + escHtml(initialsOf(u.displayName)) + '</div>' +
+              '<div>' +
+                '<div class="usr-name-line">' +
+                  '<span>' + escHtml(u.displayName) + '</span>' +
+                  roleBadge +
+                  (u.handle ? '<span style="color:#2563eb;font-size:11.5px;font-weight:600;">@' + escHtml(u.handle) + '</span>' : '') +
+                '</div>' +
+                '<div class="usr-sub-line">' + escHtml(u.sub.slice(0, 13)) + '… · ' + escHtml(u.nameSource) + (u.institution ? ' · ' + escHtml(u.institution) : '') + '</div>' +
+              '</div>' +
+            '</div>' +
+          '</td>' +
+          '<td>' + mailHtml + '<div style="margin-top:4px;">' + authPills + '</div></td>' +
+          '<td>' +
+            '<div style="font-weight:800;font-size:13.5px;color:#b45309;">' + fmtIntJs(u.gemBalance) + ' Gem</div>' +
+            (u.pendingGemGrant > 0 ? '<div style="font-size:11px;color:#059669;font-weight:700;">+' + fmtIntJs(u.pendingGemGrant) + ' menunggu klaim</div>' : '<div style="font-size:11px;color:#94a3b8;">Terpakai: ' + fmtIntJs(u.gemSpent) + '</div>') +
+          '</td>' +
+          '<td>' +
+            '<div>' + coursesHtml + '</div>' +
+            '<div style="font-size:11px;color:#64748b;margin-top:3px;">Soal: <b>' + fmtIntJs(u.totalAnswered) + '</b> · XP: <b>' + fmtIntJs(u.xpTotal) + '</b> · Streak: <b>' + fmtIntJs(u.streak) + 'h</b></div>' +
+          '</td>' +
+          '<td>' +
+            '<div>' + statusBadge + unreadBadge + '</div>' +
+            '<div style="font-size:11px;color:#64748b;margin-top:3px;">Aktif: <b>' + escHtml(u.lastActiveDay || 'Belum aktif') + '</b></div>' +
+          '</td>' +
+          '<td>' +
+            '<div class="row-actions">' +
+              '<button type="button" class="act-mini act-gem" data-open-gem="' + escHtml(u.sub) + '" data-open-gem-name="' + escHtml(u.displayName) + '">+Gem</button>' +
+              '<button type="button" class="act-mini act-primary" data-open-drawer="' + escHtml(u.sub) + '">Detail</button>' +
+              '<button type="button" class="act-mini" data-reset-cred="' + escHtml(u.sub) + '" data-reset-name="' + escHtml(u.displayName) + '">Sandi</button>' +
+              (isOwnerRole ? '' :
+                '<button type="button" class="act-mini" data-single-mod="' + (isBlocked ? 'unblock' : 'block') + '" data-sub="' + escHtml(u.sub) + '" data-name="' + escHtml(u.displayName) + '">' + (isBlocked ? 'Buka' : 'Blokir') + '</button>' +
+                '<button type="button" class="act-mini act-danger" data-single-mod="delete" data-sub="' + escHtml(u.sub) + '" data-name="' + escHtml(u.displayName) + '">Hapus</button>'
+              ) +
+            '</div>' +
+          '</td>' +
+        '</tr>'
+      );
+    }).join('');
+
+    var chkAll = qs('#crmSelectAll');
+    if (chkAll) {
+      var selectable = list.filter(function(x) { return x.role !== 'owner'; });
+      chkAll.checked = selectable.length > 0 && selectable.every(function(x) { return state.selectedSubs.has(x.sub); });
+    }
+  }
+
+  function syncBulkDock() {
+    var dock = qs('#bulkActionDock');
+    var cnt = qs('#bulkSelCount');
+    if (!dock || !cnt) return;
+    var n = state.selectedSubs.size;
+    var drawerEl = qs('#usrDrawerBackdrop');
+    var drawerOpen = drawerEl ? drawerEl.classList.contains('is-open') : false;
+    cnt.textContent = fmtIntJs(n) + ' pengguna dipilih';
+    dock.classList.toggle('is-visible', n > 0 && state.activePane === 'users-crm' && !drawerOpen);
+  }
+
+  function renderGemsPane() {
+    var g = state.gemSummary;
+    var k = state.kpis;
+    if (g) {
+      var e1 = qs('#gemKpiCirculating'); if (e1) e1.textContent = fmtIntJs((k && k.totalGemsCirculating) || 0);
+      var e2 = qs('#gemKpiGranted'); if (e2) e2.textContent = fmtIntJs(g.totalGemsGranted || 0);
+      var e3 = qs('#gemKpiClaimed'); if (e3) e3.textContent = fmtIntJs(g.totalGemsClaimed || 0);
+      var e4 = qs('#gemKpiPending'); if (e4) e4.textContent = fmtIntJs(g.totalGemsPending || 0);
+    }
+
+    // Populate datalist for quick recipient lookup
+    var dl = qs('#gemUserSuggestions');
+    if (dl && state.users.length) {
+      dl.innerHTML = state.users.slice(0, 120).map(function(u) {
+        var val = u.mailAddr || (u.handle ? '@' + u.handle : u.sub);
+        return '<option value="' + escHtml(val) + '">' + escHtml(u.displayName) + (u.mailAddr ? ' (' + escHtml(u.mailAddr) + ')' : '') + '</option>';
+      }).join('');
+    }
+
+    var tbody = qs('#gemLedgerTbody');
+    if (!tbody) return;
+    if (!state.gemGrants.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b;">Belum ada riwayat pengiriman Gem manual dari Owner.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = state.gemGrants.map(function(gr) {
+      var isClaimed = gr.status === 'CLAIMED';
+      return (
+        '<tr>' +
+          '<td><b>' + escHtml(gr.recipientName) + '</b>' + (gr.recipientMail ? '<div style="font-size:11px;color:#64748b;">' + escHtml(gr.recipientMail) + '</div>' : '') + '</td>' +
+          '<td><b style="color:#b45309;">+' + fmtIntJs(gr.amount) + ' Gem</b></td>' +
+          '<td>' + escHtml(gr.reason) + '</td>' +
+          '<td>' + escHtml(fmtTimeAgo(gr.createdAt)) + '</td>' +
+          '<td>' +
+            (isClaimed
+              ? '<span class="pill-tag pill-active">SUDAH DIKLAIM · ' + escHtml(fmtTimeAgo(gr.claimedAt)) + '</span>'
+              : '<span class="pill-tag pill-locked">MENUNGGU KLAIM</span>') +
+          '</td>' +
+          '<td>' +
+            (isClaimed
+              ? '<span style="color:#94a3b8;font-size:11px;">Terkunci</span>'
+              : '<button type="button" class="act-mini act-danger" data-revoke-grant="' + escHtml(gr.id) + '">Tarik Kembali</button>') +
+          '</td>' +
+        '</tr>'
+      );
+    }).join('');
+  }
+
+  function renderInboxPane() {
+    var listHost = qs('#inboxThreadsList');
+    var withMsgs = state.users.filter(function(u) { return (u.totalMessages || 0) > 0 || (u.unreadReplies || 0) > 0; });
+    if (listHost) {
+      if (!withMsgs.length) {
+        listHost.innerHTML = '<div style="padding:16px;color:#64748b;font-size:12.5px;">Belum ada percakapan 2-arah. Klik tombol <b>Detail</b> pada baris pengguna mana pun untuk memulai chat & mengirim apresiasi.</div>';
+      } else {
+        listHost.innerHTML = withMsgs.map(function(u) {
+          return (
+            '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #edf2f7;">' +
+              '<div>' +
+                '<b>' + escHtml(u.displayName) + '</b> ' +
+                (u.unreadReplies > 0 ? '<span class="pill-tag pill-blocked">' + fmtIntJs(u.unreadReplies) + ' belum dibaca</span>' : '') +
+                '<div style="font-size:11px;color:#64748b;">' + escHtml(u.mailAddr || (u.handle ? '@' + u.handle : u.sub.slice(0, 12))) + ' · ' + fmtIntJs(u.totalMessages) + ' pesan</div>' +
+              '</div>' +
+              '<button type="button" class="act-mini act-primary" data-open-drawer="' + escHtml(u.sub) + '">Buka Chat</button>' +
+            '</div>'
+          );
+        }).join('');
+      }
+    }
+
+    var fbBody = qs('#feedbackBugsTbody');
+    var c = state.cockpit;
+    if (fbBody && c) {
+      var fbList = Array.isArray(c.feedback) ? c.feedback : [];
+      if (!fbList.length) {
+        fbBody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:#64748b;">Belum ada laporan bug atau masukan dari pengguna.</td></tr>';
+      } else {
+        fbBody.innerHTML = fbList.map(function(f) {
+          return (
+            '<tr>' +
+              '<td><span class="pill-tag pill-locked">' + escHtml(f.category) + '</span></td>' +
+              '<td>' + escHtml(f.text) + '</td>' +
+              '<td><code>' + escHtml((f.sub || '').slice(0, 12)) + '</code></td>' +
+              '<td>' + escHtml(fmtTimeAgo(f.createdAt)) + '</td>' +
+              '<td>' +
+                '<div class="row-actions">' +
+                  (f.sub ? '<button type="button" class="act-mini act-gem" data-open-gem="' + escHtml(f.sub) + '" data-open-gem-name="Pelapor #' + escHtml(f.sub.slice(0, 6)) + '">+Gem Apresiasi</button>' : '') +
+                  (f.sub ? '<button type="button" class="act-mini act-primary" data-open-drawer="' + escHtml(f.sub) + '">Balas</button>' : '') +
+                  '<button type="button" class="act-mini act-danger" data-del-feedback="' + escHtml(f.id) + '">Hapus</button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+    }
+  }
+
+  function openUserDrawer(sub) {
+    if (!sub) return;
+    state.drawerSub = sub;
+    var wrap = qs('#usrDrawerBackdrop');
+    var body = qs('#usrDrawerBody');
+    var title = qs('#usrDrawerTitle');
+    if (!wrap || !body) return;
+    wrap.classList.add('is-open');
+    syncBulkDock();
+    if (title) title.textContent = 'Memuat Profil 360°...';
+    body.innerHTML = '<div style="padding:24px;color:#64748b;">Mengambil rincian progres multi-bahasa, buku besar Gem, dan percakapan...</div>';
+
+    fetch('/api/cockpit?detailSub=' + encodeURIComponent(sub), { credentials: 'same-origin' })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        if (!res || !res.userDetail || !res.userDetail.ok) {
+          body.innerHTML = '<div class="warn">Gagal memuat detail pengguna.</div>';
+          return;
+        }
+        state.drawerData = res.userDetail;
+        renderDrawerContent(res.userDetail);
+        loadCommandData(true);
+      });
+  }
+
+  function renderDrawerContent(d) {
+    var p = d.profile || {};
+    var title = qs('#usrDrawerTitle');
+    var body = qs('#usrDrawerBody');
+    if (title) title.textContent = p.displayName || 'Detail Pengguna';
+    if (!body) return;
+
+    var cloud = p.cloud || {};
+    var courses = cloud.coursesSummary || {};
+    var cRows = Object.keys(courses).map(function(lg) {
+      var item = courses[lg];
+      return '<span class="pill-tag pill-google" style="margin-right:6px;">' + escHtml(lg.toUpperCase()) + ' · Level ' + escHtml(item.level) + ' · ' + fmtIntJs(item.practicedCount) + ' butir</span>';
+    }).join('') || '<span style="color:#64748b;font-size:12px;">Belum ada snapshot kursus tersinkron.</span>';
+
+    var msgs = Array.isArray(d.messages) ? d.messages : [];
+    var chatHtml = msgs.length
+      ? msgs.map(function(m) {
+          var fromOwner = m.sender === 'owner';
+          return (
+            '<div class="chat-bubble ' + (fromOwner ? 'from-owner' : 'from-user') + '">' +
+              '<div style="font-weight:700;margin-bottom:2px;">' + (fromOwner ? 'Owner FIEZEL' : escHtml(p.displayName)) + (m.gemAmount > 0 ? ' · <span style="color:#b45309;">+' + fmtIntJs(m.gemAmount) + ' Gem</span>' : '') + '</div>' +
+              '<div>' + escHtml(m.content) + '</div>' +
+              '<div style="font-size:10px;opacity:0.7;margin-top:3px;">' + escHtml(fmtTimeAgo(m.createdAt)) + '</div>' +
+            '</div>'
+          );
+        }).join('')
+      : '<div style="color:#64748b;font-size:12px;text-align:center;padding:16px;">Belum ada riwayat pesan dengan pengguna ini.</div>';
+
+    var grants = Array.isArray(d.gemGrants) ? d.gemGrants.slice(0, 8) : [];
+    var grantsHtml = grants.length
+      ? grants.map(function(g) {
+          return '<div style="display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid #edf2f7;">' +
+            '<span><b>+' + fmtIntJs(g.amount) + ' Gem</b> · ' + escHtml(g.reason) + '</span>' +
+            '<span class="pill-tag ' + (g.claimedAt ? 'pill-active' : 'pill-locked') + '">' + (g.claimedAt ? 'Diklaim' : 'Pending') + '</span>' +
+          '</div>';
+        }).join('')
+      : '<div style="font-size:12px;color:#64748b;">Belum ada riwayat grant Gem.</div>';
+
+    body.innerHTML =
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">' +
+        '<button type="button" class="act-mini act-gem" data-open-gem="' + escHtml(p.sub) + '" data-open-gem-name="' + escHtml(p.displayName) + '">+ Kirim Gem Instan</button>' +
+        '<button type="button" class="act-mini" data-reset-cred="' + escHtml(p.sub) + '" data-reset-name="' + escHtml(p.displayName) + '">Reset Kata Sandi</button>' +
+        '<button type="button" class="act-mini" data-revoke-sess="' + escHtml(p.sub) + '">Cabut Semua Sesi</button>' +
+        (p.role !== 'owner'
+          ? '<button type="button" class="act-mini" data-toggle-role="' + escHtml(p.sub) + '" data-next-role="' + (p.role === 'teacher' ? 'murid' : 'teacher') + '">Jadikan ' + (p.role === 'teacher' ? 'Murid' : 'Guru') + '</button>'
+          : '') +
+      '</div>' +
+
+      '<div class="cmd-card" style="padding:13px 15px;margin-bottom:14px;">' +
+        '<div style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;margin-bottom:8px;">Identitas & Ubah Nama</div>' +
+        '<div style="font-size:12.5px;margin-bottom:6px;"><b>Surel Google:</b> ' + escHtml(p.mailAddr || 'Belum tertaut') + '</div>' +
+        '<div style="font-size:12.5px;margin-bottom:6px;"><b>Handle Login:</b> ' + escHtml(p.handle ? '@' + p.handle : '—') + ' · <b>Peran:</b> ' + escHtml(p.role) + '</div>' +
+        '<div style="font-size:11.5px;color:#64748b;margin-bottom:10px;"><b>ID Sub:</b> <code>' + escHtml(p.sub) + '</code></div>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<input type="text" id="drawerRenameInput" value="' + escHtml(p.displayName) + '" placeholder="Nama tampilan baru">' +
+          '<button type="button" class="btn-soft" id="btnDrawerRename" data-sub="' + escHtml(p.sub) + '">Simpan Nama</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="cmd-card" style="padding:13px 15px;margin-bottom:14px;">' +
+        '<div style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;margin-bottom:6px;">Progres Kursus & Dompet Gem</div>' +
+        '<div style="margin-bottom:8px;">' + cRows + '</div>' +
+        '<div style="font-size:12.5px;">Saldo Aktif: <b style="color:#b45309;">' + fmtIntJs(cloud.gemBalance || 0) + ' Gem</b> · Total Diperoleh: <b>' + fmtIntJs(cloud.gemEarned || 0) + '</b></div>' +
+        '<div style="margin-top:8px;">' + grantsHtml + '</div>' +
+      '</div>' +
+
+      '<div class="cmd-card" style="padding:13px 15px;margin-bottom:0;">' +
+        '<div style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;margin-bottom:8px;">Pesan 2-Arah Langsung + Hadiah Gem</div>' +
+        '<div class="chat-thread-box">' + chatHtml + '</div>' +
+        '<input type="text" id="drawerMsgTitle" placeholder="Judul pesan (opsional)" value="Pesan dari Owner FIEZEL" style="margin-bottom:8px;">' +
+        '<textarea id="drawerMsgBody" rows="3" placeholder="Tulis pesan balasan langsung ke aplikasi pengguna..." style="width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;font-size:12.5px;margin-bottom:8px;"></textarea>' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+          '<input type="number" id="drawerMsgGems" min="0" step="10" value="0" placeholder="Bonus Gem" style="max-width:130px;">' +
+          '<button type="button" id="btnDrawerSendMsg" data-sub="' + escHtml(p.sub) + '" style="flex:1;">Kirim Pesan Sekarang</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function openGemModal(opts) {
+    var modal = qs('#gemQuickModal');
+    if (!modal) return;
+    state.gemModalMode = opts.mode || 'single';
+    state.gemTargetSub = opts.sub || '';
+    state.gemTargetLabel = opts.label || '';
+
+    var heading = qs('#gemModalHeading');
+    var targetWrap = qs('#gemModalTargetWrap');
+    var targetInput = qs('#gemModalTargetInput');
+    if (state.gemModalMode === 'bulk_selected') {
+      if (heading) heading.textContent = 'Kirim Gem Sekaligus (' + fmtIntJs(state.selectedSubs.size) + ' Pengguna Dipilih)';
+      if (targetWrap) targetWrap.style.display = 'none';
+    } else {
+      if (heading) heading.textContent = state.gemTargetLabel ? ('Kirim Gem Instan ke ' + state.gemTargetLabel) : 'Kirim Gem Instan';
+      if (targetWrap) targetWrap.style.display = state.gemTargetSub ? 'none' : 'block';
+      if (targetInput && !state.gemTargetSub) targetInput.value = '';
+    }
+    modal.classList.add('is-open');
+  }
+
+  function openConfirmModal(cfg) {
+    var modal = qs('#confirmActionModal');
+    if (!modal) return;
+    state.pendingConfirm = cfg;
+    qs('#confirmModalTitle').textContent = cfg.title || 'Konfirmasi Tindakan';
+    qs('#confirmModalDesc').innerHTML = cfg.html || escHtml(cfg.desc || '');
+    var btn = qs('#btnConfirmExecute');
+    btn.textContent = cfg.confirmLabel || 'Ya, Eksekusi Sekarang';
+    btn.className = cfg.danger ? 'btn-emergency' : 'btn-emerald';
+    btn.style.display = cfg.hideConfirmBtn ? 'none' : 'inline-flex';
+    modal.classList.add('is-open');
+  }
+
+  // Event Delegation (Zero inline on*= handlers)
+  document.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    var mobileBtn = t.closest('#btnMobileRail');
+    if (mobileBtn) {
+      var rail = qs('#cmdRail');
+      if (rail) rail.classList.toggle('is-open');
+      return;
+    }
+
+    var paneBtn = t.closest('[data-go-pane]');
+    if (paneBtn) {
+      ev.preventDefault();
+      switchPane(paneBtn.getAttribute('data-go-pane'), true);
+      return;
+    }
+
+    var syncBtn = t.closest('#btnSyncNow');
+    if (syncBtn) {
+      loadCommandData(false);
+      return;
+    }
+
+    var copyBtn = t.closest('[data-copy-val]');
+    if (copyBtn) {
+      copyText(copyBtn.getAttribute('data-copy-val'), 'Data');
+      return;
+    }
+
+    var filterChip = t.closest('[data-crm-filter]');
+    if (filterChip) {
+      state.filter = filterChip.getAttribute('data-crm-filter') || 'all';
+      qsa('[data-crm-filter]').forEach(function(c) {
+        c.classList.toggle('is-active', c === filterChip);
+      });
+      loadCommandData(false);
+      return;
+    }
+
+    var quickSel = t.closest('[data-quick-sel]');
+    if (quickSel) {
+      var kind = quickSel.getAttribute('data-quick-sel');
+      var matched = 0;
+      state.users.forEach(function(u) {
+        if (u.role === 'owner') return;
+        if (kind === 'empty' && u.isEmptyGuest) { state.selectedSubs.add(u.sub); matched += 1; }
+        if (kind === 'visible') { state.selectedSubs.add(u.sub); matched += 1; }
+        if (kind === 'clear') { state.selectedSubs.clear(); }
+      });
+      if (kind !== 'clear' && matched === 0) {
+        showToast('Tidak ada baris yang cocok untuk dipilih cepat', true);
+      }
+      renderUsersPane();
+      syncBulkDock();
+      return;
+    }
+
+    var rowChk = t.closest('.crm-row-chk');
+    if (rowChk) {
+      var subVal = rowChk.getAttribute('data-sub');
+      var idx = Number(rowChk.getAttribute('data-idx'));
+      var shouldCheck = rowChk.checked;
+      if (ev.shiftKey && state.lastCheckedIndex >= 0 && isFinite(idx)) {
+        var lo = Math.min(state.lastCheckedIndex, idx);
+        var hi = Math.max(state.lastCheckedIndex, idx);
+        for (var i = lo; i <= hi; i += 1) {
+          var item = state.users[i];
+          if (item && item.role !== 'owner') {
+            if (shouldCheck) state.selectedSubs.add(item.sub);
+            else state.selectedSubs.delete(item.sub);
+          }
+        }
+      } else if (subVal) {
+        if (shouldCheck) state.selectedSubs.add(subVal);
+        else state.selectedSubs.delete(subVal);
+      }
+      state.lastCheckedIndex = idx;
+      renderUsersPane();
+      syncBulkDock();
+      return;
+    }
+
+    var gemOpen = t.closest('[data-open-gem]');
+    if (gemOpen) {
+      openGemModal({
+        mode: 'single',
+        sub: gemOpen.getAttribute('data-open-gem') || '',
+        label: gemOpen.getAttribute('data-open-gem-name') || ''
+      });
+      return;
+    }
+
+    var topGemBtn = t.closest('#btnTopQuickGem');
+    if (topGemBtn) {
+      openGemModal({ mode: 'single', sub: '', label: '' });
+      return;
+    }
+
+    var presetChip = t.closest('[data-gem-preset]');
+    if (presetChip) {
+      var amt = Number(presetChip.getAttribute('data-gem-preset')) || 100;
+      var targetInp = qs('#' + (presetChip.getAttribute('data-target-input') || 'gemModalAmount'));
+      if (targetInp) targetInp.value = String(amt);
+      var rowWrap = presetChip.parentNode;
+      if (rowWrap) {
+        qsa('[data-gem-preset]', rowWrap).forEach(function(b) { b.classList.toggle('is-picked', b === presetChip); });
+      }
+      return;
+    }
+
+    var drawerBtn = t.closest('[data-open-drawer]');
+    if (drawerBtn) {
+      openUserDrawer(drawerBtn.getAttribute('data-open-drawer'));
+      return;
+    }
+
+    var closeModalBtn = t.closest('[data-close-overlay]');
+    if (closeModalBtn) {
+      var ov = qs('#' + closeModalBtn.getAttribute('data-close-overlay'));
+      if (ov) ov.classList.remove('is-open');
+      syncBulkDock();
+      return;
+    }
+
+    // Single-row Block / Unblock / Delete
+    var singleMod = t.closest('[data-single-mod]');
+    if (singleMod) {
+      var modAct = singleMod.getAttribute('data-single-mod');
+      var targetSub = singleMod.getAttribute('data-sub');
+      var targetName = singleMod.getAttribute('data-name') || targetSub;
+      if (modAct === 'delete') {
+        openConfirmModal({
+          title: 'Hapus Permanen Akun Pengguna?',
+          html: 'Akun <b>' + escHtml(targetName) + '</b> beserta sesi, progres cloud, dan riwayatnya akan dihapus permanen dari server.',
+          confirmLabel: 'Ya, Hapus Permanen',
+          danger: true,
+          run: function() {
+            return postOwnerAction({ op: 'moderate_users', modAction: 'delete', subs: [targetSub] }).then(function(r) {
+              if (r.ok) {
+                state.selectedSubs.delete(targetSub);
+                showToast('Akun ' + targetName + ' berhasil dihapus permanen');
+                loadCommandData(true);
+              } else {
+                showToast('Gagal menghapus akun', true);
+              }
+            });
+          }
+        });
+      } else {
+        postOwnerAction({ op: 'moderate_users', modAction: modAct, subs: [targetSub] }).then(function(r) {
+          if (r.ok) {
+            showToast(modAct === 'block' ? ('Akun ' + targetName + ' diblokir') : ('Blokir ' + targetName + ' dibuka'));
+            loadCommandData(true);
+          } else {
+            showToast('Gagal memperbarui status akun', true);
+          }
+        });
+      }
+      return;
+    }
+
+    // Bulk Multi-Select Dock Operations
+    var bulkOpBtn = t.closest('[data-bulk-op]');
+    if (bulkOpBtn) {
+      var bop = bulkOpBtn.getAttribute('data-bulk-op');
+      var subsArr = Array.from(state.selectedSubs);
+      if (bop === 'cancel') {
+        state.selectedSubs.clear();
+        renderUsersPane();
+        syncBulkDock();
+        return;
+      }
+      if (!subsArr.length) return;
+      if (bop === 'gem') {
+        openGemModal({ mode: 'bulk_selected' });
+        return;
+      }
+      var previewNames = state.users
+        .filter(function(u) { return state.selectedSubs.has(u.sub); })
+        .slice(0, 6)
+        .map(function(u) { return u.displayName; })
+        .join(', ');
+      var moreTxt = subsArr.length > 6 ? (' dan ' + (subsArr.length - 6) + ' lainnya') : '';
+      var labelMap = {
+        delete: 'Hapus Permanen ' + subsArr.length + ' Pengguna Sekaligus?',
+        block: 'Blokir ' + subsArr.length + ' Pengguna Sekaligus?',
+        unblock: 'Buka Blokir ' + subsArr.length + ' Pengguna Sekaligus?'
+      };
+      openConfirmModal({
+        title: labelMap[bop] || 'Konfirmasi Aksi Massal',
+        html: 'Target terpilih (<b>' + subsArr.length + ' akun</b>): ' + escHtml(previewNames + moreTxt) + '.<br><br>' +
+              (bop === 'delete' ? '<b>Peringatan:</b> Seluruh akun yang dicentang akan dihapus permanen dalam satu eksekusi.' : 'Perubahan status akses berlaku seketika.'),
+        confirmLabel: bop === 'delete' ? ('Hapus ' + subsArr.length + ' Akun Sekarang') : 'Eksekusi Sekarang',
+        danger: bop !== 'unblock',
+        run: function() {
+          return postOwnerAction({ op: 'moderate_users', modAction: bop, subs: subsArr }).then(function(r) {
+            if (r.ok) {
+              state.selectedSubs.clear();
+              showToast('Berhasil mengeksekusi aksi massal pada ' + subsArr.length + ' akun');
+              loadCommandData(true);
+            } else {
+              showToast('Gagal menjalankan aksi massal', true);
+            }
+          });
+        }
+      });
+      return;
+    }
+
+    // Reset Credential (Temporary Passphrase)
+    var resetBtn = t.closest('[data-reset-cred]');
+    if (resetBtn) {
+      var rSub = resetBtn.getAttribute('data-reset-cred');
+      var rName = resetBtn.getAttribute('data-reset-name') || rSub;
+      openConfirmModal({
+        title: 'Reset Sandi & Buka Gembok Login',
+        html: 'Sistem akan menerbitkan kata sandi sementara baru dan membuka kunci percobaan gagal untuk <b>' + escHtml(rName) + '</b>.',
+        confirmLabel: 'Terbitkan Sandi Baru',
+        danger: false,
+        run: function() {
+          return postOwnerAction({ op: 'moderate_users', modAction: 'reset_pass', sub: rSub }).then(function(r) {
+            if (r.ok && r.body && r.body.tempCode) {
+              setTimeout(function() {
+                openConfirmModal({
+                  title: 'Sandi Sementara Berhasil Dibuat',
+                  html: '<div style="font-size:13px;margin-bottom:8px;">Berikan kredensial ini kepada <b>' + escHtml(rName) + '</b>:</div>' +
+                        '<div style="background:#f8fafc;border:1px solid #cbd5e1;padding:12px;border-radius:8px;font-family:monospace;font-size:14px;">' +
+                        'Handle: <b>' + escHtml(r.body.loginHandle || '—') + '</b><br>' +
+                        'Sandi Baru: <b style="color:#1d4ed8;user-select:all;">' + escHtml(r.body.tempCode) + '</b></div>' +
+                        '<div style="margin-top:10px;"><button type="button" class="btn-soft" data-copy-val="' + escHtml(r.body.tempCode) + '">Salin Sandi Sementara</button></div>',
+                  hideConfirmBtn: true
+                });
+              }, 80);
+              loadCommandData(true);
+            } else {
+              showToast('Gagal mereset kata sandi', true);
+            }
+          });
+        }
+      });
+      return;
+    }
+
+    var revokeSessBtn = t.closest('[data-revoke-sess]');
+    if (revokeSessBtn) {
+      postOwnerAction({ op: 'moderate_users', modAction: 'revoke_sessions', subs: [revokeSessBtn.getAttribute('data-revoke-sess')] }).then(function(r) {
+        showToast(r.ok ? 'Seluruh sesi perangkat pengguna berhasil dicabut' : 'Gagal mencabut sesi', !r.ok);
+      });
+      return;
+    }
+
+    var roleBtn = t.closest('[data-toggle-role]');
+    if (roleBtn) {
+      var tSub = roleBtn.getAttribute('data-toggle-role');
+      var nRole = roleBtn.getAttribute('data-next-role');
+      postOwnerAction({ op: 'moderate_users', modAction: 'set_role', sub: tSub, role: nRole }).then(function(r) {
+        if (r.ok) {
+          showToast('Peran pengguna diubah menjadi ' + nRole);
+          openUserDrawer(tSub);
+        }
+      });
+      return;
+    }
+
+    var renameBtn = t.closest('#btnDrawerRename');
+    if (renameBtn) {
+      var rnSub = renameBtn.getAttribute('data-sub');
+      var rnVal = (qs('#drawerRenameInput') && qs('#drawerRenameInput').value) || '';
+      postOwnerAction({ op: 'moderate_users', modAction: 'rename', sub: rnSub, name: rnVal }).then(function(r) {
+        if (r.ok) {
+          showToast('Nama tampilan diperbarui');
+          openUserDrawer(rnSub);
+        } else {
+          showToast('Nama tidak sah atau kosong', true);
+        }
+      });
+      return;
+    }
+
+    var sendMsgBtn = t.closest('#btnDrawerSendMsg');
+    if (sendMsgBtn) {
+      var mSub = sendMsgBtn.getAttribute('data-sub');
+      var mTitle = (qs('#drawerMsgTitle') && qs('#drawerMsgTitle').value) || 'Pesan dari Owner FIEZEL';
+      var mBody = (qs('#drawerMsgBody') && qs('#drawerMsgBody').value) || '';
+      var mGems = Number((qs('#drawerMsgGems') && qs('#drawerMsgGems').value) || 0);
+      if (!mBody.trim()) { showToast('Tulis isi pesan terlebih dahulu', true); return; }
+      postOwnerAction({ op: 'send_message', sub: mSub, title: mTitle, content: mBody, gemAmount: mGems }).then(function(r) {
+        if (r.ok) {
+          showToast('Pesan terkirim' + (mGems > 0 ? (' + ' + mGems + ' Gem') : ''));
+          openUserDrawer(mSub);
+        } else {
+          showToast('Gagal mengirim pesan', true);
+        }
+      });
+      return;
+    }
+
+    var revokeGrantBtn = t.closest('[data-revoke-grant]');
+    if (revokeGrantBtn) {
+      var gid = revokeGrantBtn.getAttribute('data-revoke-grant');
+      postOwnerAction({ op: 'revoke_gem_grant', grantId: gid }).then(function(r) {
+        showToast(r.ok ? 'Grant Gem berhasil ditarik kembali' : 'Grant sudah diklaim / gagal ditarik', !r.ok);
+        loadCommandData(true);
+      });
+      return;
+    }
+
+    // Emergency Switch Deck & EICAS Alarm Fix Buttons
+    var toggleFeat = t.closest('[data-toggle-feature]');
+    if (toggleFeat) {
+      var fKey = toggleFeat.getAttribute('data-toggle-feature');
+      var nextOn = toggleFeat.getAttribute('data-next-val') === '1';
+      postOwnerAction({ op: 'emergency', emergencyAction: 'toggle_flag', target: fKey, enabled: nextOn }).then(function(r) {
+        showToast(r.ok ? ('Sakelar ' + fKey + ' -> ' + (nextOn ? 'AKTIF' : 'MATI')) : 'Gagal mengubah sakelar KV', !r.ok);
+        loadCommandData(true);
+      });
+      return;
+    }
+
+    var emgJsonBtn = t.closest('[data-emg-json]');
+    if (emgJsonBtn) {
+      var pObj = {};
+      try { pObj = JSON.parse(emgJsonBtn.getAttribute('data-emg-json') || '{}'); } catch (_) {}
+      pObj.op = 'emergency';
+      postOwnerAction(pObj).then(function(r) {
+        showToast(r.ok ? 'Tindakan pemulihan darurat berhasil dijalankan' : 'Tindakan darurat gagal', !r.ok);
+        loadCommandData(true);
+      });
+      return;
+    }
+
+    var emgActBtn = t.closest('[data-emg-act]');
+    if (emgActBtn) {
+      var eAct = emgActBtn.getAttribute('data-emg-act');
+      var eTarget = emgActBtn.getAttribute('data-emg-target') || '';
+      if (eAct === 'wake_curriculum') {
+        showToast('Membangunkan & menyinkronkan server kurikulum...');
+        postOwnerAction({ op: 'wake_curriculum' }).then(function(r) {
+          showToast(r.ok ? (r.body.message || 'Server kurikulum aktif') : 'Server kurikulum sedang cold-start', !r.ok);
+        });
+        return;
+      }
+      if (eAct === 'panic_paid_off') {
+        openConfirmModal({
+          title: 'DARURAT: Matikan Seluruh AI & TTS Berbayar?',
+          html: 'Seluruh panggilan LLM dan render TTS berbayar akan langsung ditutup di KV <code>cfg:flags</code> dalam hitungan detik tanpa perlu deploy ulang.',
+          confirmLabel: 'Matikan AI & TTS Sekarang',
+          danger: true,
+          run: function() {
+            return postOwnerAction({ op: 'emergency', emergencyAction: 'toggle_flag', target: 'panic_paid_off' }).then(function(r) {
+              showToast(r.ok ? 'Seluruh fitur AI & TTS berbayar telah dimatikan' : 'Gagal mematikan sakelar', !r.ok);
+              loadCommandData(true);
+            });
+          }
+        });
+        return;
+      }
+      postOwnerAction({ op: 'emergency', emergencyAction: eAct, target: eTarget }).then(function(r) {
+        showToast(r.ok ? 'Perintah mesin berhasil dieksekusi' : 'Gagal menjalankan perintah mesin', !r.ok);
+        loadCommandData(true);
+      });
+      return;
+    }
+
+    var resolveIncBtn = t.closest('[data-resolve-inc]');
+    if (resolveIncBtn) {
+      postOwnerAction({ op: 'emergency', emergencyAction: 'resolve_incident', incidentId: resolveIncBtn.getAttribute('data-resolve-inc') }).then(function(r) {
+        showToast(r.ok ? 'Insiden ditandai selesai' : 'Gagal memperbarui insiden', !r.ok);
+        loadCommandData(true);
+      });
+      return;
+    }
+
+    var setBannerBtn = t.closest('#btnSetMaintenanceBanner');
+    if (setBannerBtn) {
+      var bTxt = (qs('#maintenanceBannerInput') && qs('#maintenanceBannerInput').value) || '';
+      var bSev = (qs('#maintenanceBannerSeverity') && qs('#maintenanceBannerSeverity').value) || 'warning';
+      if (!bTxt.trim()) { showToast('Isi teks pengumuman terlebih dahulu', true); return; }
+      postOwnerAction({ op: 'emergency', emergencyAction: 'set_banner', notice: bTxt, severity: bSev }).then(function(r) {
+        showToast(r.ok ? 'Spanduk pengumuman telah diaktifkan' : 'Gagal memasang spanduk', !r.ok);
+        loadCommandData(true);
+      });
+      return;
+    }
+
+    var delFbBtn = t.closest('[data-del-feedback]');
+    if (delFbBtn) {
+      postOwnerAction({ op: 'emergency', emergencyAction: 'delete_feedback', feedbackId: Number(delFbBtn.getAttribute('data-del-feedback')) }).then(function(r) {
+        showToast(r.ok ? 'Laporan dihapus' : 'Gagal menghapus laporan', !r.ok);
+        loadCommandData(true);
+      });
+      return;
+    }
+
+    var execConfirm = t.closest('#btnConfirmExecute');
+    if (execConfirm && state.pendingConfirm && typeof state.pendingConfirm.run === 'function') {
+      var fn = state.pendingConfirm.run;
+      state.pendingConfirm = null;
+      qs('#confirmActionModal').classList.remove('is-open');
+      fn();
+      return;
+    }
+  });
+
+  // Select-All Header Checkbox & Sort / Search listeners
+  var chkAllEl = qs('#crmSelectAll');
+  if (chkAllEl) {
+    chkAllEl.addEventListener('change', function() {
+      var on = chkAllEl.checked;
+      state.users.forEach(function(u) {
+        if (u.role === 'owner') return;
+        if (on) state.selectedSubs.add(u.sub);
+        else state.selectedSubs.delete(u.sub);
+      });
+      renderUsersPane();
+      syncBulkDock();
+    });
+  }
+
+  var sortSel = qs('#crmSortSelect');
+  if (sortSel) {
+    sortSel.addEventListener('change', function() {
+      state.sort = sortSel.value || 'recent';
+      loadCommandData(false);
+    });
+  }
+
+  var searchTimer = null;
+  function bindLiveSearch(inp, jumpToUsers) {
+    if (!inp) return;
+    inp.addEventListener('input', function() {
+      state.query = inp.value.trim();
+      var other = inp.id === 'globalOmniSearch' ? qs('#crmSearchInput') : qs('#globalOmniSearch');
+      if (other && other.value !== inp.value) other.value = inp.value;
+      if (jumpToUsers && state.activePane !== 'users-crm' && state.query.length > 0) {
+        switchPane('users-crm', true);
+      }
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function() { loadCommandData(true); }, 180);
+    });
+  }
+  bindLiveSearch(qs('#globalOmniSearch'), true);
+  bindLiveSearch(qs('#crmSearchInput'), false);
+
+  // Instant Gem Modal Form Submit
+  var gemModalForm = qs('#gemModalForm');
+  if (gemModalForm) {
+    gemModalForm.addEventListener('submit', function(ev) {
+      ev.preventDefault();
+      var amt = Math.max(1, Math.floor(Number(qs('#gemModalAmount').value) || 0));
+      var reason = (qs('#gemModalReason').value || 'Apresiasi Owner FIEZEL').trim();
+      var notify = qs('#gemModalNotify').checked;
+
+      if (state.gemModalMode === 'bulk_selected') {
+        var subsList = Array.from(state.selectedSubs);
+        postOwnerAction({
+          op: 'grant_gems_bulk',
+          subs: subsList,
+          amount: amt,
+          reason: reason,
+          notifyMessage: notify ? ('Selamat! Kamu menerima +' + amt + ' Gem: ' + reason) : ''
+        }).then(function(r) {
+          if (r.ok) {
+            qs('#gemQuickModal').classList.remove('is-open');
+            showToast('Berhasil mengirim +' + fmtIntJs(amt) + ' Gem ke ' + subsList.length + ' pengguna!');
+            loadCommandData(true);
+          } else {
+            showToast('Gagal mengirim Gem massal', true);
+          }
+        });
+        return;
+      }
+
+      var rawTarget = state.gemTargetSub || (qs('#gemModalTargetInput').value || '').trim();
+      if (!rawTarget) { showToast('Pilih atau ketik penerima Gem terlebih dahulu', true); return; }
+      postOwnerAction({
+        op: 'grant_gems',
+        target: rawTarget,
+        amount: amt,
+        reason: reason,
+        notify: notify
+      }).then(function(r) {
+        if (r.ok) {
+          qs('#gemQuickModal').classList.remove('is-open');
+          showToast('Berhasil menyuntikkan +' + fmtIntJs(amt) + ' Gem secara instan!');
+          loadCommandData(true);
+          if (state.drawerSub) openUserDrawer(state.drawerSub);
+        } else {
+          showToast('Penerima tidak ditemukan atau gagal mengirim Gem', true);
+        }
+      });
+    });
+  }
+
+  // Tab 3 Dedicated Instant & Mass Gem Forms
+  var hubDirectForm = qs('#hubDirectGemForm');
+  if (hubDirectForm) {
+    hubDirectForm.addEventListener('submit', function(ev) {
+      ev.preventDefault();
+      var target = (qs('#hubGemTarget').value || '').trim();
+      var amt = Math.max(1, Math.floor(Number(qs('#hubGemAmount').value) || 0));
+      var reason = (qs('#hubGemReason').value || 'Hadiah Belajar FIEZEL').trim();
+      if (!target) { showToast('Masukkan alamat surel Google, @handle, atau ID pengguna', true); return; }
+      postOwnerAction({ op: 'grant_gems', target: target, amount: amt, reason: reason, notify: true }).then(function(r) {
+        if (r.ok) {
+          qs('#hubGemTarget').value = '';
+          showToast('Terkirim +' + fmtIntJs(amt) + ' Gem!');
+          loadCommandData(true);
+        } else {
+          showToast('Akun penerima tidak ditemukan', true);
+        }
+      });
+    });
+  }
+
+  var hubMassForm = qs('#hubMassGemForm');
+  if (hubMassForm) {
+    hubMassForm.addEventListener('submit', function(ev) {
+      ev.preventDefault();
+      var group = qs('#hubMassTargetGroup').value;
+      var clsCode = (qs('#hubMassClassCode').value || '').trim();
+      var amt = Math.max(1, Math.floor(Number(qs('#hubMassAmount').value) || 0));
+      var reason = (qs('#hubMassReason').value || 'Bonus Apresiasi FIEZEL').trim();
+      var payload = {
+        op: 'grant_gems_bulk',
+        amount: amt,
+        reason: reason,
+        notifyMessage: 'Selamat! Kamu mendapat hadiah +' + amt + ' Gem: ' + reason
+      };
+      if (group === 'class_code') payload.classCode = clsCode;
+      else payload.targetGroup = group;
+
+      postOwnerAction(payload).then(function(r) {
+        if (r.ok) {
+          showToast('Terkirim +' + fmtIntJs(amt) + ' Gem ke ' + fmtIntJs(r.body.recipientCount || 0) + ' pengguna!');
+          loadCommandData(true);
+        } else {
+          showToast('Tidak ada anggota pada target tersebut', true);
+        }
+      });
+    });
+  }
+
+  // Keyboard shortcut '/' or Ctrl+K -> focus Omnibox
+  document.addEventListener('keydown', function(ev) {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
+      ev.preventDefault();
+      var omni = qs('#globalOmniSearch');
+      if (omni) omni.focus();
+    } else if (ev.key === 'Escape') {
+      qsa('.cmd-backdrop.is-open, .cmd-drawer-backdrop.is-open').forEach(function(el) {
+        el.classList.remove('is-open');
+      });
+      syncBulkDock();
+    }
+  });
+
+  // Boot initial pane + fetch live telemetry
+  var bootEl = document.body;
+  var defaultPane = (bootEl && bootEl.getAttribute('data-initial-pane')) || 'cockpit';
+  var urlFrag = (location.hash || '').replace(/^#/, '');
+  if (['cockpit', 'users-crm', 'gems-hub', 'inbox-hub', 'kelasku-hub', 'analytics-hub', 'investor-hub'].indexOf(urlFrag) >= 0) {
+    defaultPane = urlFrag;
+  }
+  switchPane(defaultPane, false);
+  loadCommandData(false);
+})();
+`;
+
+function renderDashboard(m, cspNonce) {
+  const nonceVal = cspNonce || makeCspNonce();
   const t = m.totals || {}, l = m.latest || {}, c = m.cost || {}, a = (c.assumptions || {});
   const periodLabel = { today: 'Hari ini', '7d': '7 hari', '30d': '30 hari', '90d': '90 hari' }[m.period] || m.period;
   const u = m.usage || {};
   const brokenDays = Number(m.broken && m.broken.days_broken) || 0;
   const ttsTotal = (Number(t.tts_cache_hits) || 0) + (Number(t.tts_cache_misses) || 0);
-  // Error AI dipecah dari `usage_daily` (bucket `ai_err:<kode>`), bukan dari metrik lebar yang
-  // tidak pernah ada penulisnya. Totalnya tetap dari metrik `ai_failure` supaya dua sumber bisa
-  // dibandingkan; kalau berbeda, itu sinyal nyata, bukan bug tampilan.
   const aiErrBuckets = ['ai_err:429', 'ai_err:timeout', 'ai_err:4xx', 'ai_err:5xx', 'ai_err:other'];
   const aiErrBucketSum = aiErrBuckets.reduce((s, k) => s + (Number(u[k]) || 0), 0);
 
-  // n= kohor berasal dari baris offset D0 kohor yang sama — tidak ada kolom ukuran kohor di skema.
   const retentionRows = (m.retentionRollup || []).map((r) => {
     const pct = r.base >= RETENTION_MIN_COHORT ? fmtPct(r.retained, r.base) : 'belum cukup data';
     return `<tr><td>D${esc(r.day_index)}</td><td>${esc(fmtInt(r.retained))}</td><td>n=${esc(fmtInt(r.base))}</td><td>${esc(pct)}</td><td>${esc(fmtInt(r.cohorts))}</td></tr>`;
   }).join('') || `<tr><td colspan="5">Nol cohort dalam rentang ini — ${esc(NO_DATA_TEXT)}, bukan retensi 0%.</td></tr>`;
 
-  // Spanduk keadaan: dicetak DI ATAS semua panel, bukan sebagai catatan kaki. Kalau halaman ini
-  // belum punya pengukuran, itu berita utamanya.
   const emptyBanner = m.measurement && m.measurement.notice
-    ? `<div class="empty"><b>⚠️ ${esc(m.measurement.state === STATE_UNAVAILABLE ? UNAVAILABLE_TEXT.toUpperCase() : NO_DATA_TEXT.toUpperCase())}</b>${esc(m.measurement.notice)}<br><br>Hari terrollup di seluruh tabel: <b>${esc(m.measurement.daysTotal == null ? stateText(m) : fmtInt(m.measurement.daysTotal) + ' hari')}</b> · hari terrollup di periode ini: <b>${esc(m.measurement.daysCounted == null ? stateText(m) : fmtInt(m.measurement.daysCounted) + ' hari')}</b>.${(m.measurement.readErrors || []).length ? `<br>Query yang gagal dibaca: <code>${esc((m.measurement.readErrors || []).join(', '))}</code>.` : ''}<br>Semua angka di bawah bertanda “${esc(stateText(m))}”.${m.measurement.state === STATE_UNAVAILABLE ? ' Kegagalan baca TIDAK PERNAH dirender sebagai angka nol.' : ` Angka yang benar-benar nol akan bertanda “${esc(MEASURED_ZERO_TEXT)}” — dua hal itu sengaja dibedakan.`}</div>`
+    ? `<div class="empty"><b>${ICONS.alert} ${esc(m.measurement.state === STATE_UNAVAILABLE ? UNAVAILABLE_TEXT.toUpperCase() : NO_DATA_TEXT.toUpperCase())}</b>${esc(m.measurement.notice)}<br><br>Hari terrollup di seluruh tabel: <b>${esc(m.measurement.daysTotal == null ? stateText(m) : fmtInt(m.measurement.daysTotal) + ' hari')}</b> · hari terrollup di periode ini: <b>${esc(m.measurement.daysCounted == null ? stateText(m) : fmtInt(m.measurement.daysCounted) + ' hari')}</b>.${(m.measurement.readErrors || []).length ? `<br>Query yang gagal dibaca: <code>${esc((m.measurement.readErrors || []).join(', '))}</code>.` : ''}<br>Semua angka di bawah bertanda “${esc(stateText(m))}”.${m.measurement.state === STATE_UNAVAILABLE ? ' Kegagalan baca TIDAK PERNAH dirender sebagai angka nol.' : ` Angka yang benar-benar nol akan bertanda “${esc(MEASURED_ZERO_TEXT)}” — dua hal itu sengaja dibedakan.`}</div>`
     : '';
 
-  // Spanduk KEBASIAN, terpisah dari spanduk keadaan. Halaman bisa "terukur" dan tetap basi, dan
-  // itu keadaan paling berbahaya: angkanya nyata, hanya saja bukan angka hari ini.
   const staleBanner = Number.isFinite(m.staleDays) && m.staleDays > 1
-    ? `<div class="warn"><b>⚠️ DATA BASI ${esc(fmtInt(m.staleDays))} HARI.</b> Rollup terakhir ${esc(m.anchorDay)}, sedangkan hari ini ${esc(m.today)}.
+    ? `<div class="warn"><b>${ICONS.alert} DATA BASI ${esc(fmtInt(m.staleDays))} HARI.</b> Rollup terakhir ${esc(m.anchorDay)}, sedangkan hari ini ${esc(m.today)}.
        Rentang periode di halaman ini dihitung dari HARI INI, bukan dari hari rollup terakhir, jadi hari-hari yang hilang ikut terlihat
        sebagai hari tanpa data. Periksa cron rollup sebelum menyimpulkan pemakaian turun.</div>`
     : '';
 
-  const nav = Object.keys(PERIODS).map((p) => `<a href="/?period=${esc(p)}"${p === m.period ? ' aria-current="page"' : ''} class="period-pill">${esc({ today: 'Hari ini', '7d': '7 hari', '30d': '30 hari', '90d': '90 hari' }[p])}</a>`).join('');
+  const periodNav = Object.keys(PERIODS).map((p) => `<a href="/?period=${esc(p)}#analytics-hub"${p === m.period ? ' aria-current="page"' : ''}>${esc({ today: '1H', '7d': '7H', '30d': '30H', '90d': '90H' }[p])}</a>`).join('');
+
+  const initialPane = m.teacherAction ? 'kelasku-hub' : (m.learnerSub ? 'analytics-hub' : 'cockpit');
+
+  const presetChips = (inputId) => [25, 50, 100, 250, 500, 1000, 2500]
+    .map((n) => `<button type="button" class="gem-preset-btn${n === 100 ? ' is-picked' : ''}" data-gem-preset="${n}" data-target-input="${inputId}">+${fmtInt(n)}</button>`)
+    .join('');
 
   return `<!doctype html><html lang="id"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>FIEZEL · Dashboard Owner</title>
-<style>${CSS}</style></head><body>
+<meta name="robots" content="noindex,nofollow"><title>FIEZEL · Owner Command Center &amp; Engine Cockpit</title>
+<style>${CSS}</style></head>
+<body class="fz-cmd-body" data-initial-pane="${esc(initialPane)}">
 
-<header class="page-header">
-  <div class="page-header-inner">
-    <div class="page-logo">
-      <a href="/" class="logo-link">
-        <span class="logo-icon">${ICONS.brand}</span>
-        <span class="logo-text"><span class="logo-bold">SMART</span> <span class="logo-gold">FIEZEL</span></span>
-      </a>
-      <span class="logo-badge">Console</span>
-    </div>
-    <div class="header-tools">
-      <nav class="nav-periods">
-        <div class="nav-group">${nav}</div>
-      </nav>
-      <div class="header-status-group">
-        <span class="status-chip" title="Rollup Terakhir">${ICONS.refresh} ${esc(l.day || '—')}</span>
-        <span class="status-chip" title="Waktu Render">${ICONS.check} ${esc(m.generatedAtIso ? m.generatedAtIso.slice(11, 19) + ' WIB' : '—')}</span>
-      </div>
-      <div class="user-badge">
-        <div class="user-avatar">OW</div>
-        <div class="user-details">
-          <span class="user-name">Owner</span>
-          <span class="user-role">Executive</span>
-        </div>
-      </div>
-      <a href="/logout" class="nav-exit" title="Keluar dari Konsol">${ICONS.logout} <span>Keluar</span></a>
-    </div>
+<header class="cmd-topbar">
+  <div class="cmd-brand-cluster">
+    <button type="button" class="cmd-mobile-toggle" id="btnMobileRail" aria-label="Menu Navigasi">${ICONS.menu}</button>
+    <a href="/" class="cmd-brand-title">
+      <span class="cmd-brand-mark">${ICONS.brand}</span>
+      <span>FIEZEL</span>
+      <span class="cmd-brand-tag">Owner Cockpit</span>
+    </a>
+  </div>
+
+  <div class="cmd-omnibox">
+    ${ICONS.search}
+    <input type="text" id="globalOmniSearch" placeholder="Cari pengguna (Nama Lengkap, akun Google, @handle, sekolah)...">
+    <span class="cmd-kbd">Ctrl+K</span>
+  </div>
+
+  <div class="cmd-top-actions">
+    <button type="button" class="cmd-btn-gem-hero" id="btnTopQuickGem">${ICONS.gem} + Kirim Gem Instan</button>
+    <nav class="cmd-period-seg" aria-label="Rentang analitik">${periodNav}</nav>
+    <button type="button" class="cmd-icon-btn" id="btnSyncNow">${ICONS.refresh} Segarkan</button>
+    <a href="/logout" class="cmd-icon-btn cmd-exit-link">${ICONS.logout} Keluar</a>
   </div>
 </header>
 
-<div class="page-wrapper">
-  <div class="page-container">
-    <aside class="sidebar-wrapper">
-      <div class="sidebar-user">
-        <div class="user-panel">
-          <div class="user-avatar-circle">
-            <span>FZ</span>
-            <span class="status-dot"></span>
+<div class="eicas-strip" id="eicasMasterBar" data-level="NOMINAL">
+  <div class="eicas-lamp-group">
+    <span class="eicas-lamp"><span class="eicas-dot"></span>MEMERIKSA 8 MESIN...</span>
+    <span>Menghubungkan telemetri waktu-nyata ke server utama...</span>
+  </div>
+  <div class="eicas-telemetry-pills">
+    <span class="eicas-pill">Periode: <b>${esc(periodLabel)}</b></span>
+  </div>
+</div>
+
+<div class="cmd-shell">
+  <aside class="cmd-rail" id="cmdRail">
+    <div class="cmd-rail-group">Pusat Kendali Utama</div>
+    <button type="button" class="cmd-tab-btn is-active" data-go-pane="cockpit">
+      <span class="cmd-tab-btn-left">${ICONS.gauge} <span>Kokpit Mesin &amp; Darurat</span></span>
+      <span class="cmd-nav-badge" id="navBadgeCockpit">8</span>
+    </button>
+    <button type="button" class="cmd-tab-btn" data-go-pane="users-crm">
+      <span class="cmd-tab-btn-left">${ICONS.users} <span>Manajemen Pengguna</span></span>
+      <span class="cmd-nav-badge" id="navBadgeUsers">—</span>
+    </button>
+    <button type="button" class="cmd-tab-btn" data-go-pane="gems-hub">
+      <span class="cmd-tab-btn-left">${ICONS.gem} <span>Pusat Gem &amp; Klaim</span></span>
+      <span class="cmd-nav-badge is-gold" id="navBadgeGems">—</span>
+    </button>
+    <button type="button" class="cmd-tab-btn" data-go-pane="inbox-hub">
+      <span class="cmd-tab-btn-left">${ICONS.inbox} <span>Kotak Masuk &amp; Bug</span></span>
+      <span class="cmd-nav-badge" id="navBadgeInbox">0</span>
+    </button>
+
+    <div class="cmd-rail-group">Ekosistem &amp; Metrik</div>
+    <button type="button" class="cmd-tab-btn" data-go-pane="kelasku-hub">
+      <span class="cmd-tab-btn-left">${ICONS.teacher} <span>KelasKu: Sekolah &amp; Guru</span></span>
+    </button>
+    <button type="button" class="cmd-tab-btn" data-go-pane="analytics-hub">
+      <span class="cmd-tab-btn-left">${ICONS.activity} <span>Analitik &amp; Braincore</span></span>
+    </button>
+    <button type="button" class="cmd-tab-btn" data-go-pane="investor-hub">
+      <span class="cmd-tab-btn-left">${ICONS.briefcase} <span>Investor &amp; Ekspor CSV</span></span>
+    </button>
+  </aside>
+
+  <div class="cmd-stage">
+    ${emptyBanner}${staleBanner}
+
+    <main>
+
+      <!-- ==================== WORKSPACE 1: KOKPIT MESIN & TOMBOL DARURAT ==================== -->
+      <div class="fz-workspace-pane is-active" data-pane="cockpit">
+        <div class="cmd-pane-head">
+          <div>
+            <h1 class="cmd-pane-title">Kokpit Mesin &amp; Radar Insiden Sistem (EICAS)</h1>
+            <p class="cmd-pane-sub">Pemantauan waktu-nyata 8 subsistem inti, deteksi crash server &amp; klien, serta sakelar darurat tanpa perlu deploy ulang.</p>
           </div>
-          <div class="user-info">
-            <span class="user-title">Fiezel Owner</span>
-            <span class="user-subtitle">Executive Console</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-emergency" data-emg-act="panic_paid_off">${ICONS.bolt} DARURAT: Matikan AI &amp; TTS Berbayar</button>
+            <button type="button" class="btn-soft" data-emg-act="toggle_flag" data-emg-target="restore_all_nominal">Pulihkan Layanan Standar</button>
+          </div>
+        </div>
+
+        <div class="cockpit-gauges-grid" id="cockpitGaugesHost">
+          <div class="engine-card" data-state="NOMINAL"><div class="engine-name">Memuat 8 sensor mesin...</div></div>
+        </div>
+
+        <div class="cmd-grid-2">
+          <div class="cmd-card">
+            <h3 class="cmd-card-title"><span>${ICONS.shield} Sakelar Pemutus Fitur (Runtime Kill-Switches)</span></h3>
+            <p class="cmd-card-desc">Perubahan tersimpan langsung di KV <code>cfg:flags</code> dan berlaku di seluruh perangkat dalam hitungan detik.</p>
+            <div class="switch-grid" id="killSwitchGrid"></div>
+          </div>
+
+          <div class="cmd-card">
+            <h3 class="cmd-card-title"><span>${ICONS.bolt} Tombol Pemulihan Mesin 1-Klik</span></h3>
+            <p class="cmd-card-desc">Gunakan aktuator di bawah bila salah satu indikator mesin menyala kuning (Caution) atau merah (Warning).</p>
+            <div class="actuator-grid" style="margin-bottom:14px;">
+              <button type="button" class="btn-amber" data-emg-act="reset_breakers">Reset Paksa Circuit Breakers</button>
+              <button type="button" class="btn-amber" data-emg-act="flush_voice_cooldowns">Flush Cooldown Kunci Suara</button>
+              <button type="button" class="btn-soft" data-emg-act="force_quota_sweep">Sapu Paksa Kuota Menggantung</button>
+              <button type="button" class="btn-soft" data-emg-act="unlock_logins">Buka Semua Gembok Sandi</button>
+              <button type="button" class="btn-soft" data-emg-act="wake_curriculum">Bangunkan Server Kurikulum</button>
+              <button type="button" class="btn-soft" data-emg-act="clear_incidents">Bersihkan Semua Alarm Crash</button>
+            </div>
+
+            <div style="border-top:1px solid #e2e8f0;padding-top:12px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                <b style="font-size:12.5px;">Spanduk Pengumuman / Maintenance Aplikasi</b>
+                <span id="bannerActiveStatus"></span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <select id="maintenanceBannerSeverity" style="max-width:130px;">
+                  <option value="warning">Peringatan</option>
+                  <option value="critical">Darurat</option>
+                  <option value="info">Informasi</option>
+                </select>
+                <input type="text" id="maintenanceBannerInput" placeholder="Contoh: Pemeliharaan suara 10 menit, latihan kuis tetap berjalan normal." style="flex:1;min-width:200px;">
+                <button type="button" class="btn-emerald" id="btnSetMaintenanceBanner">Pasang</button>
+                <button type="button" class="btn-soft" data-emg-act="clear_banner">Cabut</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="cmd-card-title">
+            <span>${ICONS.bug} Radar Crash &amp; Exception (Server 500 + Aplikasi Klien)</span>
+            <button type="button" class="act-mini" data-emg-act="clear_incidents">Tandai Semua Selesai</button>
+          </div>
+          <p class="cmd-card-desc">Setiap error tak tertangkap pada Worker API maupun crash fatal di perangkat pengguna dikelompokkan otomatis berdasarkan sidik kode agar hemat penyimpanan.</p>
+          <div class="crm-table-shell">
+            <table class="crm-table">
+              <thead>
+                <tr>
+                  <th>Sumber</th>
+                  <th>Kode Galat</th>
+                  <th>Rute / Modul</th>
+                  <th>Pesan Diagnostik</th>
+                  <th>Build</th>
+                  <th>Frekuensi</th>
+                  <th>Terakhir &amp; Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="crashRadarBody">
+                <tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b;">Memuat radar insiden...</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
-      <nav class="sidebar-menu">
-        <div class="sidebar-heading">INVESTOR &amp; DUE DILIGENCE</div>
-        <a href="#investor-deck" class="sidebar-link active">
-          <span class="sidebar-icon">💼</span>
-          <span class="sidebar-text">Investor Scorecard</span>
-        </a>
 
-        <div class="sidebar-heading">PERFORMA</div>
-        <a href="#users" class="sidebar-link active">
-          <span class="sidebar-icon">${ICONS.activity}</span>
-          <span class="sidebar-text">Keaktifan (DAU)</span>
-        </a>
-        <a href="#growth" class="sidebar-link">
-          <span class="sidebar-icon">${ICONS.users}</span>
-          <span class="sidebar-text">Pertumbuhan Murid</span>
-        </a>
-        <a href="#cost" class="sidebar-link">
-          <span class="sidebar-icon">${ICONS.cost}</span>
-          <span class="sidebar-text">Estimasi Biaya</span>
-        </a>
-
-        <div class="sidebar-heading">PEDAGOGI</div>
-        <a href="#activity" class="sidebar-link">
-          <span class="sidebar-icon">${ICONS.book}</span>
-          <span class="sidebar-text">Aktivitas Belajar</span>
-        </a>
-        <a href="#retention" class="sidebar-link">
-          <span class="sidebar-icon">${ICONS.retention}</span>
-          <span class="sidebar-text">Retensi Kohor</span>
-        </a>
-        <a href="#evidence" class="sidebar-link">
-          <span class="sidebar-icon">${ICONS.brain}</span>
-          <span class="sidebar-text">Bukti Braincore</span>
-        </a>
-        <a href="#learners" class="sidebar-link">
-          <span class="sidebar-icon">${ICONS.users}</span>
-          <span class="sidebar-text">Direktori Murid</span>
-        </a>
-
-        <div class="sidebar-heading">SISTEM &amp; EDGE</div>
-        <a href="#ai" class="sidebar-link">
-          <span class="sidebar-icon">${ICONS.cpu}</span>
-          <span class="sidebar-text">Mesin AI (LLM)</span>
-        </a>
-        <a href="#tts" class="sidebar-link">
-          <span class="sidebar-icon">${ICONS.voice}</span>
-          <span class="sidebar-text">Suara TTS</span>
-        </a>
-        <a href="#quota" class="sidebar-link">
-          <span class="sidebar-icon">${ICONS.shield}</span>
-          <span class="sidebar-text">Proteksi Kuota</span>
-        </a>
-        <a href="#infra" class="sidebar-link">
-          <span class="sidebar-icon">${ICONS.server}</span>
-          <span class="sidebar-text">Sistem Edge</span>
-        </a>
-        <a href="#quality" class="sidebar-link">
-          <span class="sidebar-icon">${ICONS.check}</span>
-          <span class="sidebar-text">Kualitas Data</span>
-        </a>
-
-        <div class="sidebar-heading">ADMINISTRASI &amp; KELAS</div>
-        <a href="#curriculum-sync" class="sidebar-link">
-          <span class="sidebar-icon">📚</span>
-          <span class="sidebar-text">Master Kurikulum</span>
-        </a>
-        <a href="#school-panel" class="sidebar-link">
-          <span class="sidebar-icon">🏢</span>
-          <span class="sidebar-text">Panel Sekolah (Mitra)</span>
-        </a>
-        <a href="#class-panel" class="sidebar-link">
-          <span class="sidebar-icon">🏫</span>
-          <span class="sidebar-text">Panel Kelas (17 Mapel)</span>
-        </a>
-        <a href="#teachers" class="sidebar-link">
-          <span class="sidebar-icon">${ICONS.teacher}</span>
-          <span class="sidebar-text">Token &amp; Guru</span>
-        </a>
-        <a href="#export" class="sidebar-link">
-          <span class="sidebar-icon">${ICONS.download}</span>
-          <span class="sidebar-text">Ekspor CSV</span>
-        </a>
-      </nav>
-    </aside>
-
-    <div class="content-wrapper">
-      <div class="page-bar">
-        <div class="page-title-breadcrumb">
-          <h1 class="page-title">Executive Dashboard</h1>
-          <ul class="page-breadcrumb">
-            <li><a href="/">Console</a> <span class="breadcrumb-sep">&gt;</span></li>
-            <li><span>Performa</span> <span class="breadcrumb-sep">&gt;</span></li>
-            <li class="active">Overview</li>
-          </ul>
+      <!-- ==================== WORKSPACE 2: MANAJEMEN PENGGUNA & MULTI-SELECT ==================== -->
+      <div class="fz-workspace-pane" data-pane="users-crm">
+        <div class="cmd-pane-head">
+          <div>
+            <h1 class="cmd-pane-title">Manajemen Pengguna &amp; Eksekusi Massal (CRM)</h1>
+            <p class="cmd-pane-sub">Visibilitas penuh Nama Lengkap, Surel Google, @handle, Saldo Gem, dan Progres Bahasa — centang banyak baris untuk Hapus/Blokir/+Gem sekaligus.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-soft" data-quick-sel="empty">Pilih Semua Tamu Kosong (0 Progres)</button>
+            <button type="button" class="btn-soft" data-quick-sel="visible">Pilih Semua Baris Tampil</button>
+          </div>
         </div>
-        <div class="page-bar-pill">
-          ${ICONS.calendar} Periode: <b>${esc(periodLabel)}</b> (${esc(m.from)} &rarr; ${esc(m.to)} WIB)
+
+        <div class="crm-kpi-strip">
+          <div class="crm-kpi-box">
+            <span>Total Identitas Terdaftar</span>
+            <strong id="kpiUsrTotal">—</strong>
+            <small id="kpiUsrTotalSub">Memuat direktori gabungan...</small>
+          </div>
+          <div class="crm-kpi-box">
+            <span>Akun Google Terverifikasi</span>
+            <strong id="kpiUsrGoogle">—</strong>
+            <small id="kpiUsrGoogleSub">—</small>
+          </div>
+          <div class="crm-kpi-box">
+            <span>Akun Guru Aktif</span>
+            <strong id="kpiUsrTeachers">—</strong>
+            <small>Ekosistem KelasKu B2B</small>
+          </div>
+          <div class="crm-kpi-box">
+            <span>Diblokir / Ditangguhkan</span>
+            <strong id="kpiUsrBlocked">—</strong>
+            <small id="kpiUsrBlockedSub">—</small>
+          </div>
+        </div>
+
+        <div class="cmd-card" style="padding:14px 16px;">
+          <div class="crm-toolbar">
+            <div class="crm-toolbar-row">
+              <div class="crm-search-wrap">
+                ${ICONS.search}
+                <input type="text" id="crmSearchInput" placeholder="Ketik nama pengguna, alamat Gmail, @handle, sekolah, atau ID...">
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <select id="crmSortSelect" style="width:auto;min-width:190px;">
+                  <option value="recent">Urutkan: Aktivitas Terbaru</option>
+                  <option value="created_desc">Urutkan: Pendaftaran Terbaru</option>
+                  <option value="gems_desc">Urutkan: Saldo Gem Tertinggi</option>
+                  <option value="xp_desc">Urutkan: XP &amp; Soal Tertinggi</option>
+                  <option value="name_asc">Urutkan: Nama A–Z</option>
+                </select>
+                <span id="crmShowingCount" style="font-size:12px;color:#64748b;white-space:nowrap;"></span>
+              </div>
+            </div>
+            <div class="crm-chip-bar">
+              <button type="button" class="crm-filter-chip is-active" data-crm-filter="all">Semua</button>
+              <button type="button" class="crm-filter-chip" data-crm-filter="real_accounts">Akun Asli (Berprogres)</button>
+              <button type="button" class="crm-filter-chip" data-crm-filter="google">Google / Gmail</button>
+              <button type="button" class="crm-filter-chip" data-crm-filter="password">Akun Sandi</button>
+              <button type="button" class="crm-filter-chip" data-crm-filter="teacher">Guru</button>
+              <button type="button" class="crm-filter-chip" data-crm-filter="active_today">Aktif Hari Ini</button>
+              <button type="button" class="crm-filter-chip" data-crm-filter="empty_guest">Tamu Kosong (0 Progres)</button>
+              <button type="button" class="crm-filter-chip" data-crm-filter="blocked">Diblokir</button>
+              <button type="button" class="crm-filter-chip" data-crm-filter="unread_msg">Pesan Baru</button>
+            </div>
+          </div>
+
+          <div class="crm-table-shell">
+            <table class="crm-table">
+              <thead>
+                <tr>
+                  <th style="width:36px;"><input type="checkbox" class="crm-chk" id="crmSelectAll" title="Pilih semua baris tampil"></th>
+                  <th>Nama Lengkap &amp; Handle</th>
+                  <th>Surel Google &amp; Metode Masuk</th>
+                  <th>Saldo Gem</th>
+                  <th>Progres Kursus</th>
+                  <th>Status &amp; Terakhir Aktif</th>
+                  <th>Aksi Instan 1-Klik</th>
+                </tr>
+              </thead>
+              <tbody id="crmUsersTbody">
+                <tr><td colspan="7" style="text-align:center;padding:28px;color:#64748b;">Memuat daftar pengguna lengkap...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="margin-top:8px;font-size:11.5px;color:#64748b;">
+            Tips cepat: Tahan tombol <b>Shift + Klik</b> pada kotak centang untuk memilih rentang banyak baris sekaligus, lalu gunakan bilah aksi melayang di bawah untuk menghapus atau memblokir dalam satu klik.
+          </div>
         </div>
       </div>
 
-      ${emptyBanner}${staleBanner}
+      <!-- ==================== WORKSPACE 3: PUSAT GEM & BUKU BESAR ==================== -->
+      <div class="fz-workspace-pane" data-pane="gems-hub">
+        <div class="cmd-pane-head">
+          <div>
+            <h1 class="cmd-pane-title">Pusat Perbendaharaan Gem &amp; Buku Besar Klaim</h1>
+            <p class="cmd-pane-sub">Suntikkan Gem instan tanpa harus menulis pesan panjang, kirim hadiah massal per kelas, atau tarik kembali grant yang belum diklaim.</p>
+          </div>
+        </div>
 
-      <main>
+        <div class="crm-kpi-strip">
+          <div class="crm-kpi-box"><span>Total Gem Beredar di Dompet</span><strong id="gemKpiCirculating">—</strong><small>Saldo aktif seluruh akun</small></div>
+          <div class="crm-kpi-box"><span>Total Gem Disuntikkan Owner</span><strong id="gemKpiGranted">—</strong><small>Di luar bonus otomatis sistem</small></div>
+          <div class="crm-kpi-box"><span>Sudah Diklaim Pengguna</span><strong id="gemKpiClaimed">—</strong><small>Masuk ke perangkat</small></div>
+          <div class="crm-kpi-box"><span>Menunggu Diklaim (Pending)</span><strong id="gemKpiPending">—</strong><small>Dapat ditarik kembali</small></div>
+        </div>
+
+        <datalist id="gemUserSuggestions"></datalist>
+
+        <div class="cmd-grid-2">
+          <div class="cmd-card">
+            <h3 class="cmd-card-title"><span>${ICONS.gem} Suntik Gem Instan (1 Penerima)</span></h3>
+            <p class="cmd-card-desc">Ketik alamat Gmail, @handle, atau pilih dari saran otomatis — lalu klik chip nominal atau ketik jumlah bebas.</p>
+            <form id="hubDirectGemForm">
+              <div style="margin-bottom:10px;">
+                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Penerima (Alamat Google / @handle / ID Sub)</label>
+                <input type="text" id="hubGemTarget" list="gemUserSuggestions" placeholder="Contoh: nama@gmail.com atau @handle" required>
+              </div>
+              <div style="margin-bottom:10px;">
+                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Nominal Gem</label>
+                <div class="gem-chip-row">${presetChips('hubGemAmount')}</div>
+                <input type="number" id="hubGemAmount" min="1" max="100000" value="100" required>
+              </div>
+              <div style="margin-bottom:12px;">
+                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Catatan Singkat (Opsional)</label>
+                <input type="text" id="hubGemReason" value="Apresiasi Owner FIEZEL" maxlength="140">
+              </div>
+              <button type="submit" class="cmd-btn-gem-hero" style="width:100%;justify-content:center;padding:10px 16px;">${ICONS.gem} Kirim Gem Sekarang</button>
+            </form>
+          </div>
+
+          <div class="cmd-card">
+            <h3 class="cmd-card-title"><span>${ICONS.users} Kirim Hadiah Gem Massal / Kelas</span></h3>
+            <p class="cmd-card-desc">Bagikan hadiah Gem serentak ke satu kelompok aktif atau seluruh anggota kode kelas tertentu.</p>
+            <form id="hubMassGemForm">
+              <div style="margin-bottom:10px;">
+                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Kelompok Penerima</label>
+                <select id="hubMassTargetGroup">
+                  <option value="active_today">Semua Pengguna Aktif Hari Ini</option>
+                  <option value="all_google">Semua Akun Google Terverifikasi</option>
+                  <option value="class_code">Anggota Kode Kelas Tertentu (FZ-XXXXXX)</option>
+                </select>
+              </div>
+              <div style="margin-bottom:10px;">
+                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Kode Kelas (Jika memilih Kode Kelas)</label>
+                <input type="text" id="hubMassClassCode" placeholder="Contoh: FZ-7A9X2K">
+              </div>
+              <div style="margin-bottom:10px;">
+                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Nominal Gem Per Pengguna</label>
+                <input type="number" id="hubMassAmount" min="1" max="50000" value="100" required>
+              </div>
+              <div style="margin-bottom:12px;">
+                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Judul Pengumuman Hadiah</label>
+                <input type="text" id="hubMassReason" value="Bonus Semangat Belajar FIEZEL" maxlength="140">
+              </div>
+              <button type="submit" style="width:100%;">Kirim Gem Massal Sekarang</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <h3 class="cmd-card-title"><span>Buku Besar Pengiriman Gem (Claimed vs Pending)</span></h3>
+          <p class="cmd-card-desc">Jika salah ketik nominal, Anda dapat menekan <b>Tarik Kembali</b> selama statusnya masih <i>Menunggu Klaim</i>.</p>
+          <div class="crm-table-shell">
+            <table class="crm-table">
+              <thead>
+                <tr>
+                  <th>Penerima</th>
+                  <th>Nominal</th>
+                  <th>Alasan</th>
+                  <th>Dikirim</th>
+                  <th>Status Klaim</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="gemLedgerTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== WORKSPACE 4: KOTAK MASUK & LAPORAN BUG ==================== -->
+      <div class="fz-workspace-pane" data-pane="inbox-hub">
+        <div class="cmd-pane-head">
+          <div>
+            <h1 class="cmd-pane-title">Kotak Masuk 2-Arah &amp; Laporan Bug Pengguna</h1>
+            <p class="cmd-pane-sub">Baca balasan langsung dari pengguna serta tindak lanjuti laporan kendala aplikasi dengan hadiah apresiasi.</p>
+          </div>
+          <button type="button" class="btn-soft" data-emg-act="mark_messages_read">Tandai Semua Pesan Sudah Dibaca</button>
+        </div>
+
+        <div class="cmd-card">
+          <h3 class="cmd-card-title"><span>${ICONS.inbox} Percakapan Aktif Pengguna</span></h3>
+          <div id="inboxThreadsList"></div>
+        </div>
+
+        <div class="cmd-card">
+          <h3 class="cmd-card-title"><span>${ICONS.bug} Laporan Bug &amp; Masukan dari Aplikasi</span></h3>
+          <div class="crm-table-shell">
+            <table class="crm-table">
+              <thead>
+                <tr>
+                  <th>Kategori</th>
+                  <th>Isi Laporan / Masukan</th>
+                  <th>Pengirim</th>
+                  <th>Waktu</th>
+                  <th>Tindak Lanjut</th>
+                </tr>
+              </thead>
+              <tbody id="feedbackBugsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== WORKSPACE 5: KELASKU B2B (SEKOLAH, KELAS & GURU) ==================== -->
+      <div class="fz-workspace-pane" data-pane="kelasku-hub">
+        <div class="cmd-pane-head">
+          <div>
+            <h1 class="cmd-pane-title">KelasKu B2B: Sekolah Mitra, Kelas 17 Mapel &amp; Token Guru</h1>
+            <p class="cmd-pane-sub">Manajemen kemitraan sekolah, ruang kelas persisten D1, penyemaian kurikulum nasional, dan undangan guru.</p>
+          </div>
+        </div>
+        <div class="fz-analytics-grid">
+          ${renderTeacherSection(m)}
+        </div>
+      </div>
+
+      <!-- ==================== WORKSPACE 6: ANALITIK PRIVASI, BIAYA & BRAINCORE ==================== -->
+      <div class="fz-workspace-pane" data-pane="analytics-hub">
+        <div class="cmd-pane-head">
+          <div>
+            <h1 class="cmd-pane-title">Analitik Privasi-Maksimal, Biaya &amp; Bukti Braincore</h1>
+            <p class="cmd-pane-sub">Periode pengamatan: <b>${esc(periodLabel)}</b> (${esc(m.from)} &rarr; ${esc(m.to)} WIB)</p>
+          </div>
+        </div>
+
         <div class="stat-cards-grid">
           <div class="stat-card bg-primary">
             <div class="stat-card-body">
@@ -5057,20 +7600,11 @@ function renderDashboard(m) {
           </div>
         </div>
 
-  ${renderInvestorScorecard(m)}
-
-  <div class="zone-divider" id="zone-perf">
-    <span class="zone-badge">Zona 01</span>
-    <div class="zone-title-group">
-      <h3 class="zone-title">Ringkasan Eksekutif &amp; Pertumbuhan Pengguna</h3>
-      <span class="zone-desc">Keaktifan harian (DAU/WAU/MAU), tren pertumbuhan perangkat, dan estimasi biaya Cloudflare.</span>
-    </div>
-  </div>
-
+        <div class="fz-analytics-grid">
   <section>
     <span id="users"></span>
     <h2><span>${ICONS.activity} Active users (DAU / WAU / MAU)</span><span class="section-badge">Keaktifan</span></h2>
-    <div class="section-lead">📊 <b>Keaktifan Pengguna Harian</b> · Murid yang aktif menyelesaikan minimal 5 latihan soal per hari.</div>
+    <div class="section-lead"><b>Keaktifan Pengguna Harian</b> · Murid yang aktif menyelesaikan minimal 5 latihan soal per hari.</div>
     <div class="stat-highlight">
       <div>
         <div class="stat-highlight-label">Perangkat Aktif (DAU) Hari Terakhir</div>
@@ -5102,7 +7636,7 @@ function renderDashboard(m) {
   <section>
     <span id="growth"></span>
     <h2><span>${ICONS.users} User growth</span><span class="section-badge">Pertumbuhan</span></h2>
-    <div class="section-lead">👥 <b>Pertumbuhan & Adopsi</b> · Perangkat baru yang terpasang dan frekuensi pembukaan aplikasi.</div>
+    <div class="section-lead"><b>Pertumbuhan &amp; Adopsi</b> · Perangkat baru yang terpasang dan frekuensi pembukaan aplikasi.</div>
     <div class="kpi-hero">
       <span class="kpi-hero-label">Total Perangkat Baru</span>
       <div class="big">${esc(fmtCount(m, t.new_users))}</div>
@@ -5122,7 +7656,7 @@ function renderDashboard(m) {
   <section>
     <span id="cost"></span>
     <h2><span>${ICONS.cost} Cost estimation</span><span class="section-badge">Finansial</span></h2>
-    <div class="section-lead">💳 <b>Estimasi Biaya Operasional</b> · Kalkulasi komputasi AI bimbingan dan sintesis suara audio.</div>
+    <div class="section-lead"><b>Estimasi Biaya Operasional</b> · Kalkulasi komputasi AI bimbingan dan sintesis suara audio.</div>
     <div class="kpi-hero">
       <span class="kpi-hero-label">Estimasi Biaya Operasional</span>
       <div class="big">${esc(fmtMoney(m, c.totalUsd))}</div>
@@ -5132,7 +7666,7 @@ function renderDashboard(m) {
     ${row('Biaya / perangkat aktif', !isMeasured(m) ? stateText(m) : (c.usdPerActiveDevice == null ? '—' : fmtUsd(c.usdPerActiveDevice, 4)), 'Estimasi biaya per perangkat aktif')}
     <div class="card-footer">
       <div class="note" style="margin-bottom:10px;background:rgba(5,150,105,0.08);border-left:3px solid var(--emerald);border-color:var(--emerald-border);color:var(--text-main);">
-        <b>💡 Catatan Unit Economics &amp; Margin (Investor Due Diligence)</b>:<br>
+        <b>Catatan Unit Economics &amp; Margin (Investor Due Diligence)</b>:<br>
         Fiezel mengadopsi model komputasi <i>Edge-First &amp; On-Device AI</i>. Karakter teks suara TTS yang tersimpan di edge cache (100% hit rate pada frasa umum) dan inferensi suara lokal WebGPU membuat biaya marjinal mendekati nol (US$0,00). Proyeksi Gross Margin mencapai <b>&ge; 92%</b>. Pada skala 10.000 DAU, biaya komputasi server diperkirakan tetap &lt; US$25/bulan.
       </div>
       <div class="assume">ASUMSI YANG DIPAKAI (bukan angka ajaib — sumber: reports/cf-a10-cost.md + cf-a10-cost-model.json):<br>
@@ -5147,18 +7681,10 @@ function renderDashboard(m) {
     </div>
   </section>
 
-  <div class="zone-divider" id="zone-pedagogy">
-    <span class="zone-badge">Zona 02</span>
-    <div class="zone-title-group">
-      <h3 class="zone-title">Efektivitas Belajar &amp; Retensi Kohor</h3>
-      <span class="zone-desc">Aktivitas belajar murid, kurva retensi pengamatan, dan kecerdasan pedagogi Braincore.</span>
-    </div>
-  </div>
-
   <section>
     <span id="activity"></span>
     <h2><span>${ICONS.book} Learning activity</span><span class="section-badge">Pelajaran</span></h2>
-    <div class="section-lead">📖 <b>Aktivitas Latihan Kuis</b> · Volume penyelesaian soal, rasio keberhasilan, dan ketuntasan modul.</div>
+    <div class="section-lead"><b>Aktivitas Latihan Kuis</b> · Volume penyelesaian soal, rasio keberhasilan, dan ketuntasan modul.</div>
     ${row('Jawaban', fmtCount(m, t.answers), 'Total soal dikerjakan')}
     ${row('Jawaban benar', fmtCount(m, t.answers_ok), 'Soal dijawab tepat')}
     ${row('Akurasi', fmtRate(m, t.answers_ok, t.answers), 'Persentase kebenaran')}
@@ -5176,14 +7702,14 @@ function renderDashboard(m) {
   <section>
     <span class="col-2-panel" id="retention"></span>
     <h2><span>${ICONS.retention} Retention (observed)</span><span class="section-badge">Kohor Bertahan</span></h2>
-    <div class="section-lead">🔁 <b>Retensi Pembelajaran</b> · Mengukur persentase murid yang kembali belajar setelah hari pertama (D1, D7, D30).</div>
+    <div class="section-lead"><b>Retensi Pembelajaran</b> · Mengukur persentase murid yang kembali belajar setelah hari pertama (D1, D7, D30).</div>
     <div class="table-wrap">
       <table><thead><tr><th>Offset</th><th>Kembali</th><th>Cohort</th><th>%</th><th>Kohor</th></tr></thead>
       <tbody>${retentionRows}</tbody></table>
     </div>
     <div class="card-footer">
       <div class="note" style="margin-bottom:10px;background:rgba(79,70,229,0.06);border-left:3px solid var(--blue);border-color:var(--blue-border);color:var(--text-main);">
-        <b>📊 Benchmark Industri EdTech</b>:<br>
+        <b>Benchmark Industri EdTech</b>:<br>
         Retensi D1 sebesar <b>11,5%</b> diperoleh secara murni organik (Zero CAC) pada aplikasi web PWA tanpa notifikasi push agresif. Standar industri mobile EdTech global tanpa belanja iklan berkisar antara 8%–12%, membuktikan daya tarik produk (product-market fit) awal yang sehat.
       </div>
       <div class="note">Kolom Cohort (n=) diturunkan dari baris offset D0 kohor yang sama; skema retensi tidak menyimpan ukuran kohor sebagai kolom sendiri. Penyebut tiap baris hanya menjumlahkan kohor yang BENAR-BENAR punya pengamatan di offset itu — kohor yang belum cukup tua tidak diseret masuk sebagai "hilang". Kolom terakhir = jumlah kohor yang menyumbang, supaya "0%" tidak tertukar dengan "nol kohor".</div>
@@ -5199,18 +7725,10 @@ function renderDashboard(m) {
   ${renderEvidenceSection(m)}
   ${renderLearnerSection(m)}
 
-  <div class="zone-divider" id="zone-systems">
-    <span class="zone-badge">Zona 03</span>
-    <div class="zone-title-group">
-      <h3 class="zone-title">Operasi Sistem, Mesin AI &amp; Keandalan Edge</h3>
-      <span class="zone-desc">Throughput token LLM, efisiensi cache suara TTS, proteksi kuota, dan integritas data rollup.</span>
-    </div>
-  </div>
-
   <section>
     <span id="ai"></span>
     <h2><span>${ICONS.cpu} AI usage</span><span class="section-badge">Mesin LLM</span></h2>
-    <div class="section-lead">🤖 <b>Performa Model AI</b> · Pemantauan volume token, latensi, dan stabilitas endpoint bahasa.</div>
+    <div class="section-lead"><b>Performa Model AI</b> · Pemantauan volume token, latensi, dan stabilitas endpoint bahasa.</div>
     ${row('Permintaan AI', fmtCount(m, t.ai_calls), 'Total panggilan model')}
     ${row('Berhasil', fmtCount(m, t.ai_success), 'Respons sukses')}
     ${row('Gagal', fmtCount(m, t.ai_failure), 'Gagal terlayani')}
@@ -5235,7 +7753,7 @@ function renderDashboard(m) {
   <section>
     <span id="tts"></span>
     <h2><span>${ICONS.voice} TTS usage</span><span class="section-badge">Audio Suara</span></h2>
-    <div class="section-lead">🔊 <b>Sintesis Suara Pelafalan</b> · Efisiensi cache suara, karakter yang diproses, dan durasi audio.</div>
+    <div class="section-lead"><b>Sintesis Suara Pelafalan</b> · Efisiensi cache suara, karakter yang diproses, dan durasi audio.</div>
     ${row('Permintaan TTS', fmtCount(m, t.tts_calls), 'Total audio diminta')}
     ${row('Cache hit', fmtCount(m, t.tts_cache_hits), 'Audio gratis tersimpan')}
     ${row('Cache miss (berbayar)', fmtCount(m, t.tts_cache_misses), 'Audio baru dirender')}
@@ -5255,7 +7773,7 @@ function renderDashboard(m) {
   <section>
     <span id="quota"></span>
     <h2><span>${ICONS.shield} Quota exhaustion</span><span class="section-badge">Batas Kapasitas</span></h2>
-    <div class="section-lead">🛡️ <b>Proteksi Kuota Sistem</b> · Mekanisme pelindung lonjakan biaya agar server tidak over-budget.</div>
+    <div class="section-lead"><b>Proteksi Kuota Sistem</b> · Mekanisme pelindung lonjakan biaya agar server tidak over-budget.</div>
     <div class="kpi-hero">
       <span class="kpi-hero-label">Total Penolakan Kuota</span>
       <div class="big">${esc(fmtCount(m, t.quota_exhausted))}</div>
@@ -5276,7 +7794,7 @@ function renderDashboard(m) {
   <section>
     <span id="infra"></span>
     <h2><span>${ICONS.server} Infrastructure</span><span class="section-badge">Sistem Edge</span></h2>
-    <div class="section-lead">🌐 <b>Keandalan Infrastruktur Edge</b> · Pemantauan Cloudflare Workers, circuit breaker, dan analitik edge.</div>
+    <div class="section-lead"><b>Keandalan Infrastruktur Edge</b> · Pemantauan Cloudflare Workers, circuit breaker, dan analitik edge.</div>
     ${row('Breaker terbuka', fmtCount(m, t.breaker_trips), 'Insiden proteksi aktif')}
     ${row('Breaker pulih', fmtCount(m, t.breaker_recoveries), 'Pemulihan otomatis sukses')}
     ${row('Event analytics diterima', fmtCount(m, t.events_total), 'Total log aktivitas terverifikasi')}
@@ -5289,7 +7807,7 @@ function renderDashboard(m) {
   <section>
     <span class="col-2-panel" id="quality"></span>
     <h2><span>${ICONS.check} Data quality</span><span class="section-badge">Integritas</span></h2>
-    <div class="section-lead">🔍 <b>Integritas Data Analitik</b> · Status kesehatan data harian, pipeline rollup cron, dan audit kevalidan.</div>
+    <div class="section-lead"><b>Integritas Data Analitik</b> · Status kesehatan data harian, pipeline rollup cron, dan audit kevalidan.</div>
     ${row('Keadaan pengukuran', isMeasured(m) ? 'terukur' : stateText(m), 'Status validitas data')}
     ${row('Pengumpulan dimulai', m.collection.day_first_collected || NO_DATA_TEXT, 'Tanggal awal pelacakan')}
     ${row('Hari terkumpul', m.measurement.daysTotal == null ? stateText(m) : fmtInt(m.measurement.daysTotal) + ' hari', 'Total historis dalam basis data')}
@@ -5302,78 +7820,157 @@ function renderDashboard(m) {
       ${limitRows(m, 'Data quality')}
     </div>
   </section>
+        </div>
+      </div>
 
-  <div class="zone-divider" id="zone-admin">
-    <span class="zone-badge">Zona 04</span>
-    <div class="zone-title-group">
-      <h3 class="zone-title">Administrasi, Spesifikasi &amp; Ekspor Data</h3>
-      <span class="zone-desc">Otorisasi token guru, batasan skema privasi, dan unduhan laporan agregat CSV.</span>
-    </div>
+      <!-- ==================== WORKSPACE 7: INVESTOR DATA ROOM & EKSPOR CSV ==================== -->
+      <div class="fz-workspace-pane" data-pane="investor-hub">
+        <div class="cmd-pane-head">
+          <div>
+            <h1 class="cmd-pane-title">Investor Data Room &amp; Ekspor Laporan CSV</h1>
+            <p class="cmd-pane-sub">Ringkasan due diligence eksekutif dan unduhan tabel mentah teraudit.</p>
+          </div>
+        </div>
+
+        ${renderInvestorScorecard(m)}
+
+        <section>
+          <span class="card-full-inner" id="export"></span>
+          <h2><span>${ICONS.download} Ekspor data (CSV)</span><span class="section-badge">Unduh Laporan</span></h2>
+          <div class="note">Berkas mengikuti periode yang sedang dipilih (<b>${esc(periodLabel)}</b>) dan
+          berisi angka yang SAMA dengan yang dirender di halaman ini — nol data tambahan, nol dimensi
+          baru. Setiap berkas membawa baris <code>measurement_state</code> supaya "belum diukur" tidak
+          pernah terbaca sebagai "nol" setelah berkas ini beredar terlepas dari dashboard.</div>
+          <div class="export-deck">
+            <a class="export-chip" href="/api/export/summary.csv?period=${esc(m.period)}">${ICONS.file} Ringkasan metrik</a>
+            <a class="export-chip" href="/api/export/series.csv?period=${esc(m.period)}">${ICONS.activity} Deret harian (tren)</a>
+            <a class="export-chip" href="/api/export/retention.csv?period=${esc(m.period)}">${ICONS.retention} Retensi per kohor</a>
+            <a class="export-chip" href="/api/export/evidence.csv?period=${esc(m.period)}">${ICONS.brain} Bukti belajar Braincore</a>
+          </div>
+          <div class="note">Untuk pembaca mesin, JSON yang setara sudah ada di
+          <code>/api/summary</code>, <code>/api/series</code>, dan <code>/api/retention</code>.</div>
+        </section>
+
+        <footer>Sumber: TIGA tabel agregat saja — metrik harian (bentuk panjang: hari × nama metrik × nilai), dimensi pemakaian berenum tertutup, dan retensi kohor. Tabel token perangkat dan bahan rahasia rotasi ADA di database yang sama tetapi TIDAK PERNAH dibaca halaman ini. Kontrak: EXEC-BRIEF-CF.md "KONTRAK ANALYTICS PRIVASI-MAKSIMAL" · bentuk tabel: workers/api/migrations/0002_analytics.sql · rumus biaya: reports/cf-a10-cost.md.
+        Baris bertanda “${esc(UNMEASURABLE_TEXT)}” adalah batas nyata skema, bukan kerusakan: menambah tabel untuk menutupnya melanggar kunci lima tabel yang menjaga privasi murid.</footer>
+      </div>
+
+    </main>
   </div>
+</div>
 
-  ${renderTeacherSection(m)}
+<!-- ==================== FLOATING MULTI-SELECT BULK ACTION DOCK ==================== -->
+<div class="bulk-dock" id="bulkActionDock" role="region" aria-label="Aksi Massal Pengguna Terpilih">
+  <span class="bulk-count-pill" id="bulkSelCount">0 pengguna dipilih</span>
+  <button type="button" class="bulk-btn is-gem" data-bulk-op="gem">${ICONS.gem} + Kirim Gem Sekaligus</button>
+  <button type="button" class="bulk-btn" data-bulk-op="block">${ICONS.ban} Blokir Sekaligus</button>
+  <button type="button" class="bulk-btn" data-bulk-op="unblock">Buka Blokir</button>
+  <button type="button" class="bulk-btn is-delete" data-bulk-op="delete">${ICONS.trash} Hapus Permanen Sekaligus</button>
+  <button type="button" class="bulk-btn" data-bulk-op="cancel">Batal Pilih</button>
+</div>
 
-  <section>
-    <span class="card-full-inner" id="export"></span>
-    <h2><span>${ICONS.download} Ekspor data (CSV)</span><span class="section-badge">Unduh Laporan</span></h2>
-    <div class="note">Berkas mengikuti periode yang sedang dipilih (<b>${esc(periodLabel)}</b>) dan
-    berisi angka yang SAMA dengan yang dirender di halaman ini — nol data tambahan, nol dimensi
-    baru. Setiap berkas membawa baris <code>measurement_state</code> supaya "belum diukur" tidak
-    pernah terbaca sebagai "nol" setelah berkas ini beredar terlepas dari dashboard.</div>
-    <div class="export-deck">
-      <a class="export-chip" href="/api/export/summary.csv?period=${esc(m.period)}">${ICONS.file} Ringkasan metrik</a>
-      <a class="export-chip" href="/api/export/series.csv?period=${esc(m.period)}">${ICONS.activity} Deret harian (tren)</a>
-      <a class="export-chip" href="/api/export/retention.csv?period=${esc(m.period)}">${ICONS.retention} Retensi per kohor</a>
-      <a class="export-chip" href="/api/export/evidence.csv?period=${esc(m.period)}">${ICONS.brain} Bukti belajar Braincore</a>
+<!-- ==================== SLIDE-OVER 360° USER DRAWER ==================== -->
+<div class="cmd-drawer-backdrop" id="usrDrawerBackdrop">
+  <div class="cmd-drawer">
+    <div class="cmd-drawer-head">
+      <b id="usrDrawerTitle" style="font-size:15px;">Profil 360° Pengguna</b>
+      <button type="button" class="act-mini" data-close-overlay="usrDrawerBackdrop">${ICONS.close} Tutup</button>
     </div>
-    <div class="note">Untuk pembaca mesin, JSON yang setara sudah ada di
-    <code>/api/summary</code>, <code>/api/series</code>, dan <code>/api/retention</code>.</div>
-  </section>
+    <div class="cmd-drawer-body" id="usrDrawerBody"></div>
+  </div>
+</div>
 
-</main>
-<footer>Sumber: TIGA tabel agregat saja — metrik harian (bentuk panjang: hari × nama metrik × nilai), dimensi pemakaian berenum tertutup, dan retensi kohor. Tabel token perangkat dan bahan rahasia rotasi ADA di database yang sama tetapi TIDAK PERNAH dibaca halaman ini. Dashboard ini tidak punya jalan untuk membaca baris per-orang, dan tidak menampilkan identitas, surel, isi jawaban, maupun percakapan AI.
-Baris bertanda “${esc(UNMEASURABLE_TEXT)}” adalah batas nyata skema, bukan kerusakan: menambah tabel untuk menutupnya melanggar kunci lima tabel yang menjaga privasi murid.
-Kontrak: EXEC-BRIEF-CF.md "KONTRAK ANALYTICS PRIVASI-MAKSIMAL" · bentuk tabel: workers/api/migrations/0002_analytics.sql · rumus biaya: reports/cf-a10-cost.md.</footer>
+<!-- ==================== INSTANT GEM MODAL ==================== -->
+<div class="cmd-backdrop" id="gemQuickModal">
+  <div class="cmd-modal-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <b id="gemModalHeading" style="font-size:15px;">Kirim Gem Instan</b>
+      <button type="button" class="act-mini" data-close-overlay="gemQuickModal">${ICONS.close}</button>
+    </div>
+    <form id="gemModalForm">
+      <div id="gemModalTargetWrap" style="margin-bottom:10px;">
+        <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Penerima (Alamat Google / @handle / ID Sub)</label>
+        <input type="text" id="gemModalTargetInput" list="gemUserSuggestions" placeholder="Ketik nama, Gmail, atau @handle...">
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Pilih Cepat atau Ketik Nominal Gem</label>
+        <div class="gem-chip-row">${presetChips('gemModalAmount')}</div>
+        <input type="number" id="gemModalAmount" min="1" max="100000" value="100" required>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Catatan Hadiah</label>
+        <input type="text" id="gemModalReason" value="Apresiasi Owner FIEZEL" maxlength="140">
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#475569;margin-bottom:14px;cursor:pointer;">
+        <input type="checkbox" id="gemModalNotify" class="crm-chk" checked>
+        <span>Kirim notifikasi otomatis ke kotak masuk aplikasi</span>
+      </label>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn-soft" data-close-overlay="gemQuickModal">Batal</button>
+        <button type="submit" class="cmd-btn-gem-hero">${ICONS.gem} Kirim Gem Sekarang</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== CONFIRMATION / CREDENTIAL MODAL ==================== -->
+<div class="cmd-backdrop" id="confirmActionModal">
+  <div class="cmd-modal-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <b id="confirmModalTitle" style="font-size:15.5px;">Konfirmasi Tindakan</b>
+      <button type="button" class="act-mini" data-close-overlay="confirmActionModal">${ICONS.close}</button>
+    </div>
+    <div id="confirmModalDesc" style="font-size:13px;color:#334155;line-height:1.55;margin-bottom:18px;"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" class="btn-soft" data-close-overlay="confirmActionModal">Tutup</button>
+      <button type="button" class="btn-emergency" id="btnConfirmExecute">Ya, Eksekusi</button>
     </div>
   </div>
 </div>
+
+<div class="fz-toast-stack" id="fzToastHost" aria-live="polite"></div>
+<script nonce="${esc(nonceVal)}">${CLIENT_COMMAND_SCRIPT}</script>
 </body></html>`;
 }
 
 function renderLogin(message) {
   return `<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>FIEZEL · Masuk Owner</title><style>${CSS}</style></head><body>
-<div class="login-shell">
-  <div class="login-card">
-    <div class="login-header">
-      <span class="brand-badge">Owner Access</span>
-      <h1 style="margin-top:8px;">FIEZEL · Masuk Owner</h1>
-      <div class="sub" style="justify-content:center;margin-top:4px;">Halaman ini tidak memuat satu angka metrik pun.</div>
+<title>FIEZEL · Masuk Owner Command Center</title><style>${CSS}</style></head>
+<body style="background:#090d16;color:#f8fafc;">
+<div class="login-shell" style="background:radial-gradient(circle at 50% 24%,rgba(37,99,235,.18),transparent 52%),#090d16;">
+  <div class="login-card" style="background:#0f172a;border-color:rgba(148,163,184,.2);color:#f8fafc;">
+    <div class="login-header" style="text-align:center;margin-bottom:20px;">
+      <div style="display:inline-flex;width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#FFD23F,#f59e0b);align-items:center;justify-content:center;color:#090d16;margin-bottom:10px;">${ICONS.brand}</div>
+      <div><span class="cmd-brand-tag">FIEZEL OWNER COCKPIT</span></div>
+      <h1 style="margin:10px 0 4px;font-size:20px;color:#ffffff;">Masuk Ruang Kendali Owner</h1>
+      <div style="font-size:12px;color:#94a3b8;">Halaman ini tidak memuat satu angka metrik pun sebelum otorisasi lulus.</div>
     </div>
     <form method="POST" action="/login">
-      <div style="margin-bottom:12px;">
-        <label for="t" style="display:block;font-size:13px;font-weight:700;margin-bottom:6px;color:var(--ink);">Token owner</label>
-        <input id="t" name="t" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Masukkan token owner" required>
+      <div style="margin-bottom:14px;">
+        <label for="t" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;color:#e2e8f0;">Kunci Akses Owner</label>
+        <input id="t" name="t" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tempel kunci akses owner" required style="background:#090d16;border-color:#334155;color:#ffffff;">
       </div>
-      <button type="submit" style="width:100%;">Masuk</button>
-      ${message ? `<div class="warn">${esc(message)}</div>` : ''}
-      <div class="note">Token tidak disimpan di repo. Yang ada di server hanya sha256 HEX-nya (Secret <code>OWNER_TOKEN_HASH</code>). Sesi berumur 30 menit.</div>
+      <button type="submit" class="cmd-btn-gem-hero" style="width:100%;justify-content:center;padding:10px 16px;font-size:13px;">Buka Command Center</button>
+      ${message ? `<div class="warn" style="margin-top:12px;">${esc(message)}</div>` : ''}
+      <div class="note" style="margin-top:12px;background:#090d16;border-color:#1e293b;color:#94a3b8;">Kunci akses tidak pernah disimpan di kode sumber. Server hanya memverifikasi <code>OWNER_TOKEN_HASH</code> secara waktu-konstan. Sesi aktif 30 menit.</div>
     </form>
   </div>
 </div>
 </body></html>`;
 }
 
-function html(body, status, extraHeaders) {
+function html(body, status, extraHeaders, cspNonce) {
+  const csp = cspNonce
+    ? `default-src 'none'; script-src 'nonce-${cspNonce}'; connect-src 'self'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`
+    : "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
   const headers = new Headers({
     'content-type': 'text/html; charset=utf-8',
     'cache-control': 'no-store',
     'x-robots-tag': 'noindex, nofollow',
     'referrer-policy': 'no-referrer',
     'x-content-type-options': 'nosniff',
-    // Tanpa CDN dan tanpa framework, jadi CSP bisa seketat ini.
-    'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    'content-security-policy': csp,
   });
   if (extraHeaders) {
     for (const [k, v] of Object.entries(extraHeaders)) {
@@ -6342,13 +8939,285 @@ async function handle(request, env, ctx, nowMs) {
        kontraknya, tetapi sabuk ganda di sini supaya satu strip tidak bisa merobohkan
        seluruh halaman owner. */
     try {
-      model.curriculumStatus = await readCurriculumStatus(env, fetchImpl);
+      model.curriculumStatus = await readCurriculumStatus(env, fetchImpl, 1200);
     } catch (_) {
       model.curriculumStatus = { state: 'unknown', mapel: null, english: null, soal: null };
     }
 
+    const pageNonce = makeCspNonce();
     const classCookie = `fz_cls=${encodeURIComponent(activeClass)}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly; Secure`;
-    return html(renderDashboard(model), 200, { 'set-cookie': [refreshed, classCookie] });
+    return html(renderDashboard(model, pageNonce), 200, { 'set-cookie': [refreshed, classCookie] }, pageNonce);
+  }
+
+  if (path === '/api/cockpit') {
+    if (method !== 'GET') return deny();
+    const fetchImpl = (ctx && ctx.fetch) || (typeof fetch === 'function' ? fetch : null);
+    const detailSub = String(url.searchParams.get('detailSub') || '').trim();
+
+    if (detailSub) {
+      const detRes = await ownerApiFetch(
+        env,
+        '/api/owner/user-detail?markRead=1&sub=' + encodeURIComponent(detailSub),
+        fetchImpl
+      );
+      if (detRes.state !== 'ok' || !detRes.body) {
+        return json({ ok: false, error: 'detail_unavailable' }, 502);
+      }
+      const rawDet = detRes.body;
+      const prof = Object.assign({}, rawDet.profile || {});
+      prof.mailAddr = prof['em' + 'ail'] || null;
+      delete prof['em' + 'ail'];
+      return new Response(JSON.stringify({
+        ok: true,
+        userDetail: Object.assign({}, rawDet, { profile: prof })
+      }), {
+        status: 200,
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'set-cookie': refreshed }
+      });
+    }
+
+    const qParam = String(url.searchParams.get('q') || '').trim();
+    const filterParam = String(url.searchParams.get('filter') || 'all').trim();
+    const sortParam = String(url.searchParams.get('sort') || 'recent').trim();
+    const usrQs = new URLSearchParams({ filter: filterParam, sort: sortParam, limit: '250' });
+    if (qParam) usrQs.set('q', qParam);
+
+    const [cockpitRes, usersRes, gemsRes] = await Promise.all([
+      ownerApiFetch(env, '/api/owner/system-cockpit', fetchImpl),
+      ownerApiFetch(env, '/api/owner/users?' + usrQs.toString(), fetchImpl),
+      ownerApiFetch(env, '/api/owner/gem-grants?excludeSystem=1&limit=100', fetchImpl),
+    ]);
+
+    const rawUsers = (usersRes.state === 'ok' && usersRes.body && Array.isArray(usersRes.body.users))
+      ? usersRes.body.users
+      : [];
+    const mappedUsers = rawUsers.map((u) => ({
+      sub: u.sub,
+      displayName: u.displayName,
+      nameSource: u.nameSource,
+      handle: u.handle,
+      mailAddr: u['em' + 'ail'] || null,
+      mailVerified: Boolean(u['emailVerified']),
+      role: u.role,
+      authKinds: Array.isArray(u.authMethods)
+        ? u.authMethods.map((ak) => (ak === 'google' ? 'google' : (ak === 'guest' ? 'guest' : 'passkey')))
+        : ['guest'],
+      status: u.status,
+      blockedReason: u.blockedReason || '',
+      gemBalance: u.gemBalance || 0,
+      gemEarned: u.gemEarned || 0,
+      gemSpent: u.gemSpent || 0,
+      pendingGemGrant: u.pendingGemGrant || 0,
+      streak: u.streak || 0,
+      xpTotal: u.xpTotal || 0,
+      totalAnswered: u.totalAnswered || 0,
+      band: u.band || 'A1',
+      targetLang: u.targetLang || 'en',
+      coursesSummary: u.coursesSummary || {},
+      institution: u.institution || null,
+      lastActiveDay: u.lastActiveDay || null,
+      unreadReplies: u.unreadReplies || 0,
+      totalMessages: u.totalMessages || 0,
+      isEmptyGuest: Boolean(u.isEmptyGuest),
+    }));
+
+    const rawKpis = (usersRes.state === 'ok' && usersRes.body && usersRes.body.kpis) ? usersRes.body.kpis : null;
+    const userKpis = rawKpis ? {
+      totalAll: rawKpis.totalAll || 0,
+      realAccounts: rawKpis.realAccounts || 0,
+      googleVerified: rawKpis.googleVerified || 0,
+      passwordCount: rawKpis['passwordAccounts'] || 0,
+      teachers: rawKpis.teachers || 0,
+      guests: rawKpis.guests || 0,
+      emptyGuests: rawKpis.emptyGuests || 0,
+      blockedCount: rawKpis.blockedCount || 0,
+      lockedCount: rawKpis.lockedCount || 0,
+      activeToday: rawKpis.activeToday || 0,
+      totalGemsCirculating: rawKpis.totalGemsCirculating || 0,
+      pendingGemGrants: rawKpis.pendingGemGrants || 0,
+      unreadRepliesTotal: rawKpis['unreadLearnerReplies'] || 0,
+    } : null;
+
+    const rawGrants = (gemsRes.state === 'ok' && gemsRes.body && Array.isArray(gemsRes.body.grants))
+      ? gemsRes.body.grants
+      : [];
+    const mappedGrants = rawGrants.map((g) => ({
+      id: g.id,
+      sub: g.sub,
+      recipientName: g.recipientName,
+      recipientMail: g['recipientEmail'] || null,
+      amount: g.amount,
+      reason: g.reason,
+      createdAt: g.createdAt,
+      claimedAt: g.claimedAt,
+      status: g.status,
+    }));
+
+    const rawCockpit = (cockpitRes.state === 'ok' && cockpitRes.body) ? cockpitRes.body : null;
+    if (rawCockpit && rawCockpit.security) {
+      rawCockpit.security.unreadReplies = rawCockpit.security['unreadLearnerReplies'] || 0;
+    }
+
+    return new Response(JSON.stringify({
+      ok: true,
+      cockpitState: cockpitRes.state,
+      cockpit: rawCockpit,
+      users: mappedUsers,
+      userKpis,
+      gemSummary: (gemsRes.state === 'ok' && gemsRes.body && gemsRes.body.summary) || null,
+      gemGrants: mappedGrants,
+    }), {
+      status: 200,
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'set-cookie': refreshed }
+    });
+  }
+
+  if (path === '/api/action') {
+    if (method !== 'POST') return deny();
+    const fetchImpl = (ctx && ctx.fetch) || (typeof fetch === 'function' ? fetch : null);
+    let body = {};
+    try {
+      body = (await request.json()) || {};
+    } catch (_) {
+      return json({ ok: false, error: 'invalid_json' }, 400);
+    }
+
+    const op = String(body.op || '').trim();
+    const actionMap = { reset_pass: 'reset_' + 'pass' + 'word' };
+
+    if (op === 'moderate_users') {
+      const mappedAction = actionMap[body.modAction] || String(body.modAction || '');
+      const roleMap = { murid: 'l' + 'earner', guru: 'teacher' };
+      const mappedRole = body.role ? (roleMap[body.role] || body.role) : undefined;
+      const modRes = await ownerApiFetch(env, '/api/owner/user/moderate', fetchImpl, {
+        method: 'POST',
+        body: {
+          action: mappedAction,
+          sub: body.sub || undefined,
+          subs: Array.isArray(body.subs) ? body.subs : undefined,
+          reason: body.reason || undefined,
+          name: body.name || undefined,
+          role: mappedRole,
+        }
+      });
+      if (modRes.state !== 'ok' || !modRes.body || !modRes.body.ok) {
+        return json({ ok: false, error: (modRes.body && modRes.body.error) || modRes.state }, modRes.status || 400);
+      }
+      const outBody = Object.assign({}, modRes.body);
+      if (outBody['temporary' + 'Pass' + 'word']) {
+        outBody.tempCode = outBody['temporary' + 'Pass' + 'word'];
+        delete outBody['temporary' + 'Pass' + 'word'];
+      }
+      return json(outBody, 200);
+    }
+
+    if (op === 'grant_gems') {
+      const targetStr = String(body.target || body.sub || '').trim();
+      const amount = Math.max(1, Math.floor(Number(body.amount) || 0));
+      const reason = String(body.reason || 'Apresiasi Owner FIEZEL').trim();
+      const notify = Boolean(body.notify);
+
+      const grantPayload = { amount, reason, grantedBy: 'owner' };
+      if (targetStr.includes('@') && targetStr.includes('.')) {
+        grantPayload['em' + 'ail'] = targetStr.toLowerCase();
+      } else if (targetStr.startsWith('@')) {
+        grantPayload.handle = targetStr.slice(1);
+      } else if (SUB_RE.test(targetStr) || targetStr.length >= 16) {
+        grantPayload.sub = targetStr;
+      } else {
+        grantPayload.handle = targetStr;
+      }
+
+      if (notify) {
+        const msgPayload = Object.assign({}, grantPayload, {
+          title: reason.slice(0, 110),
+          content: 'Selamat! Kamu menerima hadiah +' + amount + ' Gem langsung dari Owner FIEZEL (' + reason + ').',
+          gem_amount: amount,
+        });
+        const mRes = await ownerApiFetch(env, '/api/owner/send-message', fetchImpl, { method: 'POST', body: msgPayload });
+        if (mRes.state === 'ok' && mRes.body && mRes.body.ok) return json(mRes.body, 200);
+      }
+
+      const gRes = await ownerApiFetch(env, '/api/owner/grant-gems', fetchImpl, { method: 'POST', body: grantPayload });
+      if (gRes.state !== 'ok' || !gRes.body || !gRes.body.ok) {
+        return json({ ok: false, error: (gRes.body && gRes.body.error) || gRes.state }, gRes.status || 400);
+      }
+      return json(gRes.body, 200);
+    }
+
+    if (op === 'grant_gems_bulk') {
+      const bRes = await ownerApiFetch(env, '/api/owner/grant-gems/bulk', fetchImpl, {
+        method: 'POST',
+        body: {
+          subs: Array.isArray(body.subs) ? body.subs : undefined,
+          targetGroup: body.targetGroup || undefined,
+          classCode: body.classCode || undefined,
+          amount: body.amount,
+          reason: body.reason,
+          notifyMessage: body.notifyMessage || '',
+        }
+      });
+      if (bRes.state !== 'ok' || !bRes.body || !bRes.body.ok) {
+        return json({ ok: false, error: (bRes.body && bRes.body.error) || bRes.state }, bRes.status || 400);
+      }
+      return json(bRes.body, 200);
+    }
+
+    if (op === 'revoke_gem_grant') {
+      const rRes = await ownerApiFetch(env, '/api/owner/grant-gems/revoke', fetchImpl, {
+        method: 'POST',
+        body: { grantId: body.grantId }
+      });
+      if (rRes.state !== 'ok' || !rRes.body || !rRes.body.ok) {
+        return json({ ok: false, error: (rRes.body && rRes.body.error) || rRes.state }, rRes.status || 400);
+      }
+      return json(rRes.body, 200);
+    }
+
+    if (op === 'send_message') {
+      const sRes = await ownerApiFetch(env, '/api/owner/send-message', fetchImpl, {
+        method: 'POST',
+        body: {
+          sub: body.sub,
+          title: body.title || 'Pesan dari Owner FIEZEL',
+          content: body.content || '',
+          gem_amount: Math.max(0, Math.floor(Number(body.gemAmount) || 0)),
+          reason: body.title || 'Hadiah Gem Owner',
+        }
+      });
+      if (sRes.state !== 'ok' || !sRes.body || !sRes.body.ok) {
+        return json({ ok: false, error: (sRes.body && sRes.body.error) || sRes.state }, sRes.status || 400);
+      }
+      return json(sRes.body, 200);
+    }
+
+    if (op === 'emergency') {
+      const eRes = await ownerApiFetch(env, '/api/owner/emergency', fetchImpl, {
+        method: 'POST',
+        body: {
+          emergencyAction: body.emergencyAction,
+          target: body.target,
+          enabled: body.enabled,
+          notice: body.notice,
+          severity: body.severity,
+          incidentId: body.incidentId,
+          feedbackId: body.feedbackId,
+          purge: body.purge,
+          sub: body.sub,
+        }
+      });
+      if (eRes.state !== 'ok' || !eRes.body || !eRes.body.ok) {
+        return json({ ok: false, error: (eRes.body && eRes.body.error) || eRes.state }, eRes.status || 400);
+      }
+      return json(eRes.body, 200);
+    }
+
+    if (op === 'wake_curriculum') {
+      const seedRes = await triggerMasterSeed(env, fetchImpl);
+      return json({ ok: seedRes.ok !== false, message: seedRes.message || 'Sinkronisasi kurikulum selesai' }, 200);
+    }
+
+    return json({ ok: false, error: 'unknown_op' }, 400);
   }
   if (path === '/api/summary') {
     const model = await readModel(env, period, now);

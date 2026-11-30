@@ -279,8 +279,10 @@ function proxyForward(workerHeaders, list) {
   }
   assert(allow['/login'] && allow['/login'].includes('POST') && allow['/login'].includes('GET'),
     '/login harus mengizinkan GET (form) dan POST (kirim token)');
-  assert(Object.keys(allow).every((r) => r === '/login' || !(allow[r] || []).includes('POST')),
-    'hanya /login yang boleh POST; rute lain GET saja');
+  assert(allow['/api/action'] && allow['/api/action'].length === 1 && allow['/api/action'][0] === 'POST',
+    '/api/action harus mengizinkan POST saja (mutasi owner ber-gate sesi)');
+  assert(Object.keys(allow).every((r) => r === '/login' || r === '/api/action' || !(allow[r] || []).includes('POST')),
+    'hanya /login dan /api/action yang boleh POST; rute lain GET saja');
   assert(/not_found|Halaman tidak ada/.test(phpSource) && /405|tidak diizinkan/i.test(phpSource),
     'proxy owner menolak path tak terdaftar dan metode salah (default TOLAK)');
 

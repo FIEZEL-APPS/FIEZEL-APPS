@@ -30,6 +30,7 @@ sini yang menjadi urutan resmi.
 | `0019_gem_grant.sql` | `fiezel-core` (binding `CORE_DB`) | `gem_grant` |
 | `0020_owner_learner_messages.sql` | `fiezel-core` (binding `CORE_DB`) | `owner_learner_message` |
 | `0021_universal_leaderboard.sql` | `fiezel-core` (binding `CORE_DB`) | `universal_leaderboard` |
+| `0022_owner_command_center.sql` | `fiezel-core` (binding `CORE_DB`) | `account_moderation`, `system_incident_log` |
 
 Tabel di atas adalah **satu-satunya** daftar berkas→database yang ditulis manusia.
 `tools/d1-schema-check.mjs` dan `tests/d1-schema-contract-test.js` **menurunkan** peta itu
@@ -125,6 +126,8 @@ wrangler d1 execute fiezel-core --remote --file=migrations/0019_gem_grant.sql
 wrangler d1 execute fiezel-core --remote --file=migrations/0020_owner_learner_messages.sql
 # --- fiezel-core: papan peringkat universal FIEZEL Top 100 harian (SLOT 18) ---
 wrangler d1 execute fiezel-core --remote --file=migrations/0021_universal_leaderboard.sql
+# --- fiezel-core: moderasi akun user + radar insiden crash Owner Command Cockpit (SLOT 19) ---
+wrangler d1 execute fiezel-core --remote --file=migrations/0022_owner_command_center.sql
 ```
 
 `0009_learner_evidence.sql` masuk `fiezel-core` dan **bukan** `fiezel-evidence`,

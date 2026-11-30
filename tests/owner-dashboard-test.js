@@ -535,7 +535,14 @@ async function assertLoginRedirect(res, label) {
     'palet FIEZEL (cream/ink/kuning) tidak dipakai');
   assert(/width=device-width/.test(pageHtml), 'dashboard harus mobile-first (meta viewport)');
   assert(/@media\(min-width:640px\)/.test(pageHtml), 'tata letak harus satu kolom dulu, grid setelah 640px');
-  assert(!/<script/i.test(pageHtml), 'dashboard owner tidak boleh memuat script (tanpa framework, tanpa CDN)');
+  const cspHeader = page.headers.get('content-security-policy') || '';
+  const cspNonceMatch = /script-src 'nonce-([0-9a-f]{32})'/.exec(cspHeader);
+  assert(Boolean(cspNonceMatch) && !/script-src[^;]*unsafe-inline/i.test(cspHeader),
+    'dashboard owner wajib mengunci skrip dengan cryptographic CSP nonce per-request (tanpa unsafe-inline script)');
+  assert(cspNonceMatch && pageHtml.includes(`<script nonce="${cspNonceMatch[1]}">`) && !/<script[^>]+src=/i.test(pageHtml),
+    'tag script dashboard wajib membawa nonce kriptografis yang cocok dan nol CDN eksternal');
+  assert(!/\son[a-z]+\s*=/i.test(pageHtml.replace(/<script[\s\S]*?<\/script>/gi, '')),
+    'dashboard owner tidak boleh memakai inline event handler on*=');
   assert(!/https?:\/\//.test(pageHtml.replace(/reports\/[a-z0-9-]+\.md/g, '')), 'dashboard tidak boleh memuat URL eksternal (tanpa CDN)');
   assert(/noindex/.test(pageHtml), 'halaman owner harus noindex');
   assert(/collection_ok=0|rollup GAGAL/i.test(pageHtml), 'panel data quality wajib menyatakan hari rollup gagal');

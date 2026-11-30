@@ -151,6 +151,9 @@ import { ROUTES as LEARNER_MESSAGES_ROUTES } from './route-learner-messages.js';
 import { ROUTES as SCHOLARSHIP_ROUTES } from './scholarships/route-scholarships.js';
 /* --- SLOT 18: PAPAN PERINGKAT UNIVERSAL TOP 100 HARIAN (route-leaderboard.js) — /api/leaderboard/universal, /api/leaderboard/sync [TERPASANG] */
 import { ROUTES as UNIVERSAL_LEADERBOARD_ROUTES } from './route-leaderboard.js';
+/* --- SLOT 19: OWNER COMMAND COCKPIT & USER CRM (route-owner-users.js, route-owner-cockpit.js) [TERPASANG] */
+import { ROUTES as OWNER_USERS_ROUTES } from './route-owner-users.js';
+import { ROUTES as OWNER_COCKPIT_ROUTES } from './route-owner-cockpit.js';
 
 export const EXTRA_ROUTES = [
   ...buildExtraRoutes(),  /* SLOT 1-4 */
@@ -170,4 +173,6 @@ export const EXTRA_ROUTES = [
   ...LEARNER_MESSAGES_ROUTES, /* SLOT 16 */
   ...SCHOLARSHIP_ROUTES,      /* SLOT 17 */
   ...UNIVERSAL_LEADERBOARD_ROUTES, /* SLOT 18 */
+  ...OWNER_USERS_ROUTES,      /* SLOT 19 */
+  ...OWNER_COCKPIT_ROUTES,    /* SLOT 19 */
 ];
