@@ -653,6 +653,7 @@ jobs:
           node tests/feedback-email-test.js
           node tests/google-gate-logout-test.js
           node tests/universal-leaderboard-test.js
+          node tests/unique-username-and-instant-tabs-test.js
           node tests/universal-session-stability-test.js
           node tests/library-integrity-test.js
           node tests/pwa-cache-test.js

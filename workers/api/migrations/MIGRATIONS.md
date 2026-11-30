@@ -31,6 +31,7 @@ sini yang menjadi urutan resmi.
 | `0020_owner_learner_messages.sql` | `fiezel-core` (binding `CORE_DB`) | `owner_learner_message` |
 | `0021_universal_leaderboard.sql` | `fiezel-core` (binding `CORE_DB`) | `universal_leaderboard` |
 | `0022_owner_command_center.sql` | `fiezel-core` (binding `CORE_DB`) | `account_moderation`, `system_incident_log` |
+| `0023_unique_username_registry.sql` | `fiezel-core` (binding `CORE_DB`) | `username_registry`, `universal_leaderboard_meta` |
 
 Tabel di atas adalah **satu-satunya** daftar berkas→database yang ditulis manusia.
 `tools/d1-schema-check.mjs` dan `tests/d1-schema-contract-test.js` **menurunkan** peta itu
@@ -128,6 +129,8 @@ wrangler d1 execute fiezel-core --remote --file=migrations/0020_owner_learner_me
 wrangler d1 execute fiezel-core --remote --file=migrations/0021_universal_leaderboard.sql
 # --- fiezel-core: moderasi akun user + radar insiden crash Owner Command Cockpit (SLOT 19) ---
 wrangler d1 execute fiezel-core --remote --file=migrations/0022_owner_command_center.sql
+# --- fiezel-core: registri global nama pengguna & handle unik anti-duplikat (SLOT 20) ---
+wrangler d1 execute fiezel-core --remote --file=migrations/0023_unique_username_registry.sql
 ```
 
 `0009_learner_evidence.sql` masuk `fiezel-core` dan **bukan** `fiezel-evidence`,

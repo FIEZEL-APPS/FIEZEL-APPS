@@ -41,6 +41,7 @@ import {
 } from './auth/curriculum-ticket.js';
 import { ensureTeacherInviteColumns } from './route-owner-teachers.js';
 import { attachIdentityCookie, issueAnonIdentity, ensureIdentityRow } from './mw-identity.js';
+import { isHandleOrNameTakenByOther, recordUsernameOwnershipBestEffort } from './route-username.js';
 
 /**
  * Hash boneka untuk menyamakan biaya jalur "handle tidak ada". Nilainya adalah
@@ -117,9 +118,10 @@ export async function routeAccountRegister(ctx) {
   const passHash = await hashPassword(body.value.password);
   const now = ctx.now;
 
-  // Klaim handle lewat PRIMARY KEY, bukan read-then-write: dua pendaftaran
-  // serentak atas handle yang sama harus kalah satu, dan hanya UNIQUE yang bisa
-  // menjaminnya tanpa transaksi lintas pernyataan.
+  // Klaim handle lewat PRIMARY KEY + cek lintas registri global agar tidak ada nama duplikat.
+  if (await isHandleOrNameTakenByOther(db, handle, handle, ctx.identity.sub)) {
+    return jsonError(409, 'handle_taken', {}, opt);
+  }
   try {
     await db.prepare('INSERT INTO auth_login_handle (handle, sub) VALUES (?1, ?2)')
       .bind(handle, ctx.identity.sub).run();
@@ -134,6 +136,7 @@ export async function routeAccountRegister(ctx) {
     db.prepare('INSERT INTO auth_credential (sub, pass_hash, updated_at, failed_count) VALUES (?1, ?2, ?3, 0)')
       .bind(ctx.identity.sub, passHash, now)
   ]);
+  await recordUsernameOwnershipBestEffort(db, ctx.identity.sub, handle, handle, now);
 
   return jsonResponse({
     ok: true,

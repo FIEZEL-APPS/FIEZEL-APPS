@@ -112,7 +112,10 @@
     'onboarding.ja-meaning-go': 'go',
     'guru.soal-count': 'questions',
     'onboarding.checking': 'Checking...',
-    'social.error-handle-taken': 'That username is already taken — try a different variation.'
+    'social.error-handle-taken': 'That username is already taken — try a different variation.',
+    'uname.checking': 'Checking username availability...',
+    'uname.available': '@{handle} is available and ready to use!',
+    'uname.try-suggestions': 'Available for you:'
   };
   function T(key, params, fallback) {
     if (typeof params === 'string' && fallback === undefined) {
@@ -549,47 +552,14 @@
   /* Kontur topografi identik dengan auth login live (fiezel-auth-screen.js). */
   var TOPO = 'M121 120C122 123 118 128 115 131C112 133 106 134 102 134C98 135 94 136 90 135C85 135 76 135 74 132C72 130 77 124 77 120C78 116 77 113 79 110C81 107 84 103 88 102C92 101 100 101 103 103C107 104 107 109 110 112C113 115 121 117 121 120Z|M146 120C147 126 140 137 134 141C127 146 116 144 107 147C98 149 90 155 82 155C73 154 59 149 55 143C52 137 57 127 58 120C59 113 59 107 63 101C66 95 72 83 80 81C88 79 101 86 109 89C117 93 120 98 127 103C133 108 145 114 146 120Z|M171 120C172 131 164 146 154 153C144 159 126 154 112 159C98 163 83 180 71 179C59 178 45 162 39 152C33 142 35 130 35 120C36 110 38 101 44 91C50 80 59 60 70 58C82 56 100 73 113 78C126 84 139 83 149 90C159 97 171 109 171 120Z|M197 120C197 135 188 156 175 165C161 173 137 166 118 173C99 180 75 210 60 208C44 205 33 175 25 161C16 146 10 134 9 120C9 106 14 93 22 78C31 64 44 35 60 34C76 32 98 61 118 68C137 75 163 66 177 74C190 83 198 105 197 120Z|M225 120C223 140 209 163 193 175C177 187 151 183 126 193C102 203 67 240 48 236C28 232 21 188 10 169C-1 150 -16 138 -19 120C-21 102 -16 81 -4 63C7 45 30 13 51 12C72 11 97 47 123 55C149 62 190 46 207 57C224 68 228 100 225 120Z|M257 120C252 144 228 167 208 183C188 200 167 209 138 221C110 234 62 268 37 261C13 254 6 203 -8 179C-22 156 -42 142 -47 120C-52 98 -53 65 -38 44C-23 23 16 -3 44 -4C73 -6 99 28 131 35C163 43 217 26 238 40C259 54 262 96 257 120Z|M292 120C284 148 243 167 220 190C197 214 186 244 154 259C122 274 60 291 29 280C-1 269 -14 219 -31 192C-49 166 -69 148 -76 120C-84 92 -97 44 -77 22C-58 -1 4 -11 40 -14C77 -16 105 1 143 7C181 13 242 5 266 23C291 42 299 92 292 120Z|M328 120C318 152 259 167 233 197C207 228 208 289 173 305C138 320 63 309 24 293C-15 277 -38 237 -60 208C-82 180 -98 155 -108 120C-118 85 -144 21 -120 -2C-96 -26 -8 -14 38 -19C85 -24 116 -35 159 -30C201 -26 265 -17 293 8C321 34 338 88 328 120Z|M349 70C349 73 346 76 344 78C341 80 338 79 334 81C331 82 325 88 323 88C320 87 319 80 318 77C316 74 314 73 313 70C313 67 313 64 315 61C316 59 320 54 323 54C326 54 330 60 334 61C338 62 344 59 347 60C350 62 350 67 349 70Z|M371 70C369 76 361 80 356 85C351 89 348 93 341 96C334 100 321 108 315 106C309 104 308 90 305 84C302 78 296 76 295 70C293 64 291 55 295 50C298 45 310 40 318 40C325 40 330 48 339 49C347 51 361 46 366 49C372 53 372 64 371 70Z|M395 70C392 79 374 82 367 91C359 99 360 114 351 119C341 124 319 125 309 121C299 116 295 102 289 93C283 85 278 80 275 70C272 60 263 42 269 36C276 29 301 31 314 30C326 30 334 30 346 32C358 33 378 32 386 38C394 45 398 61 395 70Z|M422 70C417 82 389 84 379 98C369 111 376 144 363 150C351 156 319 141 304 134C288 126 277 116 268 105C259 94 255 84 250 70C245 56 230 27 240 19C250 11 291 25 310 23C330 21 340 5 357 6C373 7 397 15 408 26C418 37 427 58 422 70Z|M446 70C440 86 408 89 397 108C386 127 393 177 377 183C361 189 321 156 299 145C277 134 259 130 245 118C232 106 223 89 218 70C212 51 198 13 213 3C227 -6 280 18 307 14C333 9 349 -24 369 -24C390 -24 417 -2 430 13C442 29 451 54 446 70Z|M315 300C315 302 312 303 311 306C309 309 309 315 306 315C304 316 299 312 296 310C293 309 290 309 288 307C286 305 284 303 283 300C283 297 282 293 285 291C287 290 293 293 297 292C300 291 303 286 306 286C309 286 312 290 314 292C315 294 316 298 315 300Z|M328 300C328 305 330 310 327 316C325 321 319 329 313 330C307 331 297 324 291 321C285 319 280 318 275 314C269 311 261 305 260 300C260 295 267 288 272 284C278 281 285 282 292 280C298 278 306 270 312 271C318 271 327 278 330 283C332 288 329 295 328 300Z|M341 300C342 310 358 323 354 330C350 338 330 343 318 344C307 345 295 340 285 337C275 333 267 330 258 324C249 318 228 307 229 300C230 293 254 286 263 279C272 273 274 265 284 261C293 256 308 252 319 254C330 256 345 265 349 272C352 280 340 290 341 300Z'.split('|');
 
-  function topo(pawState) {
-    var star = function (x, y, s, op, idx) {
-      return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')"><g class="fz-ob-star-anim fz-ob-star-' + (idx || 1) + '"><path class="fz-ob-star" d="M0,-10 Q0,0 10,0 Q0,0 0,10 Q0,0 -10,0 Q0,0 0,-10 Z" fill="url(#fzGoldGrad)" opacity="' + op + '"/></g></g>';
-    };
-    var dot = function (x, y, r, op, idx) {
-      return '<g class="fz-ob-dot-anim fz-ob-dot-' + (idx || 1) + '"><circle class="fz-ob-dot" cx="' + x + '" cy="' + y + '" r="' + r + '" fill="url(#fzGoldGrad)" opacity="' + op + '"/></g>';
-    };
-    var note = function (x, y, s, op) {
-      return '<path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h5V3h-7z" fill="url(#fzGoldGrad)" opacity="' + op + '" transform="translate(' + x + ',' + y + ') scale(' + s + ')"/>';
-    };
-    var isListening = (pawState === 'listening' || pawState === 'observing');
-    var sparkles = '<g class="fz-topo-sparkles">'
-      + star(46, 54, 1.05, 0.95, 1)
-      + star(364, 58, 1.3, 0.95, 2)
-      + star(76, 102, 0.7, 0.85, 3)
-      + star(380, 108, 0.85, 0.85, 4)
-      + star(334, 126, 0.65, 0.8, 5)
-      + star(28, 124, 0.55, 0.75, 6)
-      + dot(32, 90, 2.5, 0.8, 1)
-      + dot(90, 48, 2, 0.75, 2)
-      + dot(336, 44, 2.5, 0.85, 3)
-      + dot(388, 80, 2, 0.75, 4)
-      + (isListening ? (note(326, 46, 1.2, 0.95) + note(62, 60, 0.9, 0.9)) : '')
-      + '</g>';
-
+  function topo() {
     return '<svg class="fz-auth-topo" viewBox="-20 -40 430 385" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'
       + '<defs>'
-      + '<linearGradient id="fzGoldGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE082"/><stop offset="100%" stop-color="#FFB300"/></linearGradient>'
-      + '<radialGradient id="fzMochiHaloSpot" cx="50%" cy="58%" r="48%">'
-      + '<stop offset="0%" stop-color="#FFD54F" stop-opacity="0.45"/>'
-      + '<stop offset="40%" stop-color="#FFB300" stop-opacity="0.22"/>'
-      + '<stop offset="70%" stop-color="#FF8F00" stop-opacity="0.06"/>'
-      + '<stop offset="100%" stop-color="#1C1417" stop-opacity="0"/>'
-      + '</radialGradient>'
+      + '<clipPath id="fzObHeroClipV" clipPathUnits="objectBoundingBox">'
+      + '<path d="M0,0 L0.707,0 C0.793,0.20 0.883,0.40 0.783,0.60 C0.683,0.80 0.797,0.933 0.711,1 L0,1 Z"/>'
+      + '</clipPath>'
       + '</defs>'
-      + '<circle cx="206" cy="165" r="145" fill="url(#fzMochiHaloSpot)" pointer-events="none"/>'
-      + TOPO.map(function (d, i) {
-          var isAccent = (i % 3 === 0);
-          return '<path class="' + (isAccent ? 'is-accent' : '') + '" d="' + d + '"/>';
-        }).join('')
-      + sparkles
+      + TOPO.map(function (d) { return '<path d="' + d + '"/>'; }).join('')
       + '</svg>';
   }
 
@@ -605,18 +575,26 @@
       ? S.wordmarkMarkup('fzob')
       : '<svg class="fiezel-wordmark" viewBox="0 0 1000 260" role="img" aria-label="FIEZEL"><defs><linearGradient id="fzobIv" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFBF3"/><stop offset="100%" stop-color="#EBDBC0"/></linearGradient><linearGradient id="fzobGo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFD94F"/><stop offset="45%" stop-color="#F5CE45"/><stop offset="100%" stop-color="#F0C241"/></linearGradient></defs><g fill="url(#fzobIv)"><rect x="30" y="30" width="42" height="200" rx="21"/><rect x="30" y="30" width="144" height="42" rx="21"/><rect x="30" y="109" width="116" height="42" rx="21"/><rect x="300" y="30" width="42" height="200" rx="21"/><rect x="300" y="30" width="144" height="42" rx="21"/><rect x="300" y="109" width="100" height="42" rx="21"/><rect x="300" y="188" width="130" height="42" rx="21"/><rect x="478" y="30" width="150" height="42" rx="21"/><rect x="478" y="188" width="150" height="42" rx="21"/><rect x="607" y="30" width="191.38" height="42" rx="21" transform="rotate(124.354 607 51)"/><rect x="662" y="30" width="42" height="200" rx="21"/><rect x="662" y="30" width="144" height="42" rx="21"/><rect x="662" y="109" width="100" height="42" rx="21"/><rect x="662" y="188" width="130" height="42" rx="21"/><rect x="840" y="30" width="42" height="200" rx="21"/><rect x="840" y="188" width="130" height="42" rx="21"/></g><g fill="url(#fzobGo)"><rect x="192" y="30" width="26" height="200" rx="13"/><rect x="240" y="106" width="26" height="124" rx="13"/></g></svg>';
 
+    var sloganCopy = (typeof stepNumber === 'undefined')
+      ? 'Learn Beyond Languages.'
+      : T('onboarding.slogan', 'Learn Beyond Languages.');
     var brand = '<div class="fz-ob-brand-col">'
       + wm
       + '<div class="fz-auth-tagline-wrap">'
-      + '<p class="fz-auth-tagline">Learn Beyond Languages.</p>'
+      + '<p class="fz-auth-tagline">' + escapeHtml(sloganCopy) + '</p>'
       + '</div>'
       + '</div>';
 
-    var wave = '<div class="fz-ob-cloud-cushion" aria-hidden="true">'
-      + '<svg class="fz-cloud-mist" viewBox="0 0 412 160" preserveAspectRatio="none"><path d="M-12,52 C32,14 84,22 128,48 C172,22 224,20 268,48 C314,14 368,12 424,42 L424,160 L-12,160 Z" fill="rgba(218, 198, 174, 0.34)"></path></svg>'
-      + '<svg class="fz-cloud-back" viewBox="0 0 412 160" preserveAspectRatio="none"><path d="M-12,68 C38,32 94,46 144,70 C190,90 238,86 284,60 C332,34 378,28 424,52 L424,160 L-12,160 Z" fill="rgba(235, 222, 206, 0.85)"></path></svg>'
-      + '<svg class="fz-cloud-front fz-auth-wave" viewBox="0 0 412 160" preserveAspectRatio="none"><path d="M-12,84 C40,52 92,70 142,88 C186,104 234,102 280,80 C328,58 374,48 424,66 L424,160 L-12,160 Z" fill="#FAF5ED"></path></svg>'
-      + '</div>';
+    var wave = '<svg class="fz-auth-wave fz-ob-wave-h" viewBox="0 0 390 90" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+      + '<path class="fz-wave-mist" d="M0 24 C85 -4 175 4 255 36 C315 60 356 46 390 16 L390 90 L0 90 Z" fill="#D8C7B2" opacity="0.28"/>'
+      + '<path class="fz-wave-back" d="M0 38 C95 6 182 12 258 46 C316 72 356 58 390 28 L390 90 L0 90 Z" fill="#EBDDC8" opacity="0.52"/>'
+      + '<path class="fz-wave-front" d="M0 52 C88 20 174 24 250 58 C310 82 355 70 390 42 L390 90 L0 90 Z" fill="#F8F3E9"/>'
+      + '</svg>'
+      + '<svg class="fz-ob-wave-v" viewBox="0 0 700 900" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+      + '<path class="fz-wave-cushion-outer" d="M0 0 L595 0 C655 180 715 360 645 540 C575 720 655 840 595 900 L0 900 Z" fill="#D8C7B2" opacity="0.46"/>'
+      + '<path class="fz-wave-back-v" d="M0 0 L545 0 C605 180 668 360 598 540 C528 720 608 840 548 900 L0 900 Z" fill="#6E6055" opacity="0.88"/>'
+      + '<path class="fz-wave-front-v" d="M0 0 L495 0 C555 180 618 360 548 540 C478 720 558 840 498 900 L0 900 Z" fill="#1B1515"/>'
+      + '</svg>';
 
     var stepIndicator = (typeof stepNumber !== 'undefined') ? stepper(stepNumber, visualOverride) : '';
 
@@ -626,7 +604,7 @@
       var topNav = (showBack || showSkip !== false) ? topbar(showBack, showSkip) : '';
       var mascotStage = greet(env, opts.pawState, opts.greetText);
       return '<div class="fiezel-ob-reveal">'
-        + topo(opts.pawState)
+        + topo()
         + (showBack ? topNav : '<div class="fz-ob-header-row">' + brand + '</div>')
         + mascotStage
         + wave
@@ -693,12 +671,9 @@
   // HANYA maskotnya (di mascot()); kalimatnya tetap dibacakan karena ia informasi.
   function greet(env, pawState, text) {
     return '<div class="fiezel-stage">'
-      + '<div class="fz-mochi-halo" aria-hidden="true"></div>'
       + '<div class="fiezel-stage-art">'
-      + '<div class="fz-mochi-rays" aria-hidden="true"><span></span><span></span><span></span><span></span></div>'
       + mascot(env, pawState)
       + '</div>'
-      + '<div class="fz-mochi-cloud-shadow" aria-hidden="true"></div>'
       + (text ? '<p class="fiezel-greet-bubble" style="display:none;">' + escapeHtml(text) + '</p>' : '')
       + '</div>';
   }
@@ -959,7 +934,9 @@
       + '<input type="text" class="fiezel-input" data-ob-name value="' + escapeHtml(typed || '') + '" maxlength="' + NAME_MAX + '"'
       + ' placeholder="' + T('onboarding.name-placeholder') + '" autocomplete="given-name" autocapitalize="words"'
       + ' spellcheck="false" enterkeyhint="go" aria-label="' + T('onboarding.name-aria') + '"></label>'
-      + '<div class="fiezel-name-error" data-ob-name-error style="display:none;color:#ef4444;font-size:0.85rem;margin-top:6px;font-weight:600;line-height:1.4;"></div>'
+      + '<div class="fiezel-name-status fz-uname-status" data-ob-name-status style="display:none;"></div>'
+      + '<div class="fiezel-name-error fz-uname-error" data-ob-name-error style="display:none;color:#b91c1c;font-size:0.85rem;margin-top:6px;font-weight:700;line-height:1.45;"></div>'
+      + '<div class="fiezel-name-suggestions fz-uname-suggest-row" data-ob-name-suggestions style="display:none;"></div>'
       + btn(T('onboarding.next'), 'data-ob-advance' + (clean ? '' : ' disabled'))
       + dots(5, 0)
       + '</div>';
@@ -1749,9 +1726,9 @@
       else if (step === 5) html = scheduleMarkup(target);
       else html = summaryMarkup(target, typedName, selectedGoal, selectedLevel, reduceMotion, { grade: selectedSchGrade, birthYear: selectedSchYear, birthMonth: selectedSchMonth });
       var bottomDune = '<div class="fz-ob-bottom-ornament" aria-hidden="true">'
-        + '<svg viewBox="0 0 412 120" preserveAspectRatio="none">'
-        + '<path d="M0,70 C90,45 180,85 270,60 C340,40 385,68 412,55 L412,120 L0,120 Z" fill="rgba(235, 222, 206, 0.55)"></path>'
-        + '<path d="M0,90 C80,72 170,102 260,82 C330,68 380,88 412,78 L412,120 L0,120 Z" fill="rgba(225, 210, 190, 0.45)"></path>'
+        + '<svg class="fz-cream-contours" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+        + '<path d="M0,135 C220,75 460,165 720,115 C980,65 1210,145 1440,95 L1440,220 L0,220 Z" fill="#EBDDC8" opacity="0.45"></path>'
+        + '<path d="M0,168 C260,118 520,192 800,142 C1040,98 1260,168 1440,132 L1440,220 L0,220 Z" fill="#E2D0B8" opacity="0.32"></path>'
         + '</svg>'
         + '</div>';
       host.innerHTML = '<div class="fiezel-ob-card">' + html + bottomDune + '</div>';
@@ -1962,6 +1939,47 @@
       try { opts.onName({ name: typedName }); } catch (_) {}
     }
 
+    function renderNameSuggestions(list) {
+      var sugEl = host.querySelector('[data-ob-name-suggestions]');
+      if (!sugEl) return;
+      var items = Array.isArray(list) ? list.filter(Boolean).slice(0, 4) : [];
+      if (!items.length) {
+        if (sugEl.style) sugEl.style.display = 'none';
+        sugEl.innerHTML = '';
+        return;
+      }
+      var label = escapeHtml(T('uname.try-suggestions', 'Available for you:'));
+      sugEl.innerHTML = '<span class="fz-uname-suggest-label">' + label + '</span>'
+        + items.map(function (cand) {
+          var safe = escapeHtml(String(cand));
+          return '<button type="button" class="fz-plain fz-uname-chip" data-ob-suggest="' + safe + '">@' + safe + '</button>';
+        }).join('');
+      if (sugEl.style) sugEl.style.display = 'flex';
+      sugEl.querySelectorAll('[data-ob-suggest]').forEach(function (chipBtn) {
+        var applyChip = function (ev) {
+          if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+          var chosen = String(chipBtn.getAttribute('data-ob-suggest') || '').trim();
+          if (!chosen) return;
+          var inp = host.querySelector('[data-ob-name]');
+          if (inp) inp.value = chosen;
+          typedName = chosen;
+          var errEl = host.querySelector('[data-ob-name-error]');
+          if (errEl) { if (errEl.style) errEl.style.display = 'none'; errEl.setAttribute('hidden', 'hidden'); }
+          if (sugEl.style) sugEl.style.display = 'none';
+          var stEl = host.querySelector('[data-ob-name-status]');
+          if (stEl) {
+            stEl.className = 'fiezel-name-status fz-uname-status is-ok';
+            stEl.textContent = '\u2713 ' + T('uname.available', { handle: chosen }, '@' + chosen + ' is available!');
+            if (stEl.style) stEl.style.display = 'flex';
+          }
+          var nextBtn = host.querySelector('[data-ob-advance]');
+          if (nextBtn) nextBtn.removeAttribute('disabled');
+        };
+        chipBtn.addEventListener('mousedown', applyChip);
+        chipBtn.addEventListener('click', applyChip);
+      });
+    }
+
     function advance() {
       if (step === NAME_STEP) {
         typedName = normalizeName(typedName);
@@ -1973,21 +1991,24 @@
           var prevBtnText = nextBtn ? nextBtn.textContent : '';
           if (nextBtn) {
             nextBtn.setAttribute('disabled', 'disabled');
-            nextBtn.textContent = T('onboarding.checking', 'Memeriksa...');
+            nextBtn.textContent = T('onboarding.checking', 'Checking...');
           }
           var valResult = opts.validateName(typedName);
           var onResult = function (res) {
             if (res && res.ok === false) {
               if (nextBtn) {
-                nextBtn.removeAttribute('disabled');
+                nextBtn.setAttribute('disabled', 'disabled');
                 nextBtn.textContent = prevBtnText || T('onboarding.next');
               }
+              var stEl = host.querySelector('[data-ob-name-status]');
+              if (stEl && stEl.style) stEl.style.display = 'none';
               var errEl = host.querySelector('[data-ob-name-error]');
               if (errEl) {
                 if (errEl.style) errEl.style.display = 'block';
                 errEl.removeAttribute('hidden');
-                errEl.textContent = res.message || T('social.error-handle-taken', 'Nama itu sudah dipakai orang lain — coba variasi lain.');
+                errEl.textContent = res.message || T('social.error-handle-taken', 'That username is already taken — try a different variation.');
               }
+              renderNameSuggestions(res.suggestions);
               var inp = host.querySelector('[data-ob-name]');
               if (inp && typeof inp.focus === 'function') inp.focus();
               return;
@@ -2266,30 +2287,72 @@
         });
         var nameInput = host.querySelector('[data-ob-name]');
         if (nameInput) {
+          var liveTimer = null;
+          var liveSeq = 0;
           // Mengecat ulang seluruh langkah pada setiap ketikan akan mencabut fokus papan
-          // ketik di tengah kata. Jadi hanya keadaan TOMBOL yang disegarkan di sini.
+          // ketik di tengah kata. Jadi hanya keadaan TOMBOL & umpan balik live yang disegarkan di sini.
           var sync = function () {
             typedName = String(nameInput.value == null ? '' : nameInput.value);
             var errEl = host.querySelector('[data-ob-name-error]');
             if (errEl) { if (errEl.style) errEl.style.display = 'none'; errEl.setAttribute('hidden', 'hidden'); }
+            var sugEl = host.querySelector('[data-ob-name-suggestions]');
+            if (sugEl && sugEl.style) sugEl.style.display = 'none';
+            var stEl = host.querySelector('[data-ob-name-status]');
+            if (stEl && stEl.style) stEl.style.display = 'none';
             var next = host.querySelector('[data-ob-advance]');
             if (!next) return;
-            if (normalizeName(typedName)) next.removeAttribute('disabled');
+            var cleaned = normalizeName(typedName);
+            if (cleaned) next.removeAttribute('disabled');
             else next.setAttribute('disabled', 'disabled');
+
+            if (typeof opts.checkNameLive === 'function') {
+              var seqNow = ++liveSeq;
+              if (liveTimer && typeof (target.clearTimeout || clearTimeout) === 'function') {
+                (target.clearTimeout || clearTimeout)(liveTimer);
+              }
+              if (!cleaned) return;
+              if (stEl) {
+                stEl.className = 'fiezel-name-status fz-uname-status is-checking';
+                stEl.textContent = T('uname.checking', 'Checking username availability...');
+                if (stEl.style) stEl.style.display = 'flex';
+              }
+              var setT = target.setTimeout || setTimeout;
+              liveTimer = setT(function () {
+                Promise.resolve(opts.checkNameLive(cleaned)).then(function (chk) {
+                  if (seqNow !== liveSeq || step !== NAME_STEP) return;
+                  if (!chk) return;
+                  if (chk.available === false || chk.ok === false) {
+                    if (stEl && stEl.style) stEl.style.display = 'none';
+                    if (errEl) {
+                      if (errEl.style) errEl.style.display = 'block';
+                      errEl.removeAttribute('hidden');
+                      errEl.textContent = chk.message || T('social.error-handle-taken', 'That username is already taken — try a different variation.');
+                    }
+                    renderNameSuggestions(chk.suggestions);
+                    if (next) next.setAttribute('disabled', 'disabled');
+                  } else {
+                    if (errEl) { if (errEl.style) errEl.style.display = 'none'; errEl.setAttribute('hidden', 'hidden'); }
+                    renderNameSuggestions([]);
+                    if (stEl) {
+                      var h = chk.handle || cleaned.toLowerCase();
+                      stEl.className = 'fiezel-name-status fz-uname-status is-ok';
+                      stEl.textContent = '\u2713 ' + T('uname.available', { handle: h }, '@' + h + ' is available!');
+                      if (stEl.style) stEl.style.display = 'flex';
+                    }
+                    if (next && normalizeName(typedName)) next.removeAttribute('disabled');
+                  }
+                }).catch(function () {});
+              }, 260);
+            }
           };
           nameInput.addEventListener('input', function () {
             sync();
-            // Kuping tegak pada huruf PERTAMA tiap sesi fokus - bukan pada tiap ketukan;
-            // maskot yang bereaksi per huruf bukan pendamping, itu gangguan (§2.2 langkah 1).
-            // Kembalinya ke 'idle', bukan 'greeting': murid sedang menulis, lambaiannya
-            // sudah lewat dan tidak perlu diputar ulang.
             if (!nameReacted && normalizeName(typedName)) {
               nameReacted = true;
               microReact('curious', 820, 'idle');
             }
           });
           nameInput.addEventListener('focus', function () { nameReacted = false; });
-          nameInput.addEventListener('change', sync);
           nameInput.addEventListener('keydown', function (event) {
             if (event && (event.key === 'Enter' || event.keyCode === 13)) {
               if (typeof event.preventDefault === 'function') event.preventDefault();

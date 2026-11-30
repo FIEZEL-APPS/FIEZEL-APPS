@@ -154,6 +154,8 @@ import { ROUTES as UNIVERSAL_LEADERBOARD_ROUTES } from './route-leaderboard.js';
 /* --- SLOT 19: OWNER COMMAND COCKPIT & USER CRM (route-owner-users.js, route-owner-cockpit.js) [TERPASANG] */
 import { ROUTES as OWNER_USERS_ROUTES } from './route-owner-users.js';
 import { ROUTES as OWNER_COCKPIT_ROUTES } from './route-owner-cockpit.js';
+/* --- SLOT 20: REGISTRI GLOBAL NAMA PENGGUNA & HANDLE UNIK (route-username.js) — /api/username/check, /api/username/claim [TERPASANG] */
+import { ROUTES as USERNAME_REGISTRY_ROUTES } from './route-username.js';
 
 export const EXTRA_ROUTES = [
   ...buildExtraRoutes(),  /* SLOT 1-4 */
@@ -175,4 +177,5 @@ export const EXTRA_ROUTES = [
   ...UNIVERSAL_LEADERBOARD_ROUTES, /* SLOT 18 */
   ...OWNER_USERS_ROUTES,      /* SLOT 19 */
   ...OWNER_COCKPIT_ROUTES,    /* SLOT 19 */
+  ...USERNAME_REGISTRY_ROUTES,     /* SLOT 20 */
 ];
