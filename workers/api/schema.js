@@ -53,6 +53,8 @@ export const BYTE_LIMITS = Object.freeze({
   '/api/owner/scholarships/test-alert': 1024,
   '/api/leaderboard/universal': 512,
   '/api/leaderboard/sync': 131072,
+  '/api/username/check': 1024,
+  '/api/username/claim': 1024,
   // --- endpoint fase ini -----------------------------------------------------
   '/api/auth/anon': 512,
   '/api/auth/claim': 2048,

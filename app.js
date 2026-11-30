@@ -14847,41 +14847,223 @@ window.showBrandSplash=showBrandSplash;
 // pernah selesai atau belum; di sini hanya disambungkan ke bagian aplikasi yang benar-benar
 // ada - goal ASLI dari FiezelPersonalJourney, tes penempatan yang sungguhan 25 soal, level
 // self-report yang tidak menimpa state.level.
-async function validateLearnerNameAvailability(name){
-  const clean=String(name||'').trim();
-  if(!clean)return {ok:false,message:FiezelI18n.t('social.error-schema-invalid','Isian belum sesuai aturan. Periksa lagi ya.')};
-  const cand=(typeof socialHandleCandidates==='function')
-    ? socialHandleCandidates(clean)[0]
-    : clean.toLowerCase().replace(/[^a-z0-9_]/g,'_');
-  const core=socialCore();
-  if(!core)return {ok:true};
-  if(typeof navigator!=='undefined'&&navigator.onLine===false)return {ok:true};
+const _unameCheckCache=new Map();
+let _unameLiveAbort=null;
 
-  // Graceful quick check with 1200ms deadline to prevent freezing first-time users on slow/unreachable network (Rule 3.2)
-  return Promise.race([
-    (async () => {
-      try{await core.ensureAnon()}catch(_){}
-      try{
-        const me=await core.api.profileMe();
-        if(me&&me.ok&&me.data?.profile?.handle&&me.data.profile.handle.toLowerCase()===cand.toLowerCase()){
-          return {ok:true};
+function localUsernameQuickProblem(raw){
+  const s=String(raw??'').replace(/[\u0000-\u001F\u007F<>]/g,' ').replace(/\s+/g,' ').trim();
+  if(!s)return {ok:false,reason:'empty',message:FiezelI18n.t('social.validate-empty','Please enter a username first.')};
+  if(s.length<3)return {ok:false,reason:'too_short',message:FiezelI18n.t('social.validate-too-short','Too short — minimum 3 characters.')};
+  if(s.length>24)return {ok:false,reason:'too_long',message:FiezelI18n.t('social.validate-too-long','Too long — maximum 24 characters.')};
+  if(/[0-9]{6,}/.test(s))return {ok:false,reason:'phone_like',message:FiezelI18n.t('social.validate-phone-like','Long number sequences are not allowed.')};
+  const low=s.toLowerCase();
+  if(low.includes('http')||low.includes('www.')||(low.includes('@')&&!low.startsWith('@'))){
+    return {ok:false,reason:'invalid_chars',message:FiezelI18n.t('social.error-schema-invalid','Invalid format.')};
+  }
+  const reservedExact=new Set(['murid','pelajar','pelajar fiezel','pelajar_fiezel','learner','student','guest','tamu','pengunjung','sobat','anonim','anonymous','user','pengguna','tanpa nama','pengguna uji','pengguna_uji','probe live','probe_live','budi pratama','budi_pratama','budi fiezel','budi_fiezel','admin','official','owner','moderator','fiezel','support','system']);
+  const hdl=low.replace(/^@+/,'').replace(/[^a-z0-9]+/g,'_').replace(/_+/g,'_').replace(/^[^a-z]+/,'').replace(/_+$/g,'').slice(0,20).replace(/_+$/g,'');
+  if(reservedExact.has(low)||reservedExact.has(hdl)||hdl.includes('fiezel')||hdl.includes('admin')||hdl.includes('official')||hdl.includes('moderator')){
+    return {ok:false,reason:'reserved_name',message:FiezelI18n.t('uname.reserved','That name is reserved — choose your own unique nickname.')};
+  }
+  if(!hdl||hdl.length<3||!/^[a-z][a-z0-9_]{2,19}$/.test(hdl)||hdl.includes('__')){
+    return {ok:false,reason:'invalid_format',message:FiezelI18n.t('social.validate-start','Start with a letter (minimum 3 characters).')};
+  }
+  return {ok:true,clean:s.replace(/^@+/,'').trim(),handle:hdl};
+}
+
+async function checkLearnerNameLive(rawName){
+  const q=localUsernameQuickProblem(rawName);
+  if(!q.ok)return {ok:false,available:false,reason:q.reason,message:q.message,suggestions:[]};
+  const current=String(state?.userName||'').trim();
+  if(current&&current.toLowerCase()===q.clean.toLowerCase()&&!q.reason){
+    return {ok:true,available:true,ownedByMe:true,handle:q.handle,displayName:q.clean,suggestions:[]};
+  }
+  const cacheKey=q.clean.toLowerCase();
+  const cached=_unameCheckCache.get(cacheKey);
+  if(cached&&Date.now()-cached.at<15000)return cached.res;
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){
+    return {ok:true,available:true,handle:q.handle,displayName:q.clean,suggestions:[]};
+  }
+  const base=(typeof cfApiBase==='function'?cfApiBase():(self.FIEZEL_CF_CONFIG?.base||'')).replace(/\/+$/,'');
+  if(!base||typeof fetch!=='function')return {ok:true,available:true,handle:q.handle,displayName:q.clean,suggestions:[]};
+
+  try{if(_unameLiveAbort)_unameLiveAbort.abort()}catch(_){}
+  const ctrl=typeof AbortController==='function'?new AbortController():null;
+  _unameLiveAbort=ctrl;
+  const timer=ctrl?setTimeout(()=>{try{ctrl.abort()}catch(_){}},4500):null;
+  try{
+    const r=await fetch(base+'/api/username/check',{
+      method:'POST',
+      credentials:'include',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:q.clean}),
+      signal:ctrl?ctrl.signal:undefined
+    });
+    const d=await r.json().catch(()=>null);
+    if(d&&typeof d.available==='boolean'){
+      const msg=d.available
+        ? FiezelI18n.t('uname.available',{handle:d.handle||q.handle})
+        : (d.reason==='name_taken'
+          ? FiezelI18n.t('uname.taken-detail',{name:d.displayName||q.clean,handle:d.handle||q.handle})
+          : (d.message||FiezelI18n.t('social.error-handle-taken')));
+      const out={
+        ok:d.available,
+        available:d.available,
+        reason:d.reason||'',
+        handle:d.handle||q.handle,
+        displayName:d.displayName||q.clean,
+        message:msg,
+        suggestions:Array.isArray(d.suggestions)?d.suggestions:[]
+      };
+      _unameCheckCache.set(cacheKey,{at:Date.now(),res:out});
+      return out;
+    }
+  }catch(_){
+  }finally{
+    if(timer)clearTimeout(timer);
+  }
+  return {ok:true,available:true,handle:q.handle,displayName:q.clean,suggestions:[]};
+}
+window.checkLearnerNameLive=checkLearnerNameLive;
+
+async function claimLearnerNameStrict(rawName){
+  const q=localUsernameQuickProblem(rawName);
+  if(!q.ok)return {ok:false,available:false,reason:q.reason,message:q.message,suggestions:[]};
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){
+    return {ok:true,available:true,handle:q.handle,displayName:q.clean,offline:true};
+  }
+  const base=(typeof cfApiBase==='function'?cfApiBase():(self.FIEZEL_CF_CONFIG?.base||'')).replace(/\/+$/,'');
+  if(!base||typeof fetch!=='function')return {ok:true,available:true,handle:q.handle,displayName:q.clean};
+
+  const core=socialCore();
+  if(core&&typeof core.ensureAnon==='function'){
+    try{await core.ensureAnon()}catch(_){}
+  }
+
+  const ctrl=typeof AbortController==='function'?new AbortController():null;
+  const timer=ctrl?setTimeout(()=>{try{ctrl.abort()}catch(_){}},6000):null;
+  try{
+    const r=await fetch(base+'/api/username/claim',{
+      method:'POST',
+      credentials:'include',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:q.clean}),
+      signal:ctrl?ctrl.signal:undefined
+    });
+    const d=await r.json().catch(()=>null);
+    if(r.status===409||r.status===400||(d&&d.ok===false)){
+      const suggestions=Array.isArray(d?.suggestions)?d.suggestions:[];
+      const msg=(d?.reason==='name_taken'||r.status===409)
+        ? FiezelI18n.t('uname.taken-detail',{name:q.clean,handle:q.handle})
+        : (d?.message||FiezelI18n.t('social.error-handle-taken'));
+      _unameCheckCache.delete(q.clean.toLowerCase());
+      return {
+        ok:false,
+        available:false,
+        error:d?.error||'handle_taken',
+        reason:d?.reason||'name_taken',
+        message:msg,
+        suggestions
+      };
+    }
+    if(r.ok&&d&&d.ok){
+      const claimedHandle=String(d.handle||q.handle).toLowerCase();
+      rememberSocialHandle(claimedHandle);
+      if(socialProfileCache){
+        socialProfileCache={...socialProfileCache,handle:claimedHandle,displayName:d.displayName||q.clean};
+      }
+      universalLeaderboardLastSyncAt=0;
+      _unameCheckCache.clear();
+      return {ok:true,available:true,handle:claimedHandle,displayName:d.displayName||q.clean};
+    }
+  }catch(_){
+  }finally{
+    if(timer)clearTimeout(timer);
+  }
+  return {ok:true,available:true,handle:q.handle,displayName:q.clean};
+}
+window.claimLearnerNameStrict=claimLearnerNameStrict;
+
+function attachGmailUsernameLiveChecker({inputEl,statusEl,errorEl,suggestEl,submitBtn,currentOwnedName=''}){
+  if(!inputEl)return;
+  let debounceTimer=null;
+  let seq=0;
+  const renderChips=list=>{
+    if(!suggestEl)return;
+    const arr=Array.isArray(list)?list.filter(Boolean).slice(0,4):[];
+    if(!arr.length){suggestEl.style.display='none';suggestEl.innerHTML='';return}
+    const lbl=esc(FiezelI18n.t('uname.try-suggestions','Available for you:'));
+    suggestEl.innerHTML=`<span class="fz-uname-suggest-label">${lbl}</span>`+
+      arr.map(c=>`<button type="button" class="fz-plain fz-uname-chip" data-uname-chip="${esc(c)}">@${esc(c)}</button>`).join('');
+    suggestEl.style.display='flex';
+    suggestEl.querySelectorAll('[data-uname-chip]').forEach(btn=>{
+      const apply=ev=>{
+        if(ev&&typeof ev.preventDefault==='function')ev.preventDefault();
+        const chosen=String(btn.getAttribute('data-uname-chip')||'').trim();
+        if(!chosen)return;
+        inputEl.value=chosen;
+        if(errorEl)errorEl.style.display='none';
+        suggestEl.style.display='none';
+        if(statusEl){
+          statusEl.className='fz-uname-status is-ok';
+          statusEl.textContent='\u2713 '+FiezelI18n.t('uname.available',{handle:chosen});
+          statusEl.style.display='flex';
         }
-      }catch(_){}
-      try{
-        const chk=await core.api.profileCheck(cand);
-        const avail=(chk?.data?.available!==undefined)?chk.data.available:(chk?.data?.data?.available!==undefined?chk.data.data.available:(chk?.available!==undefined?chk.available:true));
-        if(chk&&chk.ok&&avail===false){
-          return {
-            ok:false,
-            error:'handle_taken',
-            message:FiezelI18n.t('social.error-handle-taken','Nama itu sudah dipakai orang lain — coba variasi lain.')
-          };
+        if(submitBtn)submitBtn.disabled=false;
+        inputEl.focus();
+      };
+      btn.onmousedown=apply;
+      btn.onclick=apply;
+    });
+  };
+  inputEl.addEventListener('input',()=>{
+    const val=String(inputEl.value||'').trim();
+    const mySeq=++seq;
+    if(debounceTimer)clearTimeout(debounceTimer);
+    if(errorEl)errorEl.style.display='none';
+    if(suggestEl)suggestEl.style.display='none';
+    if(!val||(currentOwnedName&&val.toLowerCase()===currentOwnedName.toLowerCase())){
+      if(statusEl)statusEl.style.display='none';
+      if(submitBtn)submitBtn.disabled=false;
+      return;
+    }
+    const q=localUsernameQuickProblem(val);
+    if(!q.ok){
+      if(statusEl)statusEl.style.display='none';
+      if(errorEl){errorEl.textContent=q.message;errorEl.style.display='block'}
+      if(submitBtn)submitBtn.disabled=true;
+      return;
+    }
+    if(statusEl){
+      statusEl.className='fz-uname-status is-checking';
+      statusEl.textContent=FiezelI18n.t('uname.checking','Checking username availability...');
+      statusEl.style.display='flex';
+    }
+    debounceTimer=setTimeout(async()=>{
+      const chk=await checkLearnerNameLive(val);
+      if(mySeq!==seq)return;
+      if(!chk.available){
+        if(statusEl)statusEl.style.display='none';
+        if(errorEl){errorEl.textContent=chk.message;errorEl.style.display='block'}
+        renderChips(chk.suggestions);
+        if(submitBtn)submitBtn.disabled=true;
+      }else{
+        if(errorEl)errorEl.style.display='none';
+        renderChips([]);
+        if(statusEl){
+          statusEl.className='fz-uname-status is-ok';
+          statusEl.textContent='\u2713 '+FiezelI18n.t('uname.available',{handle:chk.handle||q.handle});
+          statusEl.style.display='flex';
         }
-      }catch(_){}
-      return {ok:true};
-    })(),
-    new Promise(resolve => setTimeout(() => resolve({ok:true}), 1200))
-  ]);
+        if(submitBtn)submitBtn.disabled=false;
+      }
+    },260);
+  });
+  return {renderChips};
+}
+
+async function validateLearnerNameAvailability(name){
+  return claimLearnerNameStrict(name);
 }
 window.validateLearnerNameAvailability=validateLearnerNameAvailability;
 
@@ -14907,8 +15089,9 @@ function showOnboarding(now=Date.now()){
         try{self.FiezelI18n?.setLocale?.(value)}catch(_){}
         return value
       },
-      // Validasi server: menolak nama jika ID/handle yang dibentuk sudah terdaftar di server
+      // Validasi server: menolak nama jika ID/handle yang dibentuk sudah terdaftar di server + cek live Gmail-style
       validateName:validateLearnerNameAvailability,
+      checkNameLive:checkLearnerNameLive,
       // m025-117: langkah pertama perkenalan. Namanya masuk ke state SEKETIKA, bukan di
       // ujung alur - murid yang menutup aplikasi di tengah perkenalan tetap punya namanya
       // saat kembali, dan Home tidak pernah tercat dengan sapaan netral setelah dijawab.
@@ -14966,6 +15149,7 @@ function askLearnerNameIfMissing(now=Date.now()){
   try{
     return onboarding.show(self,{now,nameOnly:true,
       validateName:validateLearnerNameAvailability,
+      checkNameLive:checkLearnerNameLive,
       onName:({name})=>{setLearnerName(name)},
       onFinish:()=>{try{render()}catch{}afterOnboardingExit('home')}
     })?.shown===true
@@ -22968,7 +23152,7 @@ function setThemePreference(){
 window.setThemePreference=setThemePreference;
 function openSettings(){if(isTourActivelyLocking())return false;const p=state.preferences||defaultPreferences,endpoint=p.reportEndpoint||'';
   // m025-306: Kartu Akun Puter dihapus total dari Pengaturan atas permintaan OWNER.
-  const grupProfil=`<label class="endpoint-label">${FiezelI18n.t('onboarding.name-field-label')}<input id="settingLearnerName" type="text" value="${esc(state.userName||'')}" maxlength="24" placeholder="${FiezelI18n.t('settings.nama-you')}" autocomplete="given-name"></label>${learnerLocaleRowMarkup()}${targetLangRowMarkup()}${studentRegistrationMarkup()}`;
+  const grupProfil=`<label class="endpoint-label">${FiezelI18n.t('onboarding.name-field-label')}<input id="settingLearnerName" type="text" value="${esc(state.userName||'')}" maxlength="24" placeholder="${FiezelI18n.t('settings.nama-you')}" autocomplete="given-name"></label><div id="settingLearnerNameStatus" class="fz-uname-status" style="display:none;"></div><div id="settingLearnerNameErr" class="fz-uname-error" style="display:none;"></div><div id="settingLearnerNameSuggest" class="fz-uname-suggest-row" style="display:none;"></div>${learnerLocaleRowMarkup()}${targetLangRowMarkup()}${studentRegistrationMarkup()}`;
   const grupBelajar=`<div class="settings-list"><button type="button" class="setting-row setting-row-action" onclick="replayTour()"><span class="setting-icon"><i data-lucide="rotate-ccw"></i></span><span><b>${FiezelI18n.t('settings.redo-kenalan-cepat')}</b><small>${FiezelI18n.t('settings.menjalankan-ulang-tur-menu-awal')}</small></span><i data-lucide="chevron-right"></i></button><label class="setting-row"><span class="setting-icon"><i data-lucide="sliders-horizontal"></i></span><span><b>${FiezelI18n.t('settings.intensitas-belajar','Intensitas Belajar')}</b><small id="settingIntensityDesc">${(p.learningIntensity==='rajin'?FiezelI18n.t('scaffold.setting-rajin','Super Rajin (15 Vocab · 20 Soal)'):(p.learningIntensity==='teladan'?FiezelI18n.t('scaffold.setting-teladan','Siswa Teladan (10 Vocab · 15 Soal)'):FiezelI18n.t('scaffold.setting-santai','Pelajar Santai (5 Vocab · 10 Soal)')))}</small></span><select id="settingLearningIntensity" onchange="const d=document.getElementById('settingIntensityDesc');if(d)d.textContent=this.value==='rajin'?FiezelI18n.t('scaffold.setting-rajin','Super Rajin (15 Vocab · 20 Soal)'):(this.value==='teladan'?FiezelI18n.t('scaffold.setting-teladan','Siswa Teladan (10 Vocab · 15 Soal)'):FiezelI18n.t('scaffold.setting-santai','Pelajar Santai (5 Vocab · 10 Soal)'));" style="padding:6px 10px;border-radius:8px;border:1px solid #EFE7DE;background:#FFF;font-weight:700;"><option value="santai" ${p.learningIntensity==='santai'||!p.learningIntensity?'selected':''}>${FiezelI18n.t('scaffold.setting-opt-santai','Pelajar Santai (5V · 10G)')}</option><option value="teladan" ${p.learningIntensity==='teladan'?'selected':''}>${FiezelI18n.t('scaffold.setting-opt-teladan','Siswa Teladan (10V · 15G)')}</option><option value="rajin" ${p.learningIntensity==='rajin'?'selected':''}>${FiezelI18n.t('scaffold.setting-opt-rajin','Super Rajin (15V · 20G)')}</option></select></label><label class="setting-row"><span class="setting-icon"><i data-lucide="wand-sparkles"></i></span><span><b>${FiezelI18n.t('settings.animation-label')}</b><small>${FiezelI18n.t('settings.transisi-halaman-kartu-popup-feedback')}</small></span><input id="settingMotion" type="checkbox" ${p.motion?'checked':''}></label><label class="setting-row"><span class="setting-icon"><i data-lucide="vibrate"></i></span><span><b>${FiezelI18n.t('settings.vibration-label')}</b><small>${typeof navigator!=='undefined'&&typeof navigator.vibrate==='function'?FiezelI18n.t('settings.vibration-fallback'):FiezelI18n.t('settings.vibration-fallback')}</small></span><input id="settingHaptics" type="checkbox" ${p.haptics?'checked':''}></label>${gemsSettingsRowMarkup()}</div>`;  const grupSuara=`<div class="settings-list"><label class="setting-row"><span class="setting-icon"><i data-lucide="bell-check"></i></span><span><b>${FiezelI18n.t('settings.pengingat-study')}</b><small>${esc(reminderSettingHint())}</small></span><input id="settingReminders" type="checkbox" ${remindersActive()?'checked':''} ${notificationPermission()==='denied'||notificationPermission()==='unsupported'?'disabled':''} aria-label="${FiezelI18n.t('settings.reminder-aria')}"></label><label class="setting-row"><span class="setting-icon"><i data-lucide="badge-check"></i></span><span><b>${FiezelI18n.t('settings.suara-answer')}</b><small>${FiezelI18n.t('settings.bunyi-naik-when-right-bunyi')}</small></span><input id="settingFeedbackSounds" type="checkbox" ${p.feedbackSounds!==false?'checked':''}></label><div class="setting-row" id="audioDiagRow"><span class="setting-icon"><i data-lucide="smartphone"></i></span><span><b>${FiezelI18n.t('settings.status-bunyi-perangkat')}</b><small id="audioDiagText">${FiezelI18n.t('settings.audio-checking')}</small></span></div></div><div id="voiceSettingsCard">${neuralVoiceStatusMarkup()}</div>`;
   // Tombol bersihkan-cache duduk di antara Backup dan Kesehatan Instalasi: kartu diagnosis
   // itulah yang melaporkan shell usang, jadi tombol perbaikannya berdampingan dengannya.
@@ -22998,7 +23182,7 @@ function openSettings(){if(isTourActivelyLocking())return false;const p=state.pr
     +settingsFold(FiezelI18n.t('settings.data-amp-penyimpanan'),grupData,false)
     +settingsFold(FiezelI18n.t('settings.lanjutan'),grupLanjutan,false)
     +`</div><div class="modal-actions settings-actions"><button id="settingsCancel">${FiezelI18n.t('settings.cancel-btn')}</button><button class="primary" id="settingsSave">${FiezelI18n.t('settings.simpan-prefs')}</button></div></div>`);
-  $('settingsCancel').onclick=closeModal;setTimeout(refreshInstallHealth,0);setTimeout(refreshAudioDiagnostics,0);$('backupExport')?.addEventListener('click',runBackupExport);$('backupPick')?.addEventListener('click',()=>$('backupFile')?.click());$('backupFile')?.addEventListener('change',event=>runBackupImport(event.currentTarget.files?.[0]));$('openFeedback')?.addEventListener('click',()=>{closeModal();openFeedback('')});$('reportPreview').onclick=openReportPreview;$('settingsSave').onclick=saveSettings;$('settingClearCache')?.addEventListener('click',()=>{confirmClearAppCache()});$('settingCheckUpdate')?.addEventListener('click',async()=>{const btn=$('settingCheckUpdate');if(btn){btn.disabled=true;btn.textContent='Memeriksa...';}try{const hasUpdate=await self.FiezelUpdatePrompt?.check?.(true);if(!hasUpdate){showToast('Aplikasi sudah versi terbaru ('+(self.FIEZEL_PAGE_BUILD||'')+').','success');if(btn){btn.disabled=false;btn.innerHTML='<i data-lucide="check"></i> Versi Terbaru ('+(self.FIEZEL_PAGE_BUILD||'')+')';enhanceUI();}}else{closeModal();}}catch(err){showToast('Gagal memeriksa: '+(err?.message||err),'warn');if(btn){btn.disabled=false;btn.innerHTML='<i data-lucide="refresh-cw"></i> Cek Pembaruan';enhanceUI();}}});bindVoiceSettingControls();bindAccountSettingControls();bindFiezelAccountControls();$('settingReminders')?.addEventListener('change',event=>toggleStudyReminders(event.currentTarget));$('settingLearnerLocale')?.addEventListener('change',event=>setLearnerLocalePreference(event.currentTarget.value));$('settingTargetLang')?.addEventListener('change',event=>setTargetLangPreference(event.currentTarget.value));$('settingBoardHidden')?.addEventListener('change',event=>socialToggleHidden(event.currentTarget));
+  $('settingsCancel').onclick=closeModal;setTimeout(refreshInstallHealth,0);setTimeout(refreshAudioDiagnostics,0);$('backupExport')?.addEventListener('click',runBackupExport);$('backupPick')?.addEventListener('click',()=>$('backupFile')?.click());$('backupFile')?.addEventListener('change',event=>runBackupImport(event.currentTarget.files?.[0]));$('openFeedback')?.addEventListener('click',()=>{closeModal();openFeedback('')});$('reportPreview').onclick=openReportPreview;$('settingsSave').onclick=saveSettings;attachGmailUsernameLiveChecker({inputEl:$('settingLearnerName'),statusEl:$('settingLearnerNameStatus'),errorEl:$('settingLearnerNameErr'),suggestEl:$('settingLearnerNameSuggest'),submitBtn:$('settingsSave'),currentOwnedName:String(state.userName||'').trim()});$('settingClearCache')?.addEventListener('click',()=>{confirmClearAppCache()});$('settingCheckUpdate')?.addEventListener('click',async()=>{const btn=$('settingCheckUpdate');if(btn){btn.disabled=true;btn.textContent='Memeriksa...';}try{const hasUpdate=await self.FiezelUpdatePrompt?.check?.(true);if(!hasUpdate){showToast('Aplikasi sudah versi terbaru ('+(self.FIEZEL_PAGE_BUILD||'')+').','success');if(btn){btn.disabled=false;btn.innerHTML='<i data-lucide="check"></i> Versi Terbaru ('+(self.FIEZEL_PAGE_BUILD||'')+')';enhanceUI();}}else{closeModal();}}catch(err){showToast('Gagal memeriksa: '+(err?.message||err),'warn');if(btn){btn.disabled=false;btn.innerHTML='<i data-lucide="refresh-cw"></i> Cek Pembaruan';enhanceUI();}}});bindVoiceSettingControls();bindAccountSettingControls();bindFiezelAccountControls();$('settingReminders')?.addEventListener('change',event=>toggleStudyReminders(event.currentTarget));$('settingLearnerLocale')?.addEventListener('change',event=>setLearnerLocalePreference(event.currentTarget.value));$('settingTargetLang')?.addEventListener('change',event=>setTargetLangPreference(event.currentTarget.value));$('settingBoardHidden')?.addEventListener('change',event=>socialToggleHidden(event.currentTarget));
 // Pengaturan sebelum gelombang idle selesai, kartunya akan berbunyi "tidak tersedia"
 // padahal berkasnya sedang dalam perjalanan - jadi kartunya digambar ulang begitu tiba.
 if(!self.FiezelVoiceRuntime)ensureVoiceRuntime().then(()=>{const holder=$('voiceSettingsCard');if(!holder)return;holder.innerHTML=neuralVoiceStatusMarkup();bindVoiceSettingControls();enhanceUI()});
@@ -23101,12 +23285,37 @@ async function toggleStudyReminders(input){
 // menyiapkan dirinya sendiri di latar; sebuah tombol yang menawarkan pekerjaan yang
 // sudah berjalan sendiri hanya akan membuat murid mengira ada yang harus ia lakukan.
 function bindVoiceSettingControls(){$('testNeuralVoice')?.addEventListener('click',testNeuralVoice);$('neuralRateInput')?.addEventListener('input',event=>setNeuralRatePreference(event.currentTarget.value))}
-function saveSettings(){const endpoint=$('reportEndpoint').value.trim(),consent=$('reportConsent').checked;if(endpoint&&!validReportEndpoint(endpoint)){showToast(FiezelI18n.t('settings.gunakan-url-https-dengan-domain'),'warn');answerFeedbackSignal(false);return}
-  // m025-117: nama boleh diganti kapan saja, tetapi tidak boleh DIHAPUS dari sini - kolom
-  // yang dikosongkan lalu disimpan akan mengembalikan aplikasi ke keadaan tanpa nama yang
-  // baru saja diperbaiki. Kolom kosong berarti "tidak diubah", dan itu dikatakan.
+async function saveSettings(){const endpoint=$('reportEndpoint').value.trim(),consent=$('reportConsent').checked;if(endpoint&&!validReportEndpoint(endpoint)){showToast(FiezelI18n.t('settings.gunakan-url-https-dengan-domain'),'warn');answerFeedbackSignal(false);return}
+  // m025-117 & m025-820: nama boleh diganti kapan saja namun wajib unik secara global di server.
   const typedName=$('settingLearnerName')?.value;
-  if(typedName!==undefined){const wanted=String(typedName).trim();if(wanted)setLearnerName(wanted);else if(state.userName)showToast(FiezelI18n.t('settings.nama-dibiarkan-seperti-prior'))}
+  if(typedName!==undefined){
+    const wanted=String(typedName).trim();
+    if(wanted){
+      if(wanted.toLowerCase()!==String(state.userName||'').trim().toLowerCase()){
+        const saveBtn=$('settingsSave');
+        const prevTxt=saveBtn?saveBtn.textContent:'';
+        if(saveBtn){saveBtn.disabled=true;saveBtn.textContent=FiezelI18n.t('onboarding.checking','Checking...')}
+        const claimRes=await claimLearnerNameStrict(wanted);
+        if(!claimRes.ok){
+          if(saveBtn){saveBtn.disabled=false;saveBtn.textContent=prevTxt||FiezelI18n.t('settings.simpan-prefs')}
+          const errEl=$('settingLearnerNameErr'),stEl=$('settingLearnerNameStatus'),sugEl=$('settingLearnerNameSuggest');
+          if(stEl)stEl.style.display='none';
+          if(errEl){errEl.textContent=claimRes.message||FiezelI18n.t('social.error-handle-taken');errEl.style.display='block'}
+          if(sugEl&&Array.isArray(claimRes.suggestions)&&claimRes.suggestions.length){
+            const lbl=esc(FiezelI18n.t('uname.try-suggestions','Available for you:'));
+            sugEl.innerHTML=`<span class="fz-uname-suggest-label">${lbl}</span>`+claimRes.suggestions.slice(0,4).map(c=>`<button type="button" class="fz-plain fz-uname-chip" onclick="const i=document.getElementById('settingLearnerName');if(i){i.value='${esc(c)}';i.dispatchEvent(new Event('input'))}">@${esc(c)}</button>`).join('');
+            sugEl.style.display='flex';
+          }
+          $('settingLearnerName')?.focus();
+          showToast(claimRes.message||FiezelI18n.t('social.error-handle-taken'),'warn');
+          return;
+        }
+        setLearnerName(claimRes.displayName||wanted);
+      }
+    }else if(state.userName){
+      showToast(FiezelI18n.t('settings.nama-dibiarkan-seperti-prior'));
+    }
+  }
   const selectedIntensity=$('settingLearningIntensity')?.value;
   const nextIntensity=['santai','teladan','rajin'].includes(selectedIntensity)?selectedIntensity:(state.preferences?.learningIntensity||'santai');
   state.preferences={...state.preferences,learningIntensity:nextIntensity,haptics:$('settingHaptics').checked,feedbackSounds:$('settingFeedbackSounds').checked,motion:$('settingMotion').checked,reportConsent:consent,reportEndpoint:endpoint};state.reportMeta.lastStatus=consent?(endpoint?'ready':'not_configured'):'disabled';save();closeModal();render();haptic('confirm');playFeedbackSound('tap');if(consent&&endpoint){showToast(FiezelI18n.t('settings.creator-hub-aktif-mengirim-laporan'));sendCreatorReport('consent_enabled',true).then(maybeSendAccessReport)}else showToast(FiezelI18n.t('settings.prefs-pengalaman-tersimpan'),'success')}
@@ -23827,25 +24036,124 @@ function socialMicroMoment(kind){try{if(feedbackSoundsOn())uiSfx(kind==='cheer'?
 function openOnlineView(){closeModal();go('online')}
 window.openOnlineView=openOnlineView;
 let _socialProbeFlagCache=null;
+let _socialTemanHtmlCache='',_socialTemanCacheAt=0;
+let _socialBoardFriendsCache=null,_socialBoardFriendsAt=0;
+let _socialBoardLeagueCache=null,_socialBoardLeagueAt=0;
+let _socialWarmupInFlight=null;
+
+function instantBoardSkeletonMarkup(){
+  return socialBoardTabsMarkup()+card(`<div class="fz-board-instant-skeleton"><div class="fz-board-skel-line"></div><div class="fz-board-skel-line"></div><div class="fz-board-skel-line"></div></div>`,'social-card');
+}
+
+function getCachedSocialPapanSyncMarkup(){
+  const core=socialCore();
+  if(onlineBoardTab==='universal'){
+    return universalLeaderboardCache?renderUniversalBoardFromData(universalLeaderboardCache):'';
+  }
+  if(!core)return '';
+  if(onlineBoardTab==='liga'&&_socialBoardLeagueCache){
+    return renderLeagueBoardFromRes(core,_socialBoardLeagueCache);
+  }
+  if(onlineBoardTab==='teman'&&_socialBoardFriendsCache){
+    return renderFriendsBoardFromRes(core,_socialBoardFriendsCache);
+  }
+  return '';
+}
+
+function warmOnlineTabsInBackground(){
+  if(_socialWarmupInFlight||isVerifiedTeacher())return _socialWarmupInFlight;
+  if(typeof navigator!=='undefined'&&navigator.onLine===false)return null;
+  const core=socialCore();
+  _socialWarmupInFlight=(async()=>{
+    try{
+      if(!universalLeaderboardCache||Date.now()-universalLeaderboardLastSyncAt>45000){
+        syncAndCheckUniversalLeaderboard({force:false,allowLocalFallback:true,triggerNotif:false}).catch(()=>{});
+      }
+      if(!core)return;
+      const [flagRes]=await Promise.all([
+        _socialProbeFlagCache?Promise.resolve(_socialProbeFlagCache):core.probeFlag().catch(()=>'off'),
+        core.ensureAnon().catch(()=>false)
+      ]);
+      _socialProbeFlagCache=flagRes;
+      if(flagRes!=='on')return;
+      const now=Date.now();
+      await Promise.allSettled([
+        (!_socialBoardFriendsCache||now-_socialBoardFriendsAt>45000)
+          ? core.api.boardFriends().then(r=>{if(r){_socialBoardFriendsCache=r;_socialBoardFriendsAt=Date.now()}})
+          : Promise.resolve(),
+        (!_socialBoardLeagueCache||now-_socialBoardLeagueAt>45000)
+          ? core.api.boardLeague().then(r=>{if(r){_socialBoardLeagueCache=r;_socialBoardLeagueAt=Date.now()}})
+          : Promise.resolve(),
+        (!_socialTemanHtmlCache||now-_socialTemanCacheAt>30000)
+          ? socialTemanMarkup(core).then(h=>{if(h){_socialTemanHtmlCache=h;_socialTemanCacheAt=Date.now()}})
+          : Promise.resolve()
+      ]);
+    }catch(_){
+    }finally{
+      _socialWarmupInFlight=null;
+    }
+  })();
+  return _socialWarmupInFlight;
+}
+
 window.switchOnlineTab=id=>{
   if(!onlineTabs().some(([t])=>t===id))return;
   onlineTab=id;
   const root=$('onlineRoot');
   if(root&&(state.view==='online'||state.view==='profile')){
-    document.querySelectorAll('.progress-tabs .progress-tab').forEach(b=>{
+    document.querySelectorAll('.profile-tabs .progress-tab').forEach(b=>{
       const on=b.getAttribute('onclick')?.includes(`'${id}'`);
       b.classList.toggle('active',on);
       b.setAttribute('aria-selected',on?'true':'false')
     });
-    if(id==='teman'||id==='papan'){
-      root.innerHTML=`<div class="social-loading-skeleton" style="padding:16px 0;opacity:0.85">${card(`<p class="muted" style="display:flex;align-items:center;gap:10px;justify-content:center;padding:24px 16px;margin:0;"><span class="notif-spinner" style="width:14px;height:14px;border-width:2px;display:inline-block;"></span> ${esc(FiezelI18n.t('social.loading'))}</p>`,'social-card')}</div>`;
+    if(id==='teman'){
+      if(_socialTemanHtmlCache){
+        root.innerHTML=_socialTemanHtmlCache;
+        requestAnimationFrame(()=>{try{enhanceUI()}catch(_){}});
+        if(Date.now()-_socialTemanCacheAt<=30000)return;
+      }else{
+        root.innerHTML=`<div class="fz-board-instant-skeleton"><div class="fz-board-skel-line"></div><div class="fz-board-skel-line"></div><div class="fz-board-skel-line"></div></div>`;
+      }
+    }else if(id==='papan'){
+      const cachedBoard=getCachedSocialPapanSyncMarkup();
+      if(cachedBoard){
+        root.innerHTML=cachedBoard;
+        requestAnimationFrame(()=>{try{enhanceUI()}catch(_){}});
+        warmOnlineTabsInBackground();
+        const fresh=(onlineBoardTab==='universal'&&Date.now()-universalLeaderboardLastSyncAt<=45000)||
+          (onlineBoardTab==='teman'&&Date.now()-_socialBoardFriendsAt<=45000)||
+          (onlineBoardTab==='liga'&&Date.now()-_socialBoardLeagueAt<=45000);
+        if(fresh)return;
+      }else{
+        root.innerHTML=instantBoardSkeletonMarkup();
+      }
     }
     renderOnlineTab();
     return;
   }
   render();
 };
-window.switchOnlineBoard=id=>{onlineBoardTab=(id==='liga'||id==='teman')?id:'universal';if($('onlineRoot')&&(state.view==='online'||state.view==='profile')){renderOnlineTab();return}render()};
+window.switchOnlineBoard=id=>{
+  onlineBoardTab=(id==='liga'||id==='teman')?id:'universal';
+  const root=$('onlineRoot');
+  if(root&&(state.view==='online'||state.view==='profile')){
+    const cachedBoard=getCachedSocialPapanSyncMarkup();
+    if(cachedBoard){
+      root.innerHTML=cachedBoard;
+      requestAnimationFrame(()=>{try{enhanceUI()}catch(_){}});
+      const fresh=(onlineBoardTab==='universal'&&Date.now()-universalLeaderboardLastSyncAt<=45000)||
+        (onlineBoardTab==='teman'&&Date.now()-_socialBoardFriendsAt<=45000)||
+        (onlineBoardTab==='liga'&&Date.now()-_socialBoardLeagueAt<=45000);
+      warmOnlineTabsInBackground();
+      if(fresh)return;
+    }else{
+      root.innerHTML=instantBoardSkeletonMarkup();
+    }
+    renderOnlineTab();
+    return;
+  }
+  render();
+};
 window.toggleCardCollapse=function(cardId){
   try{if(feedbackSoundsOn())uiSfx('click')}catch(_){}
   const card=document.getElementById(cardId);
@@ -23906,67 +24214,61 @@ window.editProfileName=function(){
   const current=learnerName();
   const bodyHtml=`
     <div class="modal-mark">PROFIL</div>
-    <h2>${t('profile.edit-btn','Ubah Nama Profil')}</h2>
-    <p class="muted" style="margin-bottom:14px;">${t('profile.prompt-name','Masukkan nama lengkap baru:')}</p>
-    <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
-      <input type="text" id="editProfileNameInput" value="${esc(current)}" maxlength="32" autocomplete="off"
-        style="width:100%;box-sizing:border-box;padding:12px 14px;border:2px solid #CBD5E1;border-radius:12px;font-size:15px;font-weight:700;color:#0F172A;background:#F8FAFC;outline:none;"
-        onfocus="this.style.borderColor='#3B82F6';this.style.background='#FFFFFF'"
-        onblur="this.style.borderColor='#CBD5E1';this.style.background='#F8FAFC'"
+    <h2>${t('profile.edit-btn','Edit Profile Name')}</h2>
+    <p class="muted" style="margin-bottom:14px;">${t('profile.prompt-name','Enter your unique username:')}</p>
+    <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
+      <input type="text" id="editProfileNameInput" class="fz-plain" value="${esc(current)}" maxlength="24" autocomplete="off"
+        style="width:100%;box-sizing:border-box;padding:12px 14px;border:2px solid #CBD5E1 !important;border-radius:12px;font-size:15px;font-weight:700;color:#0F172A !important;-webkit-text-fill-color:#0F172A !important;background:#FFFFFF !important;outline:none;"
         onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('btnEditProfileSave')?.click()}" />
-      <div id="editProfileNameErr" style="font-size:12px;font-weight:700;color:#EF4444;display:none;"></div>
+      <div id="editProfileNameStatus" class="fz-uname-status" style="display:none;"></div>
+      <div id="editProfileNameErr" class="fz-uname-error" style="display:none;"></div>
+      <div id="editProfileNameSuggest" class="fz-uname-suggest-row" style="display:none;"></div>
       <div class="modal-actions" style="display:flex;gap:8px;margin-top:6px;">
-        <button class="secondary" type="button" onclick="closeModal()" style="flex:1;">${t('profile.modal-cancel','Batal')}</button>
-        <button class="primary" type="button" id="btnEditProfileSave" style="flex:1;">${t('profile.modal-save','Simpan')}</button>
+        <button class="secondary" type="button" onclick="closeModal()" style="flex:1;">${t('profile.modal-cancel','Cancel')}</button>
+        <button class="primary" type="button" id="btnEditProfileSave" style="flex:1;">${t('profile.modal-save','Save')}</button>
       </div>
     </div>
   `;
   openModal(bodyHtml);
   setTimeout(()=>{
     const input=document.getElementById('editProfileNameInput');
-    if(input){input.focus();input.select()}
+    const statusEl=document.getElementById('editProfileNameStatus');
+    const errEl=document.getElementById('editProfileNameErr');
+    const suggestEl=document.getElementById('editProfileNameSuggest');
     const saveBtn=document.getElementById('btnEditProfileSave');
+    if(input){input.focus();input.select()}
+    const helper=attachGmailUsernameLiveChecker({
+      inputEl:input,
+      statusEl,
+      errorEl:errEl,
+      suggestEl,
+      submitBtn:saveBtn,
+      currentOwnedName:current
+    });
     if(saveBtn){
       saveBtn.onclick=async()=>{
         const nextVal=(input?input.value:'').trim();
-        const errEl=document.getElementById('editProfileNameErr');
         if(!nextVal){
-          if(errEl){errEl.textContent=t('profile.name-empty','Nama tidak boleh kosong');errEl.style.display='block'}
+          if(errEl){errEl.textContent=t('profile.name-empty','Username cannot be empty');errEl.style.display='block'}
           return;
         }
-        if(nextVal===current){closeModal();return}
+        if(nextVal.toLowerCase()===current.toLowerCase()&&nextVal===current){closeModal();return}
         saveBtn.disabled=true;
-        saveBtn.textContent=t('profile.modal-save','Simpan')+'...';
-        const clean=nextVal;
-        const cand=(typeof socialHandleCandidates==='function')?socialHandleCandidates(clean)[0]:'';
-        const core=socialCore();
-        if(cand&&core&&typeof navigator!=='undefined'&&navigator.onLine!==false){
-          try{
-            const me=await core.api.profileMe();
-            if(!me.ok||!me.data?.profile||me.data.profile.handle.toLowerCase()!==cand.toLowerCase()){
-              const chk=await core.api.profileCheck(cand);
-              if(chk&&chk.ok&&chk.data?.available===false){
-                if(errEl){errEl.textContent=t('social.error-handle-taken','Nama itu sudah dipakai orang lain — coba variasi lain.');errEl.style.display='block'}
-                saveBtn.disabled=false;
-                saveBtn.textContent=t('profile.modal-save','Simpan');
-                return;
-              }
-            }
-          }catch(_){}
+        saveBtn.textContent=t('onboarding.checking','Checking...');
+        const claimRes=await claimLearnerNameStrict(nextVal);
+        if(!claimRes.ok){
+          if(statusEl)statusEl.style.display='none';
+          if(errEl){errEl.textContent=claimRes.message||FiezelI18n.t('social.error-handle-taken');errEl.style.display='block'}
+          helper?.renderChips?.(claimRes.suggestions);
+          saveBtn.disabled=false;
+          saveBtn.textContent=t('profile.modal-save','Save');
+          input?.focus();
+          return;
         }
-        setLearnerName(clean);
-        if(cand&&core&&typeof core.api?.profileRename==='function'&&typeof navigator!=='undefined'&&navigator.onLine!==false){
-          try{
-            const ren=await core.api.profileRename(cand,clean);
-            if(ren&&ren.ok&&ren.data?.profile){
-              socialProfileCache=ren.data.profile;
-              rememberSocialHandle(ren.data.profile.handle);
-            }
-          }catch(_){}
-        }
+        setLearnerName(claimRes.displayName||nextVal);
         closeModal();
         try{if(feedbackSoundsOn())uiSfx('notif_achievement')}catch(_){}
-        showToast(t('profile.name-updated','Nama profil berhasil diperbarui!'),'success');
+        showToast(t('profile.name-updated','Profile name updated!'),'success');
         render();
       };
     }
@@ -24374,6 +24676,7 @@ function onlineView(){
      dibuka murid meski offline (arena itu offline-first). Untuk murid, bukan guru. */
   const arenaDoor=(onlineTab==='profil'||isVerifiedTeacher())?'':`<div class="learning-launcher"><button class="launch-card arena-launch" onclick="go('arena')" data-testid="profile-paw-arena"><span class="launch-icon"><i class="fz-i" data-fz-icon="speaking" aria-hidden="true"></i></span><span><small>${esc(FiezelI18n.t('pawarena.subtitle'))}</small><b>${FiezelI18n.t('pawarena.title')}</b></span><i data-lucide="arrow-up-right"></i></button></div>`;
   shell(FiezelI18n.t('social.shell-title'),FiezelI18n.t('social.shell-desc'),`${arenaDoor}${tabs}<div id="onlineRoot">${card(`<p class="muted">${FiezelI18n.t('social.loading')}</p>`)}</div>`);
+  setTimeout(warmOnlineTabsInBackground,0);
   renderOnlineTab();
 }
 function socialOfflineCard(){const pending=(()=>{try{return socialCore()?.outboxPending()||0}catch(_){return 0}})();return card(`<h3>${FiezelI18n.t('social.offline-title')}</h3><p class="muted">${FiezelI18n.t('social.offline-body',{pendingNote:pending?FiezelI18n.t('social.offline-pending',{count:pending}):''})}</p>`,'social-card')}
@@ -24392,19 +24695,31 @@ async function renderOnlineTab(){
   }
   if(onlineTab==='papan'&&onlineBoardTab==='universal'){
     if(typeof navigator!=='undefined'&&navigator.onLine===false)return put(socialOfflineCard());
+    warmOnlineTabsInBackground();
     try{return put(await universalLeaderboardMarkup())}catch(_){}
   }
   if(!core)return put(card(`<h3>${FiezelI18n.t('social.not-loaded-title')}</h3><p class="muted">${FiezelI18n.t('social.not-loaded-body')}</p>`,'social-card')+extra);
   if(typeof navigator!=='undefined'&&navigator.onLine===false)return put(socialOfflineCard()+extra);
   let flag=_socialProbeFlagCache;
   if(!flag){
-    try{flag=await core.probeFlag();_socialProbeFlagCache=flag;}catch(_){flag='off';}
+    const [probedFlag]=await Promise.all([
+      core.probeFlag().catch(()=>'off'),
+      core.ensureAnon().catch(()=>false)
+    ]);
+    flag=probedFlag;
+    _socialProbeFlagCache=flag;
+  }else{
+    try{await core.ensureAnon()}catch(_){}
   }
   if(flag!=='on')return put(socialFlagOffCard(flag)+extra);
-  try{await core.ensureAnon()}catch(_){}
   refreshFriendRequestCount().then(updateTemanBadge).catch(()=>{});
   try{
-    if(onlineTab==='teman')return put(await socialTemanMarkup(core));
+    if(onlineTab==='teman'){
+      const html=await socialTemanMarkup(core);
+      _socialTemanHtmlCache=html;
+      _socialTemanCacheAt=Date.now();
+      return put(html);
+    }
     if(onlineTab==='papan')return put(await socialPapanMarkup(core));
     return put(tactileProfileCockpitMarkup({flag}));
   }catch(_){return put(card(`<h3>${FiezelI18n.t('social.degraded-title')}</h3><p class="muted">${FiezelI18n.t('social.degraded-body')}</p>`,'social-card'))}
@@ -24758,6 +25073,7 @@ async function socialMintInvite(){
   if(res.ok&&res.data?.code){
     socialInviteLast={code:String(res.data.code),expiresDay:String(res.data.expiresDay||'')};
     storeSocialInvite(socialInviteLast.code,socialInviteLast.expiresDay);
+    _socialTemanCacheAt=0;
     showToast(FiezelI18n.t('social.code-created-toast'),'success');
     render();
     return;
@@ -24942,27 +25258,31 @@ async function syncAndCheckUniversalLeaderboard(opts={}){
   if(base&&typeof fetch==='function'){
     try{
       const core=socialCore();
-      if(core&&typeof core.ensureAnon==='function'){try{await core.ensureAnon()}catch(_){}}
-      const bodyPayload={
-        displayName:learnerName(),
-        handle:effectiveLearnerSocialHandle(),
-        profileAvatar:sanitizeProfileAvatarDataUrl(state?.profileAvatar),
-        level:Math.max(1,Math.min(6,Number(state?.level)||1)),
-        band:getActiveLevel()||'A1',
-        streak:Math.max(0,Number(state?.streak)||0),
-        totalAnswered:Math.max(0,Number(state?.totalAnswered)||0),
-        totalCorrect:Math.max(0,Number(state?.totalCorrect)||0),
-        dailyAttempts:Math.max(0,Number(state?.daily?.attempts)||0)
-      };
-      const res=await fetch(base+'/api/leaderboard/sync',{
-        method:'POST',
-        credentials:'include',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify(bodyPayload)
-      });
-      if(res&&res.ok){
-        const j=await res.json();
-        if(j&&j.ok&&Array.isArray(j.top100))data=j;
+      const curName=learnerName();
+      const canSyncOwnName=!isLocalTestServer()&&localUsernameQuickProblem(curName).ok===true;
+      if(canSyncOwnName){
+        if(core&&typeof core.ensureAnon==='function'){try{await core.ensureAnon()}catch(_){}}
+        const bodyPayload={
+          displayName:curName,
+          handle:effectiveLearnerSocialHandle(),
+          profileAvatar:sanitizeProfileAvatarDataUrl(state?.profileAvatar),
+          level:Math.max(1,Math.min(6,Number(state?.level)||1)),
+          band:getActiveLevel()||'A1',
+          streak:Math.max(0,Number(state?.streak)||0),
+          totalAnswered:Math.max(0,Number(state?.totalAnswered)||0),
+          totalCorrect:Math.max(0,Number(state?.totalCorrect)||0),
+          dailyAttempts:Math.max(0,Number(state?.daily?.attempts)||0)
+        };
+        const res=await fetch(base+'/api/leaderboard/sync',{
+          method:'POST',
+          credentials:'include',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(bodyPayload)
+        });
+        if(res&&res.ok){
+          const j=await res.json();
+          if(j&&j.ok&&Array.isArray(j.top100))data=j;
+        }
       }
       if(!data){
         const gRes=await fetch(base+'/api/leaderboard/universal',{method:'GET',credentials:'include'});
@@ -25001,12 +25321,12 @@ function univAvatarMarkup(r){
   const ch=String(r?.displayName||r?.handle||'?').trim().charAt(0).toUpperCase()||'F';
   return `<span class="fz-univ-avatar" aria-hidden="true">${esc(ch)}</span>`;
 }
-async function universalLeaderboardMarkup(){
+function renderUniversalBoardFromData(data){
   const boardTabs=socialBoardTabsMarkup();
-  const data=(await syncAndCheckUniversalLeaderboard({force:true,allowLocalFallback:true,triggerNotif:true}))||computeLocalUniversalFallbackPayload();
-  const rows=Array.isArray(data.top100)?data.top100:[];
-  const me=data.me||rows.find(r=>r.isMe)||null;
-  const total=Math.max(rows.length,Number(data.totalParticipants)||1);
+  const safeData=data||computeLocalUniversalFallbackPayload();
+  const rows=Array.isArray(safeData.top100)?safeData.top100:[];
+  const me=safeData.me||rows.find(r=>r.isMe)||null;
+  const total=Math.max(rows.length,Number(safeData.totalParticipants)||1);
   const rankBadgeText=me
     ?(me.rank<=100?FiezelI18n.t('univ.my-rank-top100',{rank:me.rank}):FiezelI18n.t('univ.my-rank-general',{rank:me.rank,total}))
     :'—';
@@ -25015,34 +25335,52 @@ async function universalLeaderboardMarkup(){
   const podiumHtml=top3.length?`<div class="fz-univ-lb-podium" data-testid="universal-podium">${top3.map((r,idx)=>`<div class="fz-univ-podium-card is-rank-${idx+1}${r.isMe?' is-me':''}"><span class="fz-univ-rank-num">#${r.rank}</span>${univAvatarMarkup(r)}<div class="fz-univ-row-main"><b>${esc(r.displayName)}${r.isMe?` (${esc(FiezelI18n.t('univ.you'))})`:''}</b><small>@${esc(r.handle)} · ${esc(FiezelI18n.t('univ.meta-row',{band:r.band||'A1',streak:r.streakDays||0}))}</small></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;"><span style="color:#D97706;">${fzIcon(podiumIcons[idx]||'trophy',18)}</span><span class="fz-univ-row-xp">${r.xpTotal} XP</span></div></div>`).join('')}</div>`:'';
   const restRows=rows.length>3?rows.slice(3):[];
   const listHtml=restRows.length?`<div class="fz-univ-list-grid" data-testid="universal-top100-list">${restRows.map(r=>`<div class="fz-univ-row${r.isMe?' is-me':''}" data-rank="${r.rank}"><span class="fz-univ-rank-num">#${r.rank}</span>${univAvatarMarkup(r)}<div class="fz-univ-row-main"><b>${esc(r.displayName)}${r.isMe?` · ${esc(FiezelI18n.t('univ.you'))}`:''}</b><small>@${esc(r.handle)} · ${esc(FiezelI18n.t('univ.meta-row',{band:r.band||'A1',streak:r.streakDays||0}))}${r.dailyXp>0?' · '+esc(FiezelI18n.t('univ.daily-plus',{xp:r.dailyXp})):''}</small></div><span class="fz-univ-row-xp">${r.xpTotal} XP</span></div>`).join('')}</div>`:'';
-  return `${boardTabs}<div class="fz-univ-lb-wrap" data-testid="universal-leaderboard-panel"><div class="fz-univ-lb-hero"><div class="fz-univ-lb-hero-copy"><span class="fz-univ-lb-kicker">${fzIcon('trophy',14)} ${esc(FiezelI18n.t('univ.kicker',{day:data.day||studyDayKey(Date.now(),state)}))}</span><h3>${esc(FiezelI18n.t('univ.title'))}</h3></div><div class="fz-univ-lb-me-pill"><small>${esc(FiezelI18n.t('univ.my-rank-label'))}</small><b data-testid="universal-my-rank">${esc(rankBadgeText)}</b></div></div>${podiumHtml}${listHtml}</div>`;
+  return `${boardTabs}<div class="fz-univ-lb-wrap" data-testid="universal-leaderboard-panel"><div class="fz-univ-lb-hero"><div class="fz-univ-lb-hero-copy"><span class="fz-univ-lb-kicker">${fzIcon('trophy',14)} ${esc(FiezelI18n.t('univ.kicker',{day:safeData.day||studyDayKey(Date.now(),state)}))}</span><h3>${esc(FiezelI18n.t('univ.title'))}</h3></div><div class="fz-univ-lb-me-pill"><small>${esc(FiezelI18n.t('univ.my-rank-label'))}</small><b data-testid="universal-my-rank">${esc(rankBadgeText)}</b></div></div>${podiumHtml}${listHtml}</div>`;
+}
+async function universalLeaderboardMarkup(){
+  const freshCache=universalLeaderboardCache&&(Date.now()-universalLeaderboardLastSyncAt<45000);
+  const data=freshCache
+    ? universalLeaderboardCache
+    : ((await syncAndCheckUniversalLeaderboard({force:false,allowLocalFallback:true,triggerNotif:true}))||computeLocalUniversalFallbackPayload());
+  return renderUniversalBoardFromData(data);
 }
 function socialBoardRows(core,rows){
   if(!Array.isArray(rows)||!rows.length)return '';
   return rows.map((r,i)=>`<div class="social-boardrow${r.me?' social-row-me':''}"><span class="social-rank">${i+1}</span><span class="social-avatar" aria-hidden="true">${esc(String(r.handle||'?').charAt(0).toUpperCase())}</span><span class="social-board-handle">@${esc(r.handle)}${r.me?` <small>${FiezelI18n.t('social.you-label')}</small>`:''}</span>${r.band?`<span class="social-chip">${esc(r.band)}</span>`:''}<b class="social-pb">${Math.max(0,Number(r.pb)||0)} PB</b></div>`).join('');
 }
-async function socialPapanMarkup(core){
-  if(onlineBoardTab==='universal')return universalLeaderboardMarkup();
+function renderLeagueBoardFromRes(core,b){
   const boardTabs=socialBoardTabsMarkup();
   const cd=core.leagueCountdown(Date.now());
   const cdLine=`<p class="muted social-countdown"><i data-lucide="timer"></i> ${FiezelI18n.t('social.board-reset-countdown',{countdown:esc(cd.label)})}</p>`;
-  if(onlineBoardTab==='liga'){
-    const b=await core.api.boardLeague();
-    if(b.error==='profile_required')return boardTabs+socialNeedProfileCard();
-    if(!b.ok)return boardTabs+card(`<h3>${FiezelI18n.t('social.board-league-error')}</h3><p class="muted">${esc(b.message)}</p>`,'social-card');
-    if(b.data?.optedIn!==true)return boardTabs+card(`<h3>${FiezelI18n.t('social.board-league-tab')}</h3>${cdLine}<p class="muted">${FiezelI18n.t('social.board-league-not-joined')}</p><div class="modal-actions"><button class="primary" onclick="switchOnlineBoard('teman')">${FiezelI18n.t('social.board-league-see-friends')}</button></div>`,'social-card');
-    if(b.data?.leagueOpen!==true)return boardTabs+card(`<h3>${FiezelI18n.t('social.board-league-tab')}</h3>${cdLine}<p class="muted">${FiezelI18n.t('social.board-cohort-empty')}</p>`,'social-card');
-    const rows=socialBoardRows(core,b.data?.rows);
-    const meNote=b.data?.me==null?`<p class="muted">${FiezelI18n.t('social.board-private-mode')}</p>`:'';
-    return boardTabs+card(`<h3>${FiezelI18n.t('social.board-league-tab')}</h3><p class="muted">${FiezelI18n.t('social.board-league-desc')}</p>${cdLine}${rows||`<div class="social-empty"><p class="muted">${FiezelI18n.t('social.board-cohort-quiet')}</p></div>`}${meNote}`,'social-card');
-  }
-  const b=await core.api.boardFriends();
+  if(b.error==='profile_required')return boardTabs+socialNeedProfileCard();
+  if(!b.ok)return boardTabs+card(`<h3>${FiezelI18n.t('social.board-league-error')}</h3><p class="muted">${esc(b.message)}</p>`,'social-card');
+  if(b.data?.optedIn!==true)return boardTabs+card(`<h3>${FiezelI18n.t('social.board-league-tab')}</h3>${cdLine}<p class="muted">${FiezelI18n.t('social.board-league-not-joined')}</p><div class="modal-actions"><button class="primary" onclick="switchOnlineBoard('teman')">${FiezelI18n.t('social.board-league-see-friends')}</button></div>`,'social-card');
+  if(b.data?.leagueOpen!==true)return boardTabs+card(`<h3>${FiezelI18n.t('social.board-league-tab')}</h3>${cdLine}<p class="muted">${FiezelI18n.t('social.board-cohort-empty')}</p>`,'social-card');
+  const rows=socialBoardRows(core,b.data?.rows);
+  const meNote=b.data?.me==null?`<p class="muted">${FiezelI18n.t('social.board-private-mode')}</p>`:'';
+  return boardTabs+card(`<h3>${FiezelI18n.t('social.board-league-tab')}</h3><p class="muted">${FiezelI18n.t('social.board-league-desc')}</p>${cdLine}${rows||`<div class="social-empty"><p class="muted">${FiezelI18n.t('social.board-cohort-quiet')}</p></div>`}${meNote}`,'social-card');
+}
+function renderFriendsBoardFromRes(core,b){
+  const boardTabs=socialBoardTabsMarkup();
+  const cd=core.leagueCountdown(Date.now());
+  const cdLine=`<p class="muted social-countdown"><i data-lucide="timer"></i> ${FiezelI18n.t('social.board-reset-countdown',{countdown:esc(cd.label)})}</p>`;
   if(b.error==='profile_required')return boardTabs+socialNeedProfileCard();
   if(!b.ok)return boardTabs+card(`<h3>${FiezelI18n.t('social.board-friends-error')}</h3><p class="muted">${esc(b.message)}</p>`,'social-card');
   const rows=socialBoardRows(core,b.data?.rows);
   const meNote=b.data?.me==null?`<p class="muted">${FiezelI18n.t('social.board-friends-private')}</p>`:'';
   const empty=`<div class="social-empty"><p><b>${FiezelI18n.t('social.board-friends-empty-title')}</b></p><p class="muted">${FiezelI18n.t('social.board-friends-empty-body')}</p><div class="modal-actions"><button class="primary" onclick="switchOnlineTab('teman')"><i data-lucide="ticket"></i> ${FiezelI18n.t('social.board-invite-btn')}</button></div></div>`;
   return boardTabs+card(`<h3>${FiezelI18n.t('social.board-friends-desc')}</h3><p class="muted">${FiezelI18n.t('social.board-pb-desc')}</p>${cdLine}${rows||empty}${meNote}`,'social-card');
+}
+async function socialPapanMarkup(core){
+  if(onlineBoardTab==='universal')return universalLeaderboardMarkup();
+  if(onlineBoardTab==='liga'){
+    const b=(_socialBoardLeagueCache&&Date.now()-_socialBoardLeagueAt<45000)?_socialBoardLeagueCache:await core.api.boardLeague();
+    _socialBoardLeagueCache=b;_socialBoardLeagueAt=Date.now();
+    return renderLeagueBoardFromRes(core,b);
+  }
+  const b=(_socialBoardFriendsCache&&Date.now()-_socialBoardFriendsAt<45000)?_socialBoardFriendsCache:await core.api.boardFriends();
+  _socialBoardFriendsCache=b;_socialBoardFriendsAt=Date.now();
+  return renderFriendsBoardFromRes(core,b);
 }
 /* ---------------------------------------------------------------- sakelar Mode Privat (Pengaturan) */
 async function socialToggleHidden(input){
@@ -26360,6 +26698,7 @@ window.broadcastSocialSync=broadcastSocialSync;
 
 /** Potret ulang tanpa melahirkan kabar — dipakai sesudah kita sendiri yang menambah teman. */
 function socialNotifyResync(){
+  _socialTemanCacheAt=0;_socialBoardFriendsAt=0;
   const core=socialCore(),notify=socialNotifyCore();
   if(!core||!notify)return false;
   (async()=>{try{

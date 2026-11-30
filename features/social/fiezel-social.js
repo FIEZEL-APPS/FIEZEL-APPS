@@ -50,7 +50,9 @@
     optout:'/api/social/rank/optout',
     stageActive:'/api/stage/active',
     stageInvite:'/api/stage/invite',
-    stageInvites:'/api/stage/invites'
+    stageInvites:'/api/stage/invites',
+    usernameCheck:'/api/username/check',
+    usernameClaim:'/api/username/claim'
   });
   // Enum stiker sorakan (token mesin dari server; emoji + label urusan sini).
   var STICKERS=Object.freeze([
@@ -302,7 +304,9 @@
     optout:function(hidden){return call(API_PATHS.optout,{hidden:hidden===true})},
     stageActive:function(){return call(API_PATHS.stageActive)},
     stageInvite:function(toHandle,roomId,title,fromHandle,fromName){return call(API_PATHS.stageInvite,{toHandle:String(toHandle||'').replace(/^@/,'').toLowerCase(),roomId:String(roomId||'').toUpperCase(),title:String(title||'Panggung Suara Live'),fromHandle:String(fromHandle||''),fromName:String(fromName||'')})},
-    stageInvites:function(handle){var p=API_PATHS.stageInvites+(handle?('?handle='+encodeURIComponent(String(handle).replace(/^@/,'').toLowerCase())):'');return call(p)}
+    stageInvites:function(handle){var p=API_PATHS.stageInvites+(handle?('?handle='+encodeURIComponent(String(handle).replace(/^@/,'').toLowerCase())):'');return call(p)},
+    usernameCheck:function(name){return call(API_PATHS.usernameCheck,{name:String(name||'').trim()})},
+    usernameClaim:function(name){return call(API_PATHS.usernameClaim,{name:String(name||'').trim()})}
   });
 
   // ---------------------------------------------------------------- outbox bukti (offline-first)

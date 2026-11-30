@@ -56,6 +56,7 @@ import { readJsonFromCtx } from './mw-guard.js';
 import { validateShape, studyDayWib } from './schema.js';
 import { readServerFlags, featureAllowedFrom } from './feature-gate.js';
 import { ensureSocialSchema } from './social-schema.js';
+import { isHandleOrNameTakenByOther, recordUsernameOwnershipBestEffort } from './route-username.js';
 import {
   HANDLE_RULES, DISPLAY_RULES, AVATAR_MAX_ID, PROFILE_FLAGS, INVITE_RULES,
   FRIENDS_MAX, REQUESTS_MAX, CHEER_STICKERS, CHEER_PER_FRIEND_PER_DAY, LEVEL_BANDS,
@@ -266,8 +267,10 @@ async function routeProfileCreate(ctx) {
   if (body.value.friendsVisible !== false) flags |= PROFILE_FLAGS.FRIENDS_VISIBLE;
   if (body.value.leagueOptIn === true) flags |= PROFILE_FLAGS.LEAGUE_OPT_IN;
 
-  // Klaim handle ATOMIK: PK social_handle. Duplikat = galat unik = 409, tanpa
-  // read-then-write yang bisa balapan (pola gerbang kuota).
+  // Klaim handle ATOMIK: PK social_handle + lintas registri global.
+  if (await isHandleOrNameTakenByOther(gate.db, handle, displayName || handle, gate.sub)) {
+    return jsonError(409, ERR.HANDLE_TAKEN, {}, gate.opt);
+  }
   try {
     await gate.db
       .prepare('INSERT INTO social_handle (handle, sub) VALUES (?1, ?2)')
@@ -283,6 +286,7 @@ async function routeProfileCreate(ctx) {
     )
     .bind(gate.sub, handle, displayName, avatarId, flags, gate.day)
     .run();
+  await recordUsernameOwnershipBestEffort(gate.db, gate.sub, handle, displayName || handle, gate.now);
 
   const row = await readProfile(gate.db, gate.sub);
   return jsonResponse({ profile: profileBody(row, gate.day) }, { ...gate.opt, status: 201 });
@@ -330,7 +334,7 @@ async function routeProfileRename(ctx) {
     .prepare('SELECT sub FROM social_handle WHERE handle = ?1')
     .bind(newHandle)
     .first();
-  if (taken && taken.sub !== gate.sub) {
+  if ((taken && taken.sub !== gate.sub) || (await isHandleOrNameTakenByOther(gate.db, newHandle, displayName || newHandle, gate.sub))) {
     return jsonError(409, ERR.HANDLE_TAKEN, {}, gate.opt);
   }
 
@@ -351,6 +355,7 @@ async function routeProfileRename(ctx) {
   } catch {
     return jsonError(409, ERR.HANDLE_TAKEN, {}, gate.opt);
   }
+  await recordUsernameOwnershipBestEffort(gate.db, gate.sub, newHandle, displayName || newHandle, gate.now);
 
   const row = await readProfile(gate.db, gate.sub);
   return jsonResponse({ profile: profileBody(row, gate.day) }, gate.opt);
@@ -373,7 +378,9 @@ async function routeProfileCheck(ctx) {
     .prepare('SELECT sub FROM social_handle WHERE handle = ?1')
     .bind(handle)
     .first();
-  return jsonResponse({ available: !taken }, gate.opt);
+  if (taken) return jsonResponse({ available: false }, gate.opt);
+  const crossTaken = await isHandleOrNameTakenByOther(gate.db, handle, handle, '');
+  return jsonResponse({ available: !crossTaken }, gate.opt);
 }
 
 async function routeProfileMe(ctx) {

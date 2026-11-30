@@ -10098,7 +10098,7 @@ html body .fiezel-splash-brand .fz-auth-topo {
   html:root body div.fiezel-ob[role="dialog"],
   html:root body .fiezel-ob {
     display: block !important;
-    background: #FAF9F6 !important;
+    background: radial-gradient(85% 75% at 88% 12%, #FFFDF8 0%, #F8F3E9 55%, #F8F3E9 100%) !important;
     padding: 0 !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
@@ -10113,10 +10113,10 @@ html body .fiezel-splash-brand .fz-auth-topo {
     max-height: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    background: #FAF9F6 !important;
+    background: transparent !important;
     overflow: visible !important;
     display: grid !important;
-    grid-template-columns: minmax(340px, 38vw) minmax(0, 1fr) !important;
+    grid-template-columns: 1fr 1fr !important;
     align-items: stretch !important;
     position: relative !important;
     margin: 0 !important;
@@ -10131,38 +10131,74 @@ html body .fiezel-splash-brand .fz-auth-topo {
     height: 100vh !important;
     min-height: 100vh !important;
     max-height: 100vh !important;
-    padding: 36px 36px 48px !important;
-    justify-content: space-between !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    z-index: 5 !important;
+    padding: clamp(72px, 11vh, 118px) 17vw 48px 3vw !important;
+    justify-content: flex-start !important;
   }
 
-  html:root body .fiezel-ob .fiezel-ob-reveal .fz-ob-cloud-cushion,
-  html:root body .fiezel-ob .fiezel-ob-reveal .fz-cloud-mist,
-  html:root body .fiezel-ob .fiezel-ob-reveal .fz-cloud-back,
-  html:root body .fiezel-ob .fiezel-ob-reveal .fz-cloud-front,
-  html:root body .fiezel-ob .fiezel-ob-reveal .fz-auth-wave,
-  html:root body .fiezel-ob .fz-ob-bottom-ornament {
+  html:root body .fiezel-ob .fiezel-ob-reveal .fz-ob-wave-h,
+  html:root body .fiezel-ob .fiezel-ob-reveal .fz-auth-wave {
     display: none !important;
+  }
+
+  html:root body .fiezel-ob .fiezel-ob-reveal .fz-ob-wave-v {
+    display: block !important;
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100vh !important;
+    z-index: 1 !important;
+    pointer-events: none !important;
+  }
+
+  html:root body .fiezel-ob .fiezel-ob-reveal .fz-auth-topo {
+    clip-path: url(#fzObHeroClipV) !important;
+    z-index: 2 !important;
+  }
+
+  .fiezel-ob .fz-ob-bottom-ornament {
+    display: block !important;
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 185px !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+  }
+
+  html:root body .fiezel-ob .fz-ob-bottom-ornament svg {
+    width: 100% !important;
+    height: 185px !important;
+    display: block !important;
   }
 
   html:root body .fiezel-ob .fiezel-ob-card > .fiezel-topbar {
     grid-column: 2 !important;
     width: 100% !important;
-    max-width: 780px !important;
+    max-width: 680px !important;
     margin: 24px auto 0 !important;
-    padding: 0 48px !important;
+    padding: 0 36px !important;
     box-sizing: border-box !important;
+    position: relative !important;
+    z-index: 6 !important;
   }
 
   html:root body .fiezel-ob .fiezel-ob-card > .fiezel-sheet,
   html:root body .fiezel-ob .fiezel-ob-card > div.fiezel-sheet.fiezel-language-sheet {
     grid-column: 2 !important;
     width: 100% !important;
-    max-width: 780px !important;
+    max-width: 680px !important;
     margin: auto !important;
-    padding: 40px 48px 56px !important;
+    padding: 40px 36px 56px !important;
     box-sizing: border-box !important;
     align-items: stretch !important;
     text-align: left !important;
+    position: relative !important;
+    z-index: 6 !important;
   }
 
   html:root body .fiezel-ob .fiezel-language-grid,
@@ -10289,8 +10325,8 @@ html body .fiezel-splash-brand .fz-auth-topo {
   height: calc(308px + var(--fz-ob-safe-top, env(safe-area-inset-top, 0px))) !important;
   min-height: calc(308px + var(--fz-ob-safe-top, env(safe-area-inset-top, 0px))) !important;
   max-height: calc(308px + var(--fz-ob-safe-top, env(safe-area-inset-top, 0px))) !important;
-  background: #1C1417 !important;
-  background: radial-gradient(ellipse 75% 65% at 50% 42%, #2E1F24 0%, #1C1417 65%, #150E11 100%) !important;
+  background: #1B1515 !important;
+  background-color: #1B1515 !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
@@ -10311,38 +10347,24 @@ html body .fiezel-splash-brand .fz-auth-topo {
   content: none !important;
 }
 
-/* Topographic Contour Background */
+  /*Topographic Contour Background — 1:1 Welcome Design */
 :root .fiezel-ob .fiezel-ob-reveal .fz-auth-topo {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
-  opacity: 1 !important;
+  opacity: 0.95 !important;
   pointer-events: none !important;
   z-index: 1 !important;
 }
 
 :root .fiezel-ob .fiezel-ob-reveal .fz-auth-topo path {
   fill: none !important;
-  stroke: rgba(229, 185, 90, 0.50) !important;
-  stroke-width: 1.3px !important;
+  stroke: #D7B66D !important;
+  stroke-width: 1.1px !important;
   stroke-linecap: round !important;
   stroke-linejoin: round !important;
-}
-
-:root .fiezel-ob .fiezel-ob-reveal .fz-auth-topo path.is-accent {
-  stroke: rgba(255, 215, 0, 0.90) !important;
-  stroke-width: 1.8px !important;
-  filter: drop-shadow(0 0 3px rgba(255, 215, 0, 0.45)) !important;
-}
-
-:root .fiezel-ob .fiezel-ob-reveal .fz-auth-topo .fz-topo-sparkles path,
-:root .fiezel-ob .fiezel-ob-reveal .fz-auth-topo .fz-topo-sparkles circle,
-:root .fiezel-ob .fiezel-ob-reveal .fz-topo-sparkles path,
-:root .fiezel-ob .fiezel-ob-reveal .fz-topo-sparkles circle {
-  fill: #FFD54F !important;
-  stroke: none !important;
-  opacity: 0.96 !important;
-  filter: drop-shadow(0 0 5px rgba(255, 213, 79, 0.85)) !important;
+  opacity: 0.24 !important;
+  filter: none !important;
 }
 
 /* Minimalist, calm, anti-AI-slop star & dot breathing animation */
@@ -10518,87 +10540,40 @@ html body .fiezel-ob .fz-ob-brand-col {
 }
 
 html body .fiezel-ob .fiezel-wordmark {
-  width: 108px !important;
+  width: min(44vw, 168px) !important;
   height: auto !important;
   margin: 0 auto !important;
 }
 
 html body .fiezel-ob .fz-auth-tagline {
-  color: #D7B66D !important;
-  font-size: 0.72rem !important;
+  color: rgba(255, 253, 248, 0.92) !important;
+  font-size: 0.82rem !important;
   font-weight: 600 !important;
-  letter-spacing: 0.04em !important;
-  margin: 2px 0 0 0 !important;
+  letter-spacing: 0.01em !important;
+  margin: 4px 0 0 0 !important;
 }
 
-/* Multi-layered Billowy Cloud Cushion Divider ("Bantalan Awan") */
-.fiezel-ob .fz-ob-cloud-cushion {
-  position: absolute !important;
-  bottom: -2px !important;
-  left: 0 !important;
-  right: 0 !important;
-  width: 100% !important;
-  height: 162px !important;
-  pointer-events: none !important;
-  z-index: 6 !important;
-  display: block !important;
-  overflow: hidden !important;
-}
-
-.fiezel-ob .fz-ob-cloud-cushion::after {
-  content: "" !important;
-  position: absolute !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  height: 28px !important;
-  background: #FAF5ED !important;
-  z-index: 2 !important;
-  pointer-events: none !important;
-}
-
-html body .fiezel-ob .fz-cloud-mist {
-  position: absolute !important;
-  top: auto !important;
-  bottom: -2px !important;
-  left: 0 !important;
-  right: 0 !important;
-  width: 100% !important;
-  height: 162px !important;
-  display: block !important;
-  z-index: 1 !important;
-  filter: drop-shadow(0 -6px 14px rgba(215, 182, 109, 0.14)) !important;
-}
-
-html body .fiezel-ob .fz-cloud-back {
-  position: absolute !important;
-  top: auto !important;
-  bottom: -2px !important;
-  left: 0 !important;
-  right: 0 !important;
-  width: 100% !important;
-  height: 162px !important;
-  display: block !important;
-  z-index: 2 !important;
-  filter: drop-shadow(0 -4px 10px rgba(27, 20, 24, 0.16)) !important;
-}
-
-html body .fiezel-ob .fz-cloud-front,
+/* 1:1 Welcome Wave Divider (Horizontal on Mobile, S-Curve Vertical on Desktop/Tablet) */
+html body .fiezel-ob .fz-ob-wave-h,
 html body .fiezel-ob .fz-auth-wave {
   position: absolute !important;
   top: auto !important;
-  bottom: -2px !important;
+  bottom: -1px !important;
   left: 0 !important;
   right: 0 !important;
   width: 100% !important;
-  height: 162px !important;
+  height: 64px !important;
   display: block !important;
-  z-index: 3 !important;
-  fill: #FAF5ED !important;
-  filter: drop-shadow(0 -5px 12px rgba(27, 20, 24, 0.12)) !important;
+  z-index: 2 !important;
+  pointer-events: none !important;
+  filter: none !important;
 }
 
-/* Mascot Stage: Floating on the Central Cloud Cushion (Enlarged Mochi) */
+html body .fiezel-ob .fz-ob-wave-v {
+  display: none;
+}
+
+/* Mascot Stage: Clean Mochi without Halo/Glow */
 html body .fiezel-ob .fiezel-stage {
   position: absolute !important;
   top: calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 62px) !important;
@@ -10609,10 +10584,11 @@ html body .fiezel-ob .fiezel-stage {
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  justify-content: flex-end !important;
+  justify-content: center !important;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
+  filter: none !important;
   width: 198px !important;
   max-width: 198px !important;
   min-height: 0 !important;
@@ -10624,22 +10600,12 @@ html body .fiezel-ob .fiezel-stage {
   overflow: visible !important;
 }
 
-html body .fiezel-ob .fz-mochi-halo {
-  position: absolute !important;
-  top: 48% !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
-  width: 256px !important;
-  height: 256px !important;
-  border-radius: 50% !important;
-  background: radial-gradient(circle, rgba(255, 232, 165, 0.42) 0%, rgba(235, 195, 110, 0.16) 44%, rgba(28, 20, 23, 0) 72%) !important;
-  pointer-events: none !important;
-  z-index: 1 !important;
-  display: block !important;
-}
-
-html body .fiezel-ob .fz-mochi-rays {
+html body .fiezel-ob .fz-mochi-halo,
+html body .fiezel-ob .fz-mochi-rays,
+html body .fiezel-ob .fz-mochi-cloud-shadow {
   display: none !important;
+  background: none !important;
+  box-shadow: none !important;
 }
 
 html body .fiezel-ob .fiezel-stage-art {
@@ -10652,6 +10618,8 @@ html body .fiezel-ob .fiezel-stage-art {
   margin: 0 auto !important;
   background: transparent !important;
   border: none !important;
+  box-shadow: none !important;
+  filter: none !important;
   z-index: 8 !important;
   overflow: visible !important;
 }
@@ -10668,6 +10636,7 @@ html body .fiezel-ob .fiezel-ob-mascot {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
+  filter: none !important;
   overflow: visible !important;
   z-index: 8 !important;
 }
@@ -10681,20 +10650,10 @@ html body .fiezel-ob .fiezel-ob-mascot .fiezel-ob-paw {
   aspect-ratio: auto !important;
   background: transparent !important;
   border: none !important;
+  box-shadow: none !important;
+  filter: none !important;
   display: block !important;
   overflow: visible !important;
-}
-
-html body .fiezel-ob .fz-mochi-cloud-shadow {
-  display: block !important;
-  width: 128px !important;
-  height: 15px !important;
-  border-radius: 50% !important;
-  background: radial-gradient(ellipse at center, rgba(165, 125, 95, 0.48) 0%, rgba(165, 125, 95, 0) 72%) !important;
-  margin-top: -12px !important;
-  position: relative !important;
-  z-index: 9 !important;
-  flex-shrink: 0 !important;
 }
 
 /* Warm Cream Sheet Body */
@@ -10747,30 +10706,56 @@ html body .fiezel-ob .fiezel-sheet[data-ob-step="name"] {
   flex-direction: column !important;
   align-items: center !important;
   justify-content: flex-start !important;
+  text-align: center !important;
   padding-top: 8px !important;
 }
 
 html body .fiezel-ob .fiezel-sheet[data-ob-step="name"] .fiezel-title {
   font-size: 1.65rem !important;
   font-weight: 800 !important;
-  margin: 0 0 8px 0 !important;
+  width: 100% !important;
+  max-width: 360px !important;
+  margin: 0 auto 8px auto !important;
+  text-align: center !important;
 }
 
 html body .fiezel-ob .fiezel-sheet[data-ob-step="name"] .fiezel-body {
   font-size: 0.95rem !important;
-  margin: 0 0 24px 0 !important;
+  width: 100% !important;
+  max-width: 360px !important;
+  margin: 0 auto 22px auto !important;
+  text-align: center !important;
 }
 
 html body .fiezel-ob .fiezel-sheet[data-ob-step="name"] .fiezel-name-box {
   width: 100% !important;
-  max-width: 350px !important;
-  margin-bottom: 20px !important;
+  max-width: 360px !important;
+  margin: 0 auto !important;
+}
+
+html body .fiezel-ob .fiezel-sheet[data-ob-step="name"] .fz-uname-status,
+html body .fiezel-ob .fiezel-sheet[data-ob-step="name"] .fz-uname-error,
+html body .fiezel-ob .fiezel-sheet[data-ob-step="name"] .fz-uname-suggest-row {
+  width: 100% !important;
+  max-width: 360px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+  text-align: center !important;
+  justify-content: center !important;
 }
 
 html body .fiezel-ob .fiezel-sheet[data-ob-step="name"] [data-ob-advance] {
   width: 100% !important;
-  max-width: 350px !important;
-  margin-bottom: 16px !important;
+  max-width: 360px !important;
+  margin: 18px auto 14px auto !important;
+}
+
+html body .fiezel-ob .fiezel-sheet[data-ob-step="name"] .fiezel-dots {
+  width: 100% !important;
+  max-width: 360px !important;
+  margin: 8px auto 0 auto !important;
+  justify-content: center !important;
 }
 
 .fiezel-ob .fiezel-name-box {
@@ -11647,13 +11632,10 @@ html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) {
   padding-top: calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 18px) !important;
 }
 
-html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-ob-cloud-cushion,
-html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-cloud-mist,
-html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-cloud-back,
-html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-cloud-front,
+html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-ob-wave-h,
 html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-auth-wave {
-  height: 112px !important;
-  bottom: -2px !important;
+  height: 54px !important;
+  bottom: -1px !important;
   top: auto !important;
 }
 
@@ -11667,7 +11649,7 @@ html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-auth-wa
     width: 100vw !important;
     height: 100vh !important;
     max-height: 100vh !important;
-    background: #FAF5ED !important;
+    background: radial-gradient(120% 80% at 85% 10%, #FFFDF8 0%, rgba(248, 243, 233, 0.75) 45%, rgba(243, 232, 217, 0.40) 100%), radial-gradient(90% 60% at 15% 90%, rgba(243, 232, 217, 0.75) 0%, rgba(248, 243, 233, 0.45) 50%, transparent 100%), #F8F3E9 !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch !important;
@@ -11684,11 +11666,26 @@ html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-auth-wa
     height: auto !important;
     display: flex !important;
     flex-direction: column !important;
-    background: #FAF5ED !important;
+    background: transparent !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     overflow: visible !important;
     padding-bottom: 24px !important;
+  }
+
+  html:root body .fiezel-ob .fz-ob-bottom-ornament {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    height: 118px !important;
+    opacity: 0.55 !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+  }
+
+  html:root body .fiezel-ob .fz-ob-bottom-ornament svg {
+    height: 118px !important;
   }
 
   html:root body .fiezel-ob .fiezel-ob-reveal {
@@ -11699,35 +11696,29 @@ html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-auth-wa
   }
 
   html:root body .fiezel-ob .fiezel-ob-reveal:has(.fz-ob-header-row):has(.fiezel-stage) {
-    height: calc(218px + max(12px, calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 8px))) !important;
-    min-height: calc(218px + max(12px, calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 8px))) !important;
-    max-height: calc(218px + max(12px, calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 8px))) !important;
+    height: calc(242px + max(12px, calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 8px))) !important;
+    min-height: calc(242px + max(12px, calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 8px))) !important;
+    max-height: calc(242px + max(12px, calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 8px))) !important;
   }
 
   html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) {
-    height: calc(128px + max(14px, calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 8px))) !important;
-    min-height: calc(128px + max(14px, calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 8px))) !important;
-    max-height: calc(128px + max(14px, calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 8px))) !important;
+    height: calc(136px + max(14px, calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 8px))) !important;
+    min-height: calc(136px + max(14px, calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 8px))) !important;
+    max-height: calc(136px + max(14px, calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 8px))) !important;
     padding-top: max(14px, calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 8px)) !important;
   }
 
-  html:root body .fiezel-ob .fiezel-ob-reveal .fz-ob-cloud-cushion,
-  html:root body .fiezel-ob .fiezel-ob-reveal .fz-cloud-mist,
-  html:root body .fiezel-ob .fiezel-ob-reveal .fz-cloud-back,
-  html:root body .fiezel-ob .fiezel-ob-reveal .fz-cloud-front,
+  html:root body .fiezel-ob .fiezel-ob-reveal .fz-ob-wave-h,
   html:root body .fiezel-ob .fiezel-ob-reveal .fz-auth-wave {
-    height: 120px !important;
-    bottom: -2px !important;
+    height: 60px !important;
+    bottom: -1px !important;
     top: auto !important;
   }
 
-  html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-ob-cloud-cushion,
-  html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-cloud-mist,
-  html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-cloud-back,
-  html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-cloud-front,
+  html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-ob-wave-h,
   html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-auth-wave {
-    height: 92px !important;
-    bottom: -2px !important;
+    height: 48px !important;
+    bottom: -1px !important;
     top: auto !important;
   }
 
@@ -11740,7 +11731,7 @@ html:root body .fiezel-ob .fiezel-ob-reveal:not(:has(.fiezel-stage)) .fz-auth-wa
   }
 
   html:root body .fiezel-ob .fiezel-ob-reveal:has(.fz-ob-header-row) .fiezel-stage {
-    top: calc(max(12px, calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 8px)) + 64px) !important;
+    top: calc(max(12px, calc(var(--fz-ob-safe-top, env(safe-area-inset-top, 0px)) + 8px)) + 68px) !important;
   }
 
   html:root body .fiezel-ob .fiezel-stage-art,
@@ -12252,19 +12243,48 @@ html body #app .ja-kana .kana-scope-btn.is-active {
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
-    justify-content: center !important;
-    gap: 28px !important;
+    justify-content: flex-start !important;
+    gap: clamp(44px, 6.5vh, 76px) !important;
     height: 100vh !important;
     min-height: 100vh !important;
     max-height: 100vh !important;
-    padding: 40px 36px !important;
+    padding: clamp(72px, 11vh, 118px) 17vw 48px 3vw !important;
+    background: transparent !important;
+    background-color: transparent !important;
+  }
+
+  html:root body .fiezel-ob .fiezel-ob-card > .fiezel-ob-reveal:not(:has(.fz-ob-header-row)) {
+    justify-content: center !important;
+    padding: 48px 17vw 48px 3vw !important;
+  }
+
+  html:root body .fiezel-ob .fiezel-ob-reveal .fz-ob-header-row {
+    position: relative !important;
+    z-index: 6 !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+  }
+
+  html:root body .fiezel-ob .fiezel-ob-reveal .fiezel-wordmark {
+    width: clamp(216px, 19vw, 276px) !important;
+    height: auto !important;
+    margin: 0 auto !important;
+  }
+
+  html:root body .fiezel-ob .fiezel-ob-reveal .fz-auth-tagline {
+    font-size: clamp(1.02rem, 1.25vw, 1.2rem) !important;
+    font-weight: 600 !important;
+    color: rgba(255, 253, 248, 0.92) !important;
+    letter-spacing: 0.01em !important;
+    margin: 8px 0 0 0 !important;
+    line-height: 1.35 !important;
   }
 
   html:root body .fiezel-ob .fiezel-ob-reveal .fiezel-topbar {
     position: absolute !important;
     top: 28px !important;
     left: 28px !important;
-    right: 28px !important;
+    right: 17vw !important;
     width: auto !important;
     margin: 0 !important;
   }
@@ -12274,11 +12294,21 @@ html body #app .ja-kana .kana-scope-btn.is-active {
     top: auto !important;
     left: auto !important;
     transform: none !important;
-    width: 220px !important;
-    max-width: 220px !important;
-    height: 204px !important;
-    max-height: 204px !important;
+    width: clamp(204px, 18vw, 248px) !important;
+    max-width: clamp(204px, 18vw, 248px) !important;
+    height: clamp(190px, 16.8vw, 232px) !important;
+    max-height: clamp(190px, 16.8vw, 232px) !important;
     margin: 0 auto !important;
+  }
+
+  html:root body .fiezel-ob .fiezel-ob-reveal .fiezel-stage-art,
+  html:root body .fiezel-ob .fiezel-ob-reveal .fiezel-ob-mascot,
+  html:root body .fiezel-ob .fiezel-ob-reveal .fiezel-ob-mascot fiezel-mascot,
+  html:root body .fiezel-ob .fiezel-ob-reveal .fiezel-ob-mascot .fiezel-ob-paw {
+    width: clamp(204px, 18vw, 248px) !important;
+    height: clamp(190px, 16.8vw, 232px) !important;
+    max-width: 248px !important;
+    max-height: 232px !important;
   }
 
   html:root body .fiezel-ob .fiezel-sheet .fiezel-body,
@@ -12286,8 +12316,61 @@ html body #app .ja-kana .kana-scope-btn.is-active {
     max-width: 48ch !important;
   }
 
+  /* Step 1 ("Kenalan dulu, yuk!") 100% Pixel-Centered on Desktop & Tablet */
+  html:root body .fiezel-ob .fiezel-ob-card > .fiezel-sheet[data-ob-step="name"] {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    min-height: 100vh !important;
+    max-width: 560px !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    padding: 48px 28px !important;
+  }
+
+  html:root body .fiezel-ob .fiezel-sheet[data-ob-step="name"] .fiezel-title {
+    font-size: clamp(1.85rem, 2.3vw, 2.18rem) !important;
+    font-weight: 800 !important;
+    color: #1B1515 !important;
+    -webkit-text-fill-color: #1B1515 !important;
+    width: 100% !important;
+    max-width: 480px !important;
+    margin: 0 auto 10px auto !important;
+    text-align: center !important;
+    word-break: keep-all !important;
+    line-break: strict !important;
+  }
+
+  html:root body .fiezel-ob .fiezel-sheet[data-ob-step="name"] .fiezel-body {
+    font-size: 1.02rem !important;
+    color: #5C4E4B !important;
+    -webkit-text-fill-color: #5C4E4B !important;
+    width: 100% !important;
+    max-width: 420px !important;
+    margin: 0 auto 26px auto !important;
+    text-align: center !important;
+  }
+
   html:root body .fiezel-ob .fiezel-sheet[data-ob-step="name"] .fiezel-name-box,
+  html:root body .fiezel-ob .fiezel-sheet[data-ob-step="name"] .fz-uname-status,
+  html:root body .fiezel-ob .fiezel-sheet[data-ob-step="name"] .fz-uname-error,
+  html:root body .fiezel-ob .fiezel-sheet[data-ob-step="name"] .fz-uname-suggest-row,
   html:root body .fiezel-ob .fiezel-sheet[data-ob-step="name"] [data-ob-advance],
+  html:root body .fiezel-ob .fiezel-sheet[data-ob-step="name"] .fiezel-dots {
+    width: 100% !important;
+    max-width: 420px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box !important;
+  }
+
+  html:root body .fiezel-ob .fiezel-sheet[data-ob-step="name"] [data-ob-advance] {
+    margin-top: 20px !important;
+    margin-bottom: 16px !important;
+  }
+
   html:root body .fiezel-ob button.fiezel-btn-primary,
   html:root body .fiezel-ob [data-ob-advance],
   html:root body .fiezel-ob [data-ob-main-start] {
@@ -15151,4 +15234,111 @@ button.profile-avatar-btn {
 .fz-univ-lb-hero > * {
   position: relative;
   z-index: 1;
+}
+
+/* ==========================================================================
+   GMAIL-STYLE LIVE USERNAME CHECKER & INSTANT TAB SKELETON (m025-820)
+   ========================================================================== */
+.fz-uname-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+
+.fz-uname-status.is-checking {
+  background: #F1F5F9;
+  color: #475569;
+  border: 1px solid #E2E8F0;
+}
+
+.fz-uname-status.is-ok {
+  background: #ECFDF5;
+  color: #047857;
+  border: 1px solid #A7F3D0;
+}
+
+.fz-uname-error {
+  margin-top: 10px !important;
+  padding: 10px 14px !important;
+  border-radius: 12px !important;
+  background: #FEF2F2 !important;
+  border: 1px solid #FECACA !important;
+  color: #B91C1C !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.45 !important;
+  text-align: center !important;
+  box-sizing: border-box !important;
+}
+
+.fz-uname-suggest-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 7px;
+  margin-top: 10px;
+  box-sizing: border-box;
+}
+
+.fz-uname-suggest-label {
+  flex: 0 0 100%;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5C4E4B;
+  text-align: center;
+  margin: 0 0 2px 0;
+}
+
+button.fz-uname-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px !important;
+  border-radius: 999px !important;
+  background: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #0F172A !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+
+button.fz-uname-chip:hover,
+button.fz-uname-chip:focus-visible {
+  background: #EFF6FF !important;
+  border-color: #2563EB !important;
+  color: #1D4ED8 !important;
+  transform: translateY(-1px);
+}
+
+.fz-board-instant-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+
+.fz-board-skel-line {
+  height: 52px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #F1F5F9 25%, #E2E8F0 50%, #F1F5F9 75%);
+  background-size: 200% 100%;
+  animation: fzBoardSkelPulse 1.1s ease-in-out infinite;
+}
+
+@keyframes fzBoardSkelPulse {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
