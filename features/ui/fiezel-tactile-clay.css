@@ -10148,7 +10148,7 @@ html body .fiezel-splash-brand .fz-auth-topo {
     position: absolute !important;
     inset: 0 !important;
     width: 100% !important;
-    height: 100% !important;
+    height: 100vh !important;
     z-index: 1 !important;
     pointer-events: none !important;
   }
@@ -10158,7 +10158,7 @@ html body .fiezel-splash-brand .fz-auth-topo {
     z-index: 2 !important;
   }
 
-  html:root body .fiezel-ob .fz-ob-bottom-ornament {
+  .fiezel-ob .fz-ob-bottom-ornament {
     display: block !important;
     position: fixed !important;
     left: 0 !important;
@@ -10168,7 +10168,6 @@ html body .fiezel-splash-brand .fz-auth-topo {
     height: 185px !important;
     z-index: 0 !important;
     pointer-events: none !important;
-    overflow: hidden !important;
   }
 
   html:root body .fiezel-ob .fz-ob-bottom-ornament svg {
@@ -10348,12 +10347,11 @@ html body .fiezel-splash-brand .fz-auth-topo {
   content: none !important;
 }
 
-/* Topographic Contour Background — 1:1 Welcome Design */
+  /*Topographic Contour Background — 1:1 Welcome Design */
 :root .fiezel-ob .fiezel-ob-reveal .fz-auth-topo {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
-  height: 100% !important;
   opacity: 0.95 !important;
   pointer-events: none !important;
   z-index: 1 !important;
@@ -12307,8 +12305,8 @@ html body #app .ja-kana .kana-scope-btn.is-active {
   html:root body .fiezel-ob .fiezel-ob-reveal .fiezel-ob-mascot,
   html:root body .fiezel-ob .fiezel-ob-reveal .fiezel-ob-mascot fiezel-mascot,
   html:root body .fiezel-ob .fiezel-ob-reveal .fiezel-ob-mascot .fiezel-ob-paw {
-    width: 100% !important;
-    height: 100% !important;
+    width: clamp(204px, 18vw, 248px) !important;
+    height: clamp(190px, 16.8vw, 232px) !important;
     max-width: 248px !important;
     max-height: 232px !important;
   }
