@@ -25,6 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { generateAssetHashes } from './generate-asset-hashes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SUMBER = path.join(ROOT, 'coordination/BUILD-VERSION.json');
@@ -174,6 +175,12 @@ if (argv[0] === '--adopt') {
   j.reason = alasanAdopt;
   j.claimedBy = pengklaim();
   fs.writeFileSync(SUMBER, JSON.stringify(j, null, 2) + '\n');
+  try {
+    const hashRes = generateAssetHashes(ROOT, v[0]);
+    console.log('asset-hashes.js: ' + hashRes.build + ' (' + hashRes.assetCount + ' aset)');
+  } catch (err) {
+    console.warn('PERINGATAN: gagal memperbarui asset-hashes.js saat --adopt:', err && err.message ? err.message : err);
+  }
   console.log('Diadopsi: ' + sumberLama + ' -> ' + v[0] + ' (' + alasanAdopt + ')');
   console.log('Tidak ada penanda build yang diubah, jadi nol murid mengunduh ulang shell cache.');
   process.exit(0);
@@ -312,6 +319,9 @@ sumber.reason = alasan;
 sumber.claimedBy = pengklaim();
 fs.writeFileSync(SUMBER, JSON.stringify(sumber, null, 2) + '\n');
 console.log('coordination/BUILD-VERSION.json: ' + versiBaru + ' (' + alasan + ')');
+
+const hashRes = generateAssetHashes(ROOT, versiBaru);
+console.log('asset-hashes.js: ' + hashRes.build + ' (' + hashRes.assetCount + ' aset, baseline: ' + (hashRes.baselineBuilds.join(', ') || 'none') + ')');
 
 const akhir = periksa();
 if (!akhir.selaras) {

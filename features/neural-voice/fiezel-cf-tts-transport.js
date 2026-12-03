@@ -198,7 +198,13 @@
     try { here = String((root.location && root.location.host) || ''); } catch (_) { here = ''; }
     if (here && host.toLowerCase() === here.toLowerCase()) { metrics.rejectedUrls++; return ''; }
     var allowed = audioBase();
-    if (allowed && lower.indexOf(allowed.toLowerCase() + '/') !== 0) { metrics.rejectedUrls++; return ''; }
+    if (allowed && lower.indexOf(allowed.toLowerCase() + '/') !== 0) {
+      var legacyCfAudio = 'https://audio.fiezel.my.id/';
+      var fallbackWorkerAudio = 'https://fiezel-audio.fitrajft.workers.dev/';
+      var isKnownR2Pair = (allowed.toLowerCase() === 'https://fiezel-audio.fitrajft.workers.dev' && lower.indexOf(legacyCfAudio) === 0) ||
+        (allowed.toLowerCase() === 'https://audio.fiezel.my.id' && lower.indexOf(fallbackWorkerAudio) === 0);
+      if (!isKnownR2Pair) { metrics.rejectedUrls++; return ''; }
+    }
     return raw;
   }
 

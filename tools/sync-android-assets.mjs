@@ -131,6 +131,7 @@ const CORE_ROOT_FILES = [
   'validator.js',
   'manifest.json',
   'sw.js',
+  'asset-hashes.js',
   'th-purity-lexicon.js',
   'vocabulary-master.json',
   'vocabulary-th.json',

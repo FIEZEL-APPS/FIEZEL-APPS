@@ -358,12 +358,30 @@
     });
   }
 
+  function alternateR2Url(url) {
+    var raw = String(url || '');
+    if (raw.indexOf('https://audio.fiezel.my.id/') !== 0) return '';
+    var m = manifest();
+    var base = '';
+    try { base = String((m && m.status && m.status().assetBaseUrl) || '').trim().replace(/\/+$/, ''); } catch (_) { base = ''; }
+    if (!base || base.toLowerCase() === 'https://audio.fiezel.my.id') return '';
+    return base + raw.slice('https://audio.fiezel.my.id'.length);
+  }
+
   function streamWithBlobFallback(Ctor, url, opts) {
     // Pass url as warmUrl so playSource warms cache AFTER 'playing' starts, avoiding duplicate concurrent fetch.
     // countFailures false agar kegagalan awal tidak mendua bila jalur blob fallback berhasil.
     return playSource(Ctor, url, false, opts, url, false).then(function (res) {
       if (res.ok) return true;
       if (res.stopped) return false;
+      var alt = alternateR2Url(url);
+      if (alt) {
+        return playSource(Ctor, alt, false, opts, alt, false).then(function (altRes) {
+          if (altRes.ok) return true;
+          if (altRes.stopped) return false;
+          return playBlobFallback(Ctor, alt, opts);
+        });
+      }
       return playBlobFallback(Ctor, url, opts);
     });
   }

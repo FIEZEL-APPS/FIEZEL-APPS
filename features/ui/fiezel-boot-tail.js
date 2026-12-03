@@ -76,21 +76,32 @@
         var htmlNum = parseBuildNum(htmlBuild);
         var effectiveBuild = (htmlNum !== null && (pageNum === null || htmlNum >= pageNum)) ? htmlBuild : pageBuild;
         var effectiveNum = parseBuildNum(effectiveBuild);
-        // Pemulihan instan jika dokumen HTML dan JS/core-config berselisih versi (Frankenstein cache)
+        // Pemulihan aman jika dokumen HTML dan JS/core-config berselisih versi (Frankenstein cache):
+        // JANGAN menghapus activeShellName saat controller lama masih hidup (yang dulu memicu badai
+        // unduh ulang 96 MB di ensureShellCoherence). Minta pengecekan update & segarkan satu kali
+        // lewat parameter ?fz_upd= bila murid tidak sedang mengerjakan soal.
         if (htmlNum !== null && pageNum !== null && htmlNum !== pageNum) {
           try {
-            var splitKey = 'fiezel-split-healed-' + htmlBuild;
+            var splitKey = 'fiezel-split-healed-' + htmlBuild + '-' + pageBuild;
             if (sessionStorage.getItem(splitKey) !== '1') {
               sessionStorage.setItem(splitKey, '1');
-              if (typeof caches !== 'undefined' && typeof caches.keys === 'function') {
-                caches.keys().then(function (cKeys) {
-                  return Promise.all(cKeys.map(function (k) {
-                    var n = parseBuildNum(k);
-                    if (n !== null && n < htmlNum) return caches.delete(k);
-                    return Promise.resolve();
-                  }));
-                }).catch(function () {});
+              var inActivePractice = !!(
+                (document.body && document.body.classList && (
+                  document.body.classList.contains('fz-view-chat') ||
+                  document.body.classList.contains('fz-stage-quiz') ||
+                  document.body.classList.contains('fz-lesson-mode')
+                )) ||
+                (typeof document.getElementById === 'function' && document.getElementById('fzMitraKaiwaStudioFrame'))
+              );
+              if (!inActivePractice && htmlNum > pageNum) {
+                var healSearchPairs = String(window.location.search || '').replace(/^\?/, '').split('&').filter(function (part) {
+                  return part && !/^(?:fz_upd|fz_healed|fz_cutover|__fz_fresh)=/i.test(part);
+                });
+                healSearchPairs.push('fz_upd=' + Date.now());
+                window.location.replace(window.location.pathname + '?' + healSearchPairs.join('&') + (window.location.hash || ''));
+                return;
               }
+              self.FiezelUpdatePrompt?.check?.(true);
             }
           } catch (_) {}
         }
@@ -240,7 +251,32 @@
           self.FiezelUpdatePrompt?.check?.(true);
         } catch (_) {}
       };
-      sweepStaleShellCaches();
+      var startSwLifecycle = function () {
+        sweepStaleShellCaches();
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+          if (reg) {
+            try { self.FiezelUpdatePrompt?.check?.(true); } catch (_) {}
+            reg.addEventListener('updatefound', function () {
+              var worker = reg.installing;
+              if (!worker) return;
+              worker.addEventListener('statechange', function () {
+                if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                  try { self.FiezelUpdatePrompt?.check?.(true); } catch (_) {}
+                }
+              });
+            });
+            setTimeout(function () {
+              try {
+                reg.update().then(function () {
+                  try {
+                    self.FiezelUpdatePrompt?.check?.(false);
+                  } catch (_) {}
+                }).catch(function () {});
+              } catch (_) {}
+            }, 2500);
+          }
+        }).catch(function () {});
+      };
       window.addEventListener('pageshow', function (ev) {
         if (ev && ev.persisted) checkSwUpdateNow();
       });
@@ -249,29 +285,42 @@
           checkSwUpdateNow();
         }
       });
-      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
-        if (reg) {
-          try { self.FiezelUpdatePrompt?.check?.(true); } catch (_) {}
-          reg.addEventListener('updatefound', function () {
-            var worker = reg.installing;
-            if (!worker) return;
-            worker.addEventListener('statechange', function () {
-              if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-                try { self.FiezelUpdatePrompt?.check?.(true); } catch (_) {}
-              }
+      // Pada kunjungan pertama dingin (tanpa controller SW), tunda precache 370 berkas sampai
+      // antarmuka awal (Home / Login / Onboarding) terbuka atau batas aman 2,6 detik tercapai,
+      // agar unduhan bank soal & CSS utama tidak berebut pita jaringan seluler di iPhone/Android.
+      if (navigator.serviceWorker.controller) {
+        setTimeout(startSwLifecycle, 400);
+      } else {
+        var swBootStarted = false;
+        var runSwOnce = function () {
+          if (swBootStarted) return;
+          swBootStarted = true;
+          startSwLifecycle();
+        };
+        var isBootSurfaceReady = function () {
+          try {
+            var rootEl = document.documentElement;
+            if (rootEl && rootEl.classList && rootEl.classList.contains('fz-app-open')) return true;
+            if (document.querySelector && document.querySelector('.fz-auth, .fiezel-ob')) return true;
+          } catch (_) {}
+          return false;
+        };
+        if (isBootSurfaceReady()) {
+          setTimeout(runSwOnce, 250);
+        } else {
+          var swCeiling = setTimeout(runSwOnce, 2600);
+          try {
+            var bootObs = new MutationObserver(function () {
+              if (!isBootSurfaceReady()) return;
+              try { bootObs.disconnect(); } catch (_) {}
+              clearTimeout(swCeiling);
+              setTimeout(runSwOnce, 250);
             });
-          });
-          setTimeout(function () {
-            try {
-              reg.update().then(function () {
-                try {
-                  self.FiezelUpdatePrompt?.check?.(false);
-                } catch (_) {}
-              }).catch(function () {});
-            } catch (_) {}
-          }, 2000);
+            bootObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+            if (document.body) bootObs.observe(document.body, { childList: true, subtree: false });
+          } catch (_) {}
         }
-      }).catch(function () {});
+      }
     }
   }
 }());

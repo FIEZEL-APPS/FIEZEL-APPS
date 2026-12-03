@@ -44,20 +44,24 @@ export function isEncryptedEnvelope(data) {
   return data._fz_vault === 1 && data._sig === 'FZV1' && typeof data.iv === 'string' && typeof data.data === 'string';
 }
 
-export function encryptPayload(data, key = deriveKey()) {
+export function encryptPayload(data, key = deriveKey(), options = {}) {
   const plaintext = typeof data === 'string' ? data : JSON.stringify(data);
-  const iv = crypto.randomBytes(12);
+  const deterministicId = options && typeof options.deterministicId === 'string' ? options.deterministicId : '';
+  const iv = deterministicId
+    ? crypto.createHmac('sha256', key).update('FZV1-SIV:' + deterministicId + '\0').update(plaintext, 'utf8').digest().subarray(0, 12)
+    : crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
 
   const enc = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
   const combined = Buffer.concat([enc, tag]);
+  const ts = deterministicId ? (1700000000000 + (iv.readUInt32BE(0) % 86400000)) : Date.now();
 
   return {
     _fz_vault: 1,
     _sig: 'FZV1',
     v: '1.0',
-    ts: Date.now(),
+    ts,
     iv: iv.toString('base64'),
     data: combined.toString('base64')
   };
@@ -111,7 +115,7 @@ export function processBankFile(relPath, mode = 'encrypt', rootDir = ROOT) {
     if (alreadyEncrypted) {
       return { ok: true, status: 'already_encrypted', file: relPath };
     }
-    const envelope = encryptPayload(json);
+    const envelope = encryptPayload(json, deriveKey(), { deterministicId: relPath });
     fs.writeFileSync(fullPath, JSON.stringify(envelope), 'utf8');
     return { ok: true, status: 'encrypted', file: relPath, sizeBefore: raw.length, sizeAfter: JSON.stringify(envelope).length };
   }
