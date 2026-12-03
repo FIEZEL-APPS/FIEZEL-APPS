@@ -403,6 +403,7 @@
     'home.arah2.tes-level-title': 'ทดสอบระดับ',
     'home.arah2.tes-level-desc': 'วัดระดับใน ~{menit} นาที เพื่อจัดบทเรียนให้ตรงกับคุณทันที',
     'home.arah2.tes-level-cta': 'เริ่มทดสอบระดับ',
+    'home.arah2.yuk-latihan': 'มาฝึกกันเลย',
     'placement.pf-title': 'ตั้งค่าการวัดระดับของคุณ',
     'placement.pf-sub': 'ใช้เวลาเพียง ~3 นาที (~10 ข้อแบบปรับตามระดับ) สบายๆ ไม่มีคะแนนติดลบ!',
     'placement.pf-anchor-lbl': '1. เริ่มจากจุดไหนดี?',

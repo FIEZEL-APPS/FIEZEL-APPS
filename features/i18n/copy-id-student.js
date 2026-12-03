@@ -394,6 +394,7 @@
     'home.arah2.tes-level-title': 'Tes Level',
     'home.arah2.tes-level-desc': 'Cek levelmu ±{menit} menit biar materi langsung pas.',
     'home.arah2.tes-level-cta': 'Mulai Tes Level',
+    'home.arah2.yuk-latihan': 'Yuk Latihan',
     'placement.pf-title': 'Sesuaikan Tes Levelmu',
     'placement.pf-sub': 'Cuma ±3 menit (sekitar 10 soal adaptif). Santai saja, tidak ada nilai merah!',
     'placement.pf-anchor-lbl': '1. Mulai dari mana?',

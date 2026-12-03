@@ -91,7 +91,8 @@ assert.ok(/\.today-home-cockpit\.today-home-cockpit > #heroCard\.fz-arah2-cmd-ca
 const globalBtn = css.split('\n').filter((l) => /^button:not\(\.primary\)/.test(l));
 assert.ok(globalBtn.length >= 2 && globalBtn.every((l) => l.indexOf(':not(.fz-kawan-cta)') !== -1), 'CTA dikecualikan dari gaya tombol global');
 assert.ok(/prefers-reduced-motion: reduce\)[\s\S]{0,200}fz-kawan-avatar/.test(css), 'animasi menghormati reduced-motion');
-assert.ok(/is-vocab-art/.test(app) && /is-grammar-art/.test(app) && /is-reading-art/.test(app) && /is-listening-art/.test(app) && /is-progres-art/.test(app) && /is-kelasku-art/.test(app) && /is-kawan-art/.test(app) && /is-session-art/.test(app), 'seluruh kartu Beranda memiliki siluet flat-vector khusus');
+assert.ok(/fz-welcome-topo/.test(app) && /is-grammar-art/.test(app) && /is-reading-art/.test(app) && /is-listening-art/.test(app) && /is-progres-art/.test(app) && /is-kelasku-art/.test(app), 'kartu sapaan memiliki gelombang topografi & 5 kartu memiliki siluet pastel');
+assert.ok(!/is-session-art|is-kawan-art|is-vocab-art/.test(app), 'siluet pada kartu Sesi, Kawan Bicara, dan Kotoba dihapus sesuai mandat visual');
 assert.ok(/Xiao Mochi/.test(fnSrc) && /Coach Alex/.test(fnSrc) && /Sensei Nanami/.test(fnSrc), 'Kawan Bicara mendukung persona multibahasa JA/EN/ZH');
 console.log('✓ tata letak, siluet vektor, & persona multibahasa');
 

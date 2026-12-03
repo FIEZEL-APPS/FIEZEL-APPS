@@ -1896,33 +1896,38 @@
   // =========================================================================
   function courseFlagSvg(courseId) {
     if (courseId === 'zh') {
-      return '<svg class="fz-course-flag-svg" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true" focusable="false">'
-        + '<rect width="28" height="20" rx="4" fill="#DE2910"/>'
-        + '<polygon points="6.2,3.4 7.3,6.8 4.4,4.7 8.0,4.7 5.1,6.8" fill="#FFDE00"/>'
-        + '<circle cx="10.4" cy="2.6" r="0.75" fill="#FFDE00"/>'
-        + '<circle cx="12.1" cy="4.4" r="0.75" fill="#FFDE00"/>'
-        + '<circle cx="12.1" cy="6.9" r="0.75" fill="#FFDE00"/>'
-        + '<circle cx="10.4" cy="8.7" r="0.75" fill="#FFDE00"/>'
-        + '<rect x="0.5" y="0.5" width="27" height="19" rx="3.5" fill="none" stroke="rgba(22,22,24,0.12)" stroke-width="1"/>'
+      return '<svg class="fz-course-flag-svg" viewBox="0 0 80 60" width="86" height="64" aria-hidden="true" focusable="false">'
+        + '<g transform="rotate(-12 40 30)">'
+        + '<path d="M6 12C24 4 48 20 74 10V48C48 58 24 42 6 50Z" fill="#D92D20"/>'
+        + '<path d="M24 19.5L26.3 26.4L33.5 26.4L27.7 30.6L29.9 37.5L24 33.3L18.1 37.5L20.3 30.6L14.5 26.4L21.7 26.4Z" fill="#FFFFFF"/>'
+        + '<circle cx="39" cy="19.5" r="2.6" fill="#FFFFFF"/>'
+        + '<circle cx="44" cy="24.5" r="2.6" fill="#FFFFFF"/>'
+        + '<circle cx="44" cy="31.5" r="2.6" fill="#FFFFFF"/>'
+        + '<circle cx="39" cy="36.5" r="2.6" fill="#FFFFFF"/>'
+        + '</g>'
         + '</svg>';
     }
     if (courseId === 'ja') {
-      return '<svg class="fz-course-flag-svg" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true" focusable="false">'
-        + '<rect width="28" height="20" rx="4" fill="#FFFFFF"/>'
-        + '<circle cx="14" cy="10" r="5.4" fill="#BC002D"/>'
-        + '<rect x="0.5" y="0.5" width="27" height="19" rx="3.5" fill="none" stroke="rgba(22,22,24,0.14)" stroke-width="1"/>'
+      return '<svg class="fz-course-flag-svg" viewBox="0 0 80 60" width="86" height="64" aria-hidden="true" focusable="false">'
+        + '<g transform="rotate(-12 40 30)">'
+        + '<path d="M6 12C24 4 48 20 74 10V48C48 58 24 42 6 50Z" fill="#D47488" fill-opacity="0.42"/>'
+        + '<circle cx="40" cy="30" r="13.5" fill="#BE123C"/>'
+        + '</g>'
         + '</svg>';
     }
-    return '<svg class="fz-course-flag-svg" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true" focusable="false">'
-      + '<defs><clipPath id="fzCourseFlagEnClip"><rect width="28" height="20" rx="4"/></clipPath></defs>'
+    return '<svg class="fz-course-flag-svg" viewBox="0 0 80 60" width="86" height="64" aria-hidden="true" focusable="false">'
+      + '<g transform="rotate(-12 40 30)">'
+      + '<defs><clipPath id="fzCourseFlagEnClip"><path d="M6 12C24 4 48 20 74 10V48C48 58 24 42 6 50Z"/></clipPath></defs>'
       + '<g clip-path="url(#fzCourseFlagEnClip)">'
-      + '<rect width="28" height="20" fill="#012169"/>'
-      + '<path d="M0 0L28 20M28 0L0 20" stroke="#FFFFFF" stroke-width="3.6"/>'
-      + '<path d="M0 0L28 20M28 0L0 20" stroke="#C8102E" stroke-width="2.1"/>'
-      + '<path d="M14 0V20M0 10H28" stroke="#FFFFFF" stroke-width="5.8"/>'
-      + '<path d="M14 0V20M0 10H28" stroke="#C8102E" stroke-width="3.4"/>'
+      + '<rect x="4" y="4" width="72" height="52" fill="#1D4ED8"/>'
+      + '<polygon points="4,2 14,2 76,50 76,58 66,58 4,10" fill="#FFFFFF"/>'
+      + '<polygon points="76,2 66,2 4,50 4,58 14,58 76,10" fill="#FFFFFF"/>'
+      + '<rect x="33" y="4" width="14" height="52" fill="#FFFFFF"/>'
+      + '<rect x="4" y="23" width="72" height="14" fill="#FFFFFF"/>'
+      + '<rect x="36" y="4" width="8" height="52" fill="#DC2626"/>'
+      + '<rect x="4" y="26" width="72" height="8" fill="#DC2626"/>'
       + '</g>'
-      + '<rect x="0.5" y="0.5" width="27" height="19" rx="3.5" fill="none" stroke="rgba(22,22,24,0.12)" stroke-width="1"/>'
+      + '</g>'
       + '</svg>';
   }
 

@@ -1,7 +1,7 @@
 {
-  "version": "m025-826",
-  "claimedBy": "branch feat/aegis-root-cause-healer",
-  "claimedAt": "2026-12-03T15:40:56.418Z",
-  "reason": "feat(owner): AEGIS 3-layer root-cause self-healing engine & D1 100-bind chunking",
+  "version": "m025-827",
+  "claimedBy": "branch feat/multilingual-home-ui-v2",
+  "claimedAt": "2026-12-03T16:16:41.069Z",
+  "reason": "feat(ui,refactor): multilingual home topo wave, pastel cards, emerald adaptive CTA",
   "protocol": "Jangan pernah mengetik nomor build langsung ke sw.js, core-config.js, atau fiezel-diag-panel.js. Jalankan `node tools/bump-build.mjs \"<alasan singkat>\"`. Ia mengambil versi dari origin/main, menaikkan satu, lalu menulis KEEMPAT tempat sekaligus. Kalau dua sesi menaikkan bersamaan, konfliknya jatuh di berkas 8 baris ini - bukan di sw.js atau style.css."
 }

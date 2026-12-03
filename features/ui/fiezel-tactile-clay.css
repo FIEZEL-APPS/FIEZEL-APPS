@@ -7538,7 +7538,7 @@ html body header.topbar::before {
   background-repeat: no-repeat !important;
   background-size: cover !important;
   background-position: center !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 64' preserveAspectRatio='xMidYMid slice'%3E%3Ccircle cx='56' cy='-6' r='54' fill='%23F5E4B4' fill-opacity='0.36'/%3E%3Cpath d='M330 -12 L416 -12 L380 76 L294 76 Z' fill='%23F6E7BE' fill-opacity='0.30'/%3E%3Cpath d='M432 -12 L472 -12 L436 76 L396 76 Z' fill='%23D6EFE4' fill-opacity='0.32'/%3E%3Ccircle cx='748' cy='66' r='56' fill='%23F5E4B4' fill-opacity='0.34'/%3E%3C/svg%3E") !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 64' preserveAspectRatio='none'%3E%3Cpath d='M0 44 C160 12 310 18 470 46 C610 68 710 52 800 22 L800 64 L0 64 Z' fill='%23EFE4CE' fill-opacity='0.38'/%3E%3Cpath d='M0 54 C175 26 325 30 485 52 C620 70 720 58 800 34 L800 64 L0 64 Z' fill='%23F6EDDA' fill-opacity='0.58'/%3E%3Cpath d='M180 -10 C215 18 190 46 235 72 M220 -12 C258 20 232 50 282 74 M560 -10 C520 22 548 50 505 74' fill='none' stroke='%23C9A24B' stroke-opacity='0.18' stroke-width='1.1'/%3E%3C/svg%3E") !important;
 }
 
 html body header.topbar::after {
@@ -7570,14 +7570,16 @@ html body header.topbar #topGamifyCluster {
 
 html body header.topbar #fzCourseSwitchBtn,
 html body .topbar .btn-course-selector {
+  position: relative !important;
+  overflow: clip !important;
   background: linear-gradient(180deg, #FFFFFF 0%, #FAF6EC 100%) !important;
   border: 1px solid rgba(43, 25, 31, 0.115) !important;
   border-radius: 12px !important;
   height: 36px !important;
   min-height: 36px !important;
   max-height: 36px !important;
-  min-width: 0 !important;
-  padding: 0 6px 0 5px !important;
+  min-width: 96px !important;
+  padding: 0 7px 0 12px !important;
   color: #26151B !important;
   font-weight: 750 !important;
   font-size: 12.5px !important;
@@ -7585,7 +7587,8 @@ html body .topbar .btn-course-selector {
   box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 0 rgba(43, 25, 31, 0.065), 0 4px 10px -4px rgba(27, 20, 24, 0.06) !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 6px !important;
+  justify-content: space-between !important;
+  gap: 7px !important;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease !important;
 }
 
@@ -7602,30 +7605,53 @@ html body .topbar .btn-course-selector:active {
 }
 
 html body header.topbar #fzCourseSwitchBtn .course-switch-flag {
-  width: 24px !important;
-  height: 24px !important;
-  border-radius: 8px !important;
-  background: #F6EFE0 !important;
-  border: 1px solid rgba(184, 130, 24, 0.20) !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  flex-shrink: 0 !important;
-  line-height: 0 !important;
-}
-
-html body header.topbar #fzCourseSwitchBtn .course-switch-flag svg {
-  width: 18px !important;
-  height: 18px !important;
-  border-radius: 50% !important;
+  position: absolute !important;
+  right: 8px !important;
+  bottom: -11px !important;
+  width: 64px !important;
+  height: 48px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
   box-shadow: none !important;
   display: block !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  opacity: 0.095 !important;
+  line-height: 0 !important;
+  overflow: visible !important;
+}
+
+html body header.topbar #fzCourseSwitchBtn .course-switch-flag svg,
+html body header.topbar #fzCourseSwitchBtn .course-switch-flag svg.fiezel-flag-svg {
+  width: 64px !important;
+  height: 48px !important;
+  border: none !important;
+  outline: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  stroke: none !important;
+  display: block !important;
+  overflow: visible !important;
+}
+
+html body header.topbar #fzCourseSwitchBtn .course-switch-flag svg *,
+html body #modal .fz-course-opt-flag svg * {
+  stroke: none !important;
+  border: none !important;
+  outline: none !important;
 }
 
 html body header.topbar #fzCourseSwitchBtn .course-switch-label {
+  position: relative !important;
+  z-index: 2 !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 6px !important;
+  gap: 7px !important;
   font-size: 12.5px !important;
   font-weight: 750 !important;
   color: #26151B !important;
@@ -7730,6 +7756,8 @@ html body #modal .fz-course-picker-list {
 }
 
 html body #modal button.fz-course-option-card {
+  position: relative !important;
+  overflow: clip !important;
   width: 100% !important;
   min-height: 54px !important;
   padding: 12px 14px !important;
@@ -7771,20 +7799,32 @@ html body #modal .fz-course-opt-main {
 }
 
 html body #modal .fz-course-opt-flag {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  flex-shrink: 0 !important;
+  position: absolute !important;
+  right: 34px !important;
+  bottom: -14px !important;
+  width: 86px !important;
+  height: 64px !important;
+  display: block !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  opacity: 0.11 !important;
   line-height: 0 !important;
 }
 
 html body #modal .fz-course-opt-flag svg {
   display: block !important;
-  width: 28px !important;
-  height: 20px !important;
+  width: 86px !important;
+  height: 64px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  stroke: none !important;
+  overflow: visible !important;
 }
 
 body #modal .fz-course-opt-name {
+  position: relative !important;
+  z-index: 2 !important;
   font-size: 15px !important;
   font-weight: 650 !important;
   letter-spacing: -0.01em !important;
@@ -7889,12 +7929,18 @@ html body header.topbar #topProfileFriendBtn:active {
   box-shadow: inset 0 1px 0 #FFFFFF !important;
 }
 
+html body header.topbar #fzNotifBtn,
+#fzNotifBtn {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FDF5F7 100%) !important;
+  border-color: rgba(158, 71, 91, 0.18) !important;
+}
+
 #fzNotifBtn svg {
-  width: 16px !important;
-  height: 16px !important;
-  fill: #F5DF9E !important;
-  stroke: #3D1A24 !important;
-  stroke-width: 1.9 !important;
+  width: 16.5px !important;
+  height: 16.5px !important;
+  fill: #ECC4CE !important;
+  stroke: #9E475B !important;
+  stroke-width: 1.85 !important;
 }
 
 #topSettingsBtn svg,
@@ -8005,14 +8051,32 @@ html body #app .today-home-cockpit,
   z-index: 0 !important;
 }
 
-.fz-welcome-art-svg {
+.fz-welcome-wave-svg {
   position: absolute !important;
-  right: 0 !important;
-  top: 0 !important;
-  width: 280px !important;
-  height: 148px !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 164px !important;
   display: block !important;
   pointer-events: none !important;
+}
+
+.fz-welcome-topo-svg {
+  position: absolute !important;
+  right: -8px !important;
+  top: -6px !important;
+  width: 310px !important;
+  height: 172px !important;
+  display: block !important;
+  pointer-events: none !important;
+}
+
+.fz-welcome-topo-svg path {
+  fill: none !important;
+  stroke: #C9A24B !important;
+  stroke-width: 1.05 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+  opacity: 0.24 !important;
 }
 
 .fz-arah2-welcome-inner {
@@ -8209,7 +8273,7 @@ html body #app .today-home-cockpit .fz-vissol-mascot-wrap:has(.fz-mochi-viewport
   filter: drop-shadow(0 10px 18px rgba(22, 22, 24, 0.15)) !important;
 }
 
-/* 2. Compact Continue Session Card (#heroCard) */
+/* 2. Centered Wide Action Card (#heroCard) */
 html body #app .today-home-cockpit #heroCard.fz-arah2-cmd-card {
   position: relative !important;
   overflow: clip !important;
@@ -8218,99 +8282,45 @@ html body #app .today-home-cockpit #heroCard.fz-arah2-cmd-card {
   border: 1px solid rgba(43, 25, 31, 0.075) !important;
   border-radius: 20px !important;
   box-shadow: 0 1.5px 0 rgba(43, 25, 31, 0.055), 0 6px 18px -6px rgba(27, 20, 24, 0.055) !important;
-  padding: 12px 14px !important;
+  padding: 10px 12px !important;
   display: flex !important;
   flex-direction: row !important;
   align-items: center !important;
-  justify-content: space-between !important;
-  gap: 12px !important;
+  justify-content: center !important;
+  gap: 0 !important;
   box-sizing: border-box !important;
   cursor: pointer !important;
   transition: transform 0.12s cubic-bezier(0.23, 1, 0.32, 1) !important;
 }
 
 .fz-arah2-cmd-left {
-  position: relative !important;
-  z-index: 2 !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 11px !important;
-  min-width: 0 !important;
-  flex: 1 1 auto !important;
-}
-
-.fz-arah2-cmd-ring {
-  flex: 0 0 42px !important;
-  width: 42px !important;
-  height: 42px !important;
-  position: relative !important;
-  display: grid !important;
-  place-items: center !important;
-}
-
-.fz-arah2-cmd-ring svg {
-  position: absolute !important;
-  inset: 0 !important;
-}
-
-.fz-arah2-cmd-ring span {
-  position: relative !important;
-  font-size: 10.5px !important;
-  font-weight: 800 !important;
-  color: #2A171D !important;
-  font-variant-numeric: tabular-nums !important;
-}
-
-.fz-arah2-cmd-copy {
-  min-width: 0 !important;
-  flex: 1 1 auto !important;
-}
-
-html body #app .today-home-cockpit #heroCard h2.fz-vissol-hero-title,
-html body.fz-lang-ja #app .today-home-cockpit #heroCard h2.fz-vissol-hero-title {
-  margin: 0 !important;
-  padding: 0 !important;
-  border: none !important;
-  font-family: var(--font-sans) !important;
-  font-size: 15px !important;
-  font-weight: 800 !important;
-  letter-spacing: -0.02em !important;
-  line-height: 1.2 !important;
-  color: #2A171D !important;
-}
-
-#app .today-home-cockpit #heroCard p.fz-vissol-hero-desc {
-  margin: 2px 0 0 !important;
-  font-size: 11.5px !important;
-  font-weight: 500 !important;
-  color: #746A66 !important;
-  line-height: 1.3 !important;
-  white-space: nowrap !important;
-  overflow: clip !important;
-  text-overflow: ellipsis !important;
+  display: none !important;
 }
 
 html body #app .today-home-cockpit button.fz-arah2-cmd-key {
   position: relative !important;
   z-index: 2 !important;
-  flex: 0 0 auto !important;
-  width: auto !important;
-  height: 36px !important;
-  min-height: 36px !important;
-  padding: 0 15px !important;
-  border-radius: 12px !important;
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  padding: 0 22px !important;
+  border-radius: 14px !important;
   border: none !important;
   background: #1B1618 !important;
   color: #FAF8F4 !important;
   font-family: var(--font-sans) !important;
-  font-size: 12.5px !important;
-  font-weight: 700 !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.015em !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 6px !important;
-  box-shadow: 0 2px 6px rgba(27, 20, 24, 0.16) !important;
+  justify-content: center !important;
+  gap: 9px !important;
+  box-shadow: 0 2px 0 #0D0A0B, 0 6px 16px -6px rgba(27, 20, 24, 0.24) !important;
   cursor: pointer !important;
-  transition: transform 100ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 100ms ease !important;
+  transition: transform 100ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 100ms ease, background 140ms ease !important;
 }
 
 html body #app .today-home-cockpit button.fz-arah2-cmd-key::before,
@@ -8323,7 +8333,7 @@ html body #app .today-home-cockpit button.fz-arah2-cmd-key:hover {
   filter: none !important;
   transform: translateY(-1px) !important;
   background: #241D20 !important;
-  box-shadow: 0 4px 10px rgba(27, 20, 24, 0.20) !important;
+  box-shadow: 0 3px 0 #0D0A0B, 0 8px 18px -6px rgba(27, 20, 24, 0.28) !important;
 }
 
 html body #app .today-home-cockpit button.fz-arah2-cmd-key:active {
@@ -8331,61 +8341,45 @@ html body #app .today-home-cockpit button.fz-arah2-cmd-key:active {
   box-shadow: none !important;
 }
 
-/* Highlighted First-Login Placement State ("Tes Level") — Calm Soft Pastel Identity */
+/* Placement State ("Mulai Tes Level") — Wide Centered Charcoal Pill */
 html body #app .today-home-cockpit #heroCard.fz-arah2-cmd-card.is-placement-highlight {
   background: #FFFFFF !important;
   border: 1px solid rgba(43, 25, 31, 0.08) !important;
   box-shadow: 0 1.5px 0 rgba(43, 25, 31, 0.055), 0 6px 18px -6px rgba(27, 20, 24, 0.055) !important;
-  padding: 13px 15px !important;
-  flex-direction: row !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-  gap: 12px !important;
-}
-html body #app .today-home-cockpit #heroCard.is-placement-highlight .fz-arah2-cmd-ring.is-placement-badge {
-  flex: 0 0 40px !important;
-  width: 40px !important;
-  height: 40px !important;
-  border-radius: 12px !important;
-  background: #FDF3CE !important;
-  border: 1px solid rgba(184, 130, 24, 0.16) !important;
-  box-shadow: none !important;
-  color: #7A5410 !important;
-  display: flex !important;
-  align-items: center !important;
+  padding: 10px 12px !important;
   justify-content: center !important;
-}
-html body #app .today-home-cockpit #heroCard.is-placement-highlight .fz-arah2-cmd-ring.is-placement-badge svg {
-  position: static !important;
-  inset: auto !important;
-  transform: none !important;
-  width: 20px !important;
-  height: 20px !important;
-  margin: auto !important;
-  display: block !important;
-}
-html body #app .today-home-cockpit #heroCard h2.fz-vissol-hero-title.is-placement-title {
-  font-size: 15.5px !important;
-  font-weight: 800 !important;
-  letter-spacing: -0.02em !important;
-  color: #26151B !important;
-  line-height: 1.2 !important;
 }
 html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-placement-cta {
   background: #1B1618 !important;
   color: #FAF8F4 !important;
   border: none !important;
-  box-shadow: 0 2px 6px rgba(27, 20, 24, 0.16) !important;
-  height: 36px !important;
-  min-height: 36px !important;
-  padding: 0 15px !important;
-  font-size: 12.5px !important;
-  font-weight: 700 !important;
-  border-radius: 12px !important;
+  box-shadow: 0 2px 0 #0D0A0B, 0 6px 16px -6px rgba(27, 20, 24, 0.24) !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  padding: 0 22px !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  border-radius: 14px !important;
   white-space: nowrap !important;
-  width: auto !important;
+  width: 100% !important;
 }
 html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-placement-cta:active {
+  box-shadow: none !important;
+}
+
+/* Post-Placement Braincore Adaptive State ("Yuk Latihan") — Rich Emerald Green */
+html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-adaptive-ready {
+  background: linear-gradient(180deg, #1E8A6E 0%, #166E57 100%) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  box-shadow: 0 2px 0 #0F5240, 0 8px 18px -6px rgba(22, 110, 87, 0.36) !important;
+}
+html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-adaptive-ready:hover {
+  background: linear-gradient(180deg, #229678 0%, #19795F 100%) !important;
+  box-shadow: 0 3px 0 #0F5240, 0 10px 22px -6px rgba(22, 110, 87, 0.42) !important;
+}
+html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-adaptive-ready:active {
+  transform: translateY(1.5px) !important;
   box-shadow: none !important;
 }
 
@@ -8394,6 +8388,11 @@ html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-placement-cta i {
   font-style: normal !important;
   color: #F3C852 !important;
   -webkit-text-fill-color: #F3C852 !important;
+}
+html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-adaptive-ready i {
+  font-style: normal !important;
+  color: #FDF3CE !important;
+  -webkit-text-fill-color: #FDF3CE !important;
 }
 
 /* 3. Centerpiece Kawan Bicara Interactive Voice Studio Deck */
@@ -8796,44 +8795,13 @@ html body #app .today-home-cockpit .quick-practice-section.fz-arah2-skill-deck,
   box-shadow: 0 1px 0 rgba(43, 25, 31, 0.04) !important;
 }
 
-/* Unified Large Corner-Bleeding Solid Flat-Vector Silhouettes Across All Home Cards */
+/* Distinct Faded Pastel Corner-Bleeding Silhouettes on Five Learning & Hub Cards */
 .fz-card-art-svg {
   position: absolute !important;
   pointer-events: none !important;
   z-index: 0 !important;
   display: block !important;
-}
-
-.fz-card-art-svg.is-session-art {
-  right: 76px !important;
-  bottom: -18px !important;
-  top: auto !important;
-  transform: none !important;
-  width: 108px !important;
-  height: 82px !important;
-}
-
-#heroCard.is-placement-highlight .fz-card-art-svg.is-session-art {
-  right: 128px !important;
-  bottom: -18px !important;
-  width: 100px !important;
-  height: 76px !important;
-}
-
-.fz-card-art-svg.is-kawan-art {
-  right: -14px !important;
-  top: -16px !important;
-  width: 154px !important;
-  height: 108px !important;
-}
-
-.fz-card-art-svg.is-vocab-art {
-  right: 46px !important;
-  bottom: -22px !important;
-  top: auto !important;
-  transform: none !important;
-  width: 112px !important;
-  height: 92px !important;
+  opacity: 0.36 !important;
 }
 
 .fz-arah2-synth-key .fz-card-art-svg {
@@ -9346,41 +9314,13 @@ body.fz-view-chat {
     font-size: 31px !important;
   }
 
-  html body #app .today-home-cockpit .fz-welcome-art-svg {
-    width: 390px !important;
-    height: 186px !important;
+  html body #app .today-home-cockpit .fz-welcome-wave-svg {
+    height: 196px !important;
   }
 
-  html body #app .today-home-cockpit .fz-card-art-svg.is-session-art {
-    right: 96px !important;
-    bottom: -20px !important;
-    top: auto !important;
-    transform: none !important;
-    width: 126px !important;
-    height: 94px !important;
-  }
-
-  html body #app .today-home-cockpit #heroCard.is-placement-highlight .fz-card-art-svg.is-session-art {
-    right: 168px !important;
-    bottom: -20px !important;
-    width: 118px !important;
-    height: 88px !important;
-  }
-
-  html body #app .today-home-cockpit .fz-card-art-svg.is-kawan-art {
-    right: -16px !important;
-    top: -18px !important;
-    width: 184px !important;
-    height: 128px !important;
-  }
-
-  html body #app .today-home-cockpit .fz-card-art-svg.is-vocab-art {
-    right: 60px !important;
-    bottom: -24px !important;
-    top: auto !important;
-    transform: none !important;
-    width: 130px !important;
-    height: 106px !important;
+  html body #app .today-home-cockpit .fz-welcome-topo-svg {
+    width: 520px !important;
+    height: 204px !important;
   }
 
   html body #app .today-home-cockpit .fz-arah2-synth-key .fz-card-art-svg {
@@ -9427,11 +9367,14 @@ body.fz-view-chat {
   html body #app .today-home-cockpit #heroCard p.fz-vissol-hero-desc.is-placement-desc {
     font-size: 14px !important;
   }
-  html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-placement-cta {
-    height: 44px !important;
-    min-height: 44px !important;
-    padding: 0 20px !important;
-    font-size: 14.5px !important;
+  html body #app .today-home-cockpit button.fz-arah2-cmd-key,
+  html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-placement-cta,
+  html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-adaptive-ready {
+    height: 50px !important;
+    min-height: 50px !important;
+    padding: 0 24px !important;
+    font-size: 15.5px !important;
+    border-radius: 15px !important;
   }
 
   html body #app .today-home-cockpit.today-home-cockpit > .fz-kawan-card {
