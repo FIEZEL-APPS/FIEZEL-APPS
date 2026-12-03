@@ -3192,6 +3192,7 @@
           }
 
           var canWorklet = Boolean(
+            !window.__fiezelForceLegacyAudioFallback &&
             pteAudioCtx.audioWorklet &&
             typeof pteAudioCtx.audioWorklet.addModule === 'function' &&
             typeof AudioWorkletNode === 'function' &&
@@ -3203,7 +3204,7 @@
           if (canWorklet) {
             var loadWorklet = pteWorkletModuleReady
               ? Promise.resolve()
-              : (function () {
+              : Promise.resolve().then(function () {
                   var blob = new Blob([PTE_WORKLET_CODE], { type: 'application/javascript' });
                   var url = URL.createObjectURL(blob);
                   return pteAudioCtx.audioWorklet.addModule(url).then(function () {
@@ -3213,7 +3214,7 @@
                     try { URL.revokeObjectURL(url); } catch (_) {}
                     throw err;
                   });
-                })();
+                });
 
             loadWorklet.then(function () {
               if (sessionId !== pteMicBridgeSessionId || !pteAudioCtx || !srcNode) return;

@@ -733,7 +733,7 @@
     }
 
     async function preparePcmWorklet(ctx) {
-      if (!appleStandalone || !ctx || !ctx.audioWorklet || typeof ctx.audioWorklet.addModule !== 'function' || !WorkletNodeCtor) return null;
+      if (env.__fiezelForceLegacyAudioFallback || !appleStandalone || !ctx || !ctx.audioWorklet || typeof ctx.audioWorklet.addModule !== 'function' || !WorkletNodeCtor) return null;
       if (env.__fiezelPcmWorkletFailedContext === ctx) return null;
       const existing = env.__fiezelPcmWorkletRuntime;
       if (existing && existing.context === ctx && existing.node && !existing.failed) return existing;

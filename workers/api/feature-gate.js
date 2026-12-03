@@ -186,6 +186,18 @@ export async function readServerFlags(env, defaults) {
           notice: String(stored.banner.notice || '').slice(0, 240),
           updatedAt: Number(stored.banner.updatedAt) || 0
         }
+      : null,
+    selfHeal: stored.selfHeal && typeof stored.selfHeal === 'object' && stored.selfHeal.active === true
+      ? {
+          active: true,
+          epoch: Number(stored.selfHeal.epoch) || 0,
+          expiresAt: Number(stored.selfHeal.expiresAt) || 0,
+          targetBuildMax: String(stored.selfHeal.targetBuildMax || '').slice(0, 24),
+          actions: Array.isArray(stored.selfHeal.actions)
+            ? stored.selfHeal.actions.map((a) => String(a || '').slice(0, 40)).filter(Boolean).slice(0, 8)
+            : [],
+          reason: String(stored.selfHeal.reason || '').slice(0, 120)
+        }
       : null
   };
 }

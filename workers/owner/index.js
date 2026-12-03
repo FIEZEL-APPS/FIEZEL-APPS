@@ -3570,6 +3570,100 @@ body.fz-cmd-body main {
   padding: 8px 13px;
   border-radius: 8px;
 }
+.btn-emerald:hover { background: #047857; }
+.btn-aegis-hero {
+  background: linear-gradient(135deg, #059669, #0d9488);
+  color: #ffffff;
+  border: 1px solid #047857;
+  font-weight: 800;
+  font-size: 12.5px;
+  padding: 10px 15px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: 0 6px 16px rgba(5, 150, 105, 0.24);
+}
+.btn-aegis-hero:hover { background: linear-gradient(135deg, #047857, #0f766e); }
+.btn-aegis-row {
+  background: #059669;
+  color: #ffffff;
+  border: 1px solid #047857;
+  font-weight: 800;
+  font-size: 11px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.btn-aegis-row:hover { background: #047857; }
+.aegis-diag-inline {
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  font-size: 11.5px;
+  color: #14532d;
+  line-height: 1.45;
+}
+.aegis-domain-pill {
+  display: inline-block;
+  background: #065f46;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-right: 5px;
+}
+.aegis-ota-bar {
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.aegis-ota-bar.is-idle {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #475569;
+}
+.aegis-step-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.aegis-step-list li {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 12px;
+  color: #14532d;
+  font-weight: 600;
+}
+.aegis-code-hint {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
 
 /* --- CRM User Management Table & Multi-Select Bulk Dock --- */
 .crm-kpi-strip {
@@ -4278,13 +4372,13 @@ function renderInvestorScorecard(m) {
 
       <div class="investor-dataroom-bar">
         <div class="dataroom-label">
-          <span>📁 Ruang Data Due Diligence (Data Room) Sekali Klik:</span>
+          <span>${ICONS.briefcase} Ruang Data Due Diligence (Data Room) Sekali Klik:</span>
         </div>
         <div class="dataroom-buttons">
-          <a class="dataroom-btn" href="/api/export/summary.csv?period=${esc(m.period)}" download>📊 Ringkasan KPI (.csv)</a>
-          <a class="dataroom-btn" href="/api/export/series.csv?period=${esc(m.period)}" download>📈 Tren Harian (.csv)</a>
-          <a class="dataroom-btn" href="/api/export/retention.csv?period=${esc(m.period)}" download>🔁 Kohor Retensi (.csv)</a>
-          <a class="dataroom-btn" href="/api/export/evidence.csv?period=${esc(m.period)}" download>🧠 Telemetri AI (.csv)</a>
+          <a class="dataroom-btn" href="/api/export/summary.csv?period=${esc(m.period)}" download>${ICONS.file} Ringkasan KPI (.csv)</a>
+          <a class="dataroom-btn" href="/api/export/series.csv?period=${esc(m.period)}" download>${ICONS.activity} Tren Harian (.csv)</a>
+          <a class="dataroom-btn" href="/api/export/retention.csv?period=${esc(m.period)}" download>${ICONS.retention} Kohor Retensi (.csv)</a>
+          <a class="dataroom-btn" href="/api/export/evidence.csv?period=${esc(m.period)}" download>${ICONS.brain} Telemetri AI (.csv)</a>
         </div>
       </div>
     </div>
@@ -4294,7 +4388,7 @@ function renderInvestorScorecard(m) {
 function renderEvidenceSection(m) {
   const e = m.evidence || { state: 'unconfigured', summary: null };
   const head = '<section><span class="card-full-inner" id="evidence"></span><h2><span>' + ICONS.brain + ' Braincore evidence</span><span class="section-badge">Pedagogi Agregat</span></h2>'
-    + '<div class="section-lead">🧠 <b>Kecerdasan Adaptif Braincore</b> · Evaluasi penguasaan materi murid, deteksi miskonsepsi, dan kalibrasi kesulitan soal otomatis.</div>';
+    + '<div class="section-lead"><b>Kecerdasan Adaptif Braincore</b> · Evaluasi penguasaan materi murid, deteksi miskonsepsi, dan kalibrasi kesulitan soal otomatis.</div>';
   if (e.state === 'unconfigured') {
     return head + `<div class="note">BELUM DIKONFIGURASI. Secret <code>EVIDENCE_API_BASE</code> dan
       <code>EVIDENCE_API_TOKEN</code> belum dipasang di Worker ini, jadi panel ini tidak pernah memanggil
@@ -4380,6 +4474,7 @@ function learnerLabel(row) {
   if (row.name) return row.nameSource === 'social_handle' ? '@' + row.name : row.name;
   if (row.displayName) return row.displayName;
   if (row.handle) return '@' + row.handle;
+  if (row.email && String(row.email).includes('@')) return String(row.email).split('@')[0];
   // Delapan hex pertama `sub`. Sejak nama WAJIB diisi di perkenalan, baris seperti
   // ini adalah keadaan LEGACY/GALAT — murid yang mendaftar sebelum `learner_name`
   // ada, atau yang namanya gagal sampai ke server — bukan perilaku normal untuk
@@ -4443,10 +4538,10 @@ function renderLearnerDirectory(m) {
     const mark = x.nameSource === 'onboarding' ? '' : ' <span class="muted-mark">(bukan nama perkenalan)</span>';
     const isLearnerActive = (Number(x.evidenceCount) || 0) > 0;
     const statusBadge = isLearnerActive
-      ? '<span class="status-chip" style="color:#059669;background:#ecfdf5;border-color:#a7f3d0;font-size:10px;padding:2px 7px;">🟢 Aktif</span>'
-      : '<span class="status-chip" style="color:#64748b;background:#f1f5f9;border-color:#cbd5e1;font-size:10px;padding:2px 7px;">⚪ Terdaftar Baru</span>';
+      ? '<span class="status-chip" style="color:#059669;background:#ecfdf5;border-color:#a7f3d0;font-size:10px;padding:2px 7px;">AKTIF</span>'
+      : '<span class="status-chip" style="color:#64748b;background:#f1f5f9;border-color:#cbd5e1;font-size:10px;padding:2px 7px;">TERDAFTAR BARU</span>';
     const emailCell = x.email
-      ? `<span class="mail-pill">✉️ ${esc(x.email)}</span>`
+      ? `<span class="mail-pill">${esc(x.email)}</span>`
       : '<span class="empty-dash">—</span>';
 
     const masteryItem = BRAINCORE_GLOSSARY[x.lastMastery];
@@ -4467,7 +4562,7 @@ function renderLearnerDirectory(m) {
 
     return `<tr${selected ? ' class="sel"' : ''}>
       <td>
-        <a href="${href}" style="color:var(--blue);font-weight:700;text-decoration:none;">👤 ${esc(learnerLabel(x))}</a>${mark}
+        <a href="${href}" style="color:var(--blue);font-weight:700;text-decoration:none;">${esc(learnerLabel(x))}</a>${mark}
         <div style="margin-top:3px;">${statusBadge}</div>
       </td>
       <td>${emailCell}</td>
@@ -4481,7 +4576,7 @@ function renderLearnerDirectory(m) {
   }).join('');
   return `${learnerKpis}
     <div class="note" style="margin-bottom:12px;">
-      <b>ℹ️ Panduan Audit Investor</b>: Murid dengan status <b>⚪ Terdaftar Baru</b> (bukti: 0) adalah akun yang baru menyelesaikan perkenalan nama atau login Google dan belum memulai sesi kuis pada periode ini. Akun tanpa Gmail adalah akun tamu pada perangkat lokal. Seluruh aktivitas belajar tersinkronisasi otomatis saat terhubung ke internet.
+      <b>Panduan Audit Investor</b>: Murid dengan status <b>TERDAFTAR BARU</b> (bukti: 0) adalah akun yang baru menyelesaikan perkenalan nama atau login Google dan belum memulai sesi kuis pada periode ini. Akun tanpa Gmail adalah akun tamu pada perangkat lokal. Seluruh aktivitas belajar tersinkronisasi otomatis saat terhubung ke internet.
     </div>
     <div class="table-wrap"><table><tr><th>Murid</th><th>Surel Akun Google</th><th>Aktivitas Terakhir</th><th>Bukti Belajar</th><th>Keputusan AI</th>
     <th>Level CEFR</th><th>Tingkat Mastery</th><th>Tren Belajar</th></tr>${rows}</table></div>
@@ -4506,7 +4601,7 @@ function renderLearnerMessagesCard(d, m) {
       </div>`;
     } else {
       alertHtml = `<div class="warn" style="padding:12px 16px;margin-bottom:14px;border-radius:var(--radius-md);">
-        <b>❌ Gagal:</b> ${esc(action.message)}${action.error ? ` (kode: ${esc(action.error)})` : ''}
+        <b>${ICONS.alert} Gagal:</b> ${esc(action.message)}${action.error ? ` (kode: ${esc(action.error)})` : ''}
       </div>`;
     }
   }
@@ -4523,12 +4618,12 @@ function renderLearnerMessagesCard(d, m) {
         const bubbleBg = isOwner ? '#eff6ff' : '#f8fafc';
         const bubbleBorder = isOwner ? '#bfdbfe' : '#e2e8f0';
         const senderBadge = isOwner
-          ? `<span style="font-size:11px;font-weight:700;color:#1e40af;background:#dbeafe;padding:2px 8px;border-radius:999px;">👑 Tim Pengembang / Owner</span>`
-          : `<span style="font-size:11px;font-weight:700;color:#0f766e;background:#ccfbf1;padding:2px 8px;border-radius:999px;">🧑‍🎓 Balasan Murid</span>`;
+          ? `<span style="font-size:11px;font-weight:700;color:#1e40af;background:#dbeafe;padding:2px 8px;border-radius:999px;">Tim Pengembang / Owner</span>`
+          : `<span style="font-size:11px;font-weight:700;color:#0f766e;background:#ccfbf1;padding:2px 8px;border-radius:999px;">Balasan Murid</span>`;
         const timeStr = msg.created_at ? new Date(msg.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false }) + ' WIB' : '—';
         const gemBadge = msg.gem_amount > 0
           ? `<div style="margin-top:6px;display:inline-flex;align-items:center;gap:6px;background:#fef3c7;border:1px solid #fde68a;color:#92400e;padding:3px 10px;border-radius:8px;font-size:12px;font-weight:700;">
-              <span>💎</span> <span>+${esc(String(msg.gem_amount))} GEM Disuntikkan Langsung</span>
+              ${ICONS.gem} <span>+${esc(String(msg.gem_amount))} GEM Disuntikkan Langsung</span>
              </div>`
           : '';
         return `<div style="background:${bubbleBg};border:1px solid ${bubbleBorder};border-radius:var(--radius-md);padding:12px 16px;align-self:${isOwner ? 'flex-end' : 'flex-start'};width:100%;max-width:92%;box-shadow:var(--shadow-sm);box-sizing:border-box;">
@@ -4553,7 +4648,7 @@ function renderLearnerMessagesCard(d, m) {
       <input type="hidden" name="period" value="${esc(m.period || '7d')}">
 
       <div style="font-size:14px;font-weight:700;color:var(--text-main);margin-bottom:12px;display:flex;align-items:center;gap:8px;">
-        <span>💬</span> <span>Kirim Pesan Langsung &amp; Suntik Reward GEM</span>
+        ${ICONS.inbox} <span>Kirim Pesan Langsung &amp; Suntik Reward GEM</span>
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:12px;margin-bottom:12px;">
@@ -4562,7 +4657,7 @@ function renderLearnerMessagesCard(d, m) {
           <input type="text" name="msg_title" value="Apresiasi &amp; Hadiah Belajar dari Tim Fiezel" maxlength="120" style="width:100%;box-sizing:border-box;padding:8px 12px;border:1px solid var(--card-border);border-radius:6px;font-size:13px;background:var(--card-bg);color:var(--text-main);" required>
         </div>
         <div>
-          <label style="display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:4px;">💎 Suntik GEM Langsung (PWA Instant Grant)</label>
+          <label style="display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Suntik GEM Langsung (PWA Instant Grant)</label>
           <select name="gem_amount" style="width:100%;box-sizing:border-box;padding:8px 12px;border:1px solid var(--card-border);border-radius:6px;font-size:13px;background:var(--card-bg);color:var(--text-main);">
             <option value="0">0 GEM (Hanya Kirim Pesan Teks)</option>
             <option value="50">+50 GEM (Reward Partisipasi)</option>
@@ -4586,7 +4681,7 @@ function renderLearnerMessagesCard(d, m) {
 
       <div style="display:flex;justify-content:flex-end;">
         <button type="submit" class="btn" style="background:#2563eb;color:#ffffff;padding:10px 20px;font-weight:700;font-size:13px;border-radius:8px;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;">
-          <span>🚀</span> <span>Kirim Pesan &amp; Suntikkan ke PWA</span>
+          ${ICONS.bolt} <span>Kirim Pesan &amp; Suntikkan ke PWA</span>
         </button>
       </div>
     </form>
@@ -4596,7 +4691,7 @@ function renderLearnerMessagesCard(d, m) {
     <div class="evidence-box" style="margin-top:20px;background:#ffffff;border:1.5px solid #93c5fd;box-shadow:var(--shadow-sm);">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--card-border);padding-bottom:10px;margin-bottom:14px;">
         <h3 style="margin:0;font-size:16px;font-weight:800;color:var(--text-main);display:flex;align-items:center;gap:8px;">
-          <span>📬</span> <span>Saluran Komunikasi Dua Arah &amp; Suntik Reward GEM</span>
+          ${ICONS.inbox} <span>Saluran Komunikasi Dua Arah &amp; Suntik Reward GEM</span>
         </h3>
         <span class="section-badge" style="background:#eff6ff;color:#2563eb;border-color:#bfdbfe;">Owner &harr; Murid Sync</span>
       </div>
@@ -4609,7 +4704,7 @@ function renderLearnerMessagesCard(d, m) {
 
 function renderLearnerDetail(m) {
   if (!m.learnerSub) {
-    return `<div class="note">💡 <b>Pilih salah satu murid</b> pada tabel di atas untuk membuka riwayat bukti belajar adaptif Braincore secara mendalam.</div>`;
+    return `<div class="note"><b>Pilih salah satu murid</b> pada tabel di atas untuk membuka riwayat bukti belajar adaptif Braincore secara mendalam.</div>`;
   }
   const d = m.learnerDetail;
   if (!d || d.state === 'unconfigured') {
@@ -4648,13 +4743,13 @@ function renderLearnerDetail(m) {
     : NO_DATA_TEXT;
   const emailBadge = (d.learner && d.learner.email)
     ? `<div style="margin:4px 0 12px 0;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:6px 12px;display:inline-flex;align-items:center;gap:6px;">
-        <span style="font-size:13px;">✉️</span>
+        ${ICONS.check}
         <span style="font-size:12px;color:#166534;font-weight:600;">Akun Google (Gmail): <b style="color:#14532d;">${esc(d.learner.email)}</b></span>
        </div>`
     : '';
   return `<div class="evidence-box" style="margin-top:20px;background:#ffffff;border:1.5px solid var(--blue-border);box-shadow:var(--shadow-sm);">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--card-border);padding-bottom:10px;margin-bottom:14px;">
-      <h3 style="margin:0;font-size:17px;font-weight:800;color:var(--text-main);">👤 Profil Belajar: ${name}</h3>
+      <h3 style="margin:0;font-size:17px;font-weight:800;color:var(--text-main);display:flex;align-items:center;gap:8px;">${ICONS.users} <span>Profil Belajar: ${name}</span></h3>
       <span class="section-badge" style="background:var(--blue-subtle);color:var(--blue);border-color:var(--blue-border);">Target Terpantau</span>
     </div>
     ${emailBadge}
@@ -4696,7 +4791,7 @@ function renderLearnerDetail(m) {
 
 function renderLearnerSection(m) {
   return `<section><span class="card-full-inner" id="learners"></span><h2><span>${ICONS.users} Murid per orang (Braincore)</span><span class="section-badge">Data Berizin</span></h2>
-    <div class="section-lead">🧑‍🎓 <b>Direktori Perkembangan Murid</b> · Menampilkan data murid yang mengizinkan sinkronisasi profil demi pemantauan belajar adaptif personal.</div>
+    <div class="section-lead"><b>Direktori Perkembangan Murid</b> · Menampilkan data murid yang mengizinkan sinkronisasi profil demi pemantauan belajar adaptif personal.</div>
     ${renderLearnerDirectory(m)}
     ${renderLearnerDetail(m)}
     <div class="note" style="margin-top:14px;">Panel ini memuat data BERIDENTITAS, atas persetujuan tiap murid, dan
@@ -6152,28 +6247,51 @@ const CLIENT_COMMAND_SCRIPT = `
           ? '<span class="pill-tag pill-locked">AKTIF (' + escHtml(b.severity.toUpperCase()) + '): ' + escHtml(b.notice) + '</span>'
           : '<span class="pill-tag pill-active">Tidak ada spanduk pemeliharaan aktif</span>';
       }
+
+      var otaBar = qs('#aegisFleetHealStatus');
+      if (otaBar) {
+        var sh = c.switches.selfHeal;
+        if (sh && sh.active) {
+          var actList = Array.isArray(sh.actions) && sh.actions.length ? sh.actions.join(', ') : 'sinkronisasi standar';
+          otaBar.className = 'aegis-ota-bar';
+          otaBar.innerHTML = '<b>AEGIS OTA Fleet Immunization AKTIF:</b> Sinyal pemulihan mandiri 24 jam sedang dipancarkan ke perangkat klien via <code>/api/config</code> · Aksi: <code>' + escHtml(actList) + '</code>.';
+        } else {
+          otaBar.className = 'aegis-ota-bar is-idle';
+          otaBar.innerHTML = '<b>AEGIS Auto-Heal Siaga:</b> Klik <i>Perbaiki Akar Masalah</i> untuk mengeksekusi rekonsiliasi D1/KV server sekaligus memancarkan imunisasi Over-the-Air ke perangkat klien.';
+        }
+      }
     }
 
-    // Render Crash & Exception Radar
+    // Render Crash & Exception Radar with AEGIS Root-Cause Diagnosis
     var crashHost = qs('#crashRadarBody');
     if (crashHost) {
       var openList = (c.incidents && Array.isArray(c.incidents.open)) ? c.incidents.open : [];
       if (!openList.length) {
-        crashHost.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#059669;font-weight:700;">Nol insiden crash aktif. Server Worker API dan aplikasi klien berjalan bersih.</td></tr>';
+        crashHost.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#059669;font-weight:700;">Nol insiden crash aktif. Seluruh 8 mesin Worker API dan perangkat klien berjalan bersih.</td></tr>';
       } else {
-        crashHost.innerHTML = openList.map(function(inc) {
+        crashHost.innerHTML = openList.map(function(inc, idx) {
           var sevCls = inc.severity === 'critical' || inc.severity === 'error' ? 'pill-blocked' : 'pill-locked';
+          var diag = inc.diagnosis || null;
+          var diagHtml = diag
+            ? '<div class="aegis-diag-inline">' +
+                '<span class="aegis-domain-pill">' + escHtml(diag.badge || diag.domain || 'AEGIS') + '</span>' +
+                '<span><b>Akar Masalah:</b> ' + escHtml(diag.rootCause || '') + '</span>' +
+              '</div>'
+            : '';
           return (
             '<tr>' +
               '<td><span class="pill-tag ' + sevCls + '">' + escHtml(inc.source) + '</span></td>' +
               '<td><code>' + escHtml(inc.code) + '</code></td>' +
               '<td><code>' + escHtml(inc.route || '—') + '</code></td>' +
-              '<td>' + escHtml(inc.message) + '</td>' +
+              '<td><div>' + escHtml(inc.message) + '</div>' + diagHtml + '</td>' +
               '<td><code>' + escHtml(inc.build || '—') + '</code></td>' +
               '<td><b>' + fmtIntJs(inc.occurrences || 1) + 'x</b></td>' +
-              '<td>' +
-                '<span style="font-size:11px;color:#64748b;margin-right:8px;">' + escHtml(fmtTimeAgo(inc.last_at)) + '</span>' +
-                '<button type="button" class="act-mini act-primary" data-resolve-inc="' + escHtml(inc.id) + '">Selesaikan</button>' +
+              '<td style="min-width:210px;">' +
+                '<div style="font-size:11px;color:#64748b;margin-bottom:5px;">' + escHtml(fmtTimeAgo(inc.last_at)) + '</div>' +
+                '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                  '<button type="button" class="btn-aegis-row" data-aegis-heal="' + escHtml(inc.id) + '">Perbaiki Akar Masalah</button>' +
+                  '<button type="button" class="act-mini" data-aegis-inspect="' + idx + '">Forensik</button>' +
+                '</div>' +
               '</td>' +
             '</tr>'
           );
@@ -6546,6 +6664,65 @@ const CLIENT_COMMAND_SCRIPT = `
     modal.classList.add('is-open');
   }
 
+  function showAegisInspectModal(inc) {
+    var diag = inc.diagnosis || {};
+    var srvList = Array.isArray(diag.serverRepairs) && diag.serverRepairs.length ? diag.serverRepairs.join(', ') : 'Tidak diperlukan';
+    var fltList = Array.isArray(diag.fleetHealActions) && diag.fleetHealActions.length ? diag.fleetHealActions.join(', ') : 'Tidak diperlukan';
+    var html =
+      '<div style="margin-bottom:10px;">' +
+        '<span class="aegis-domain-pill">' + escHtml(diag.badge || diag.domain || 'AEGIS Forensik') + '</span> ' +
+        '<code>' + escHtml(inc.code || '') + '</code> pada <code>' + escHtml(inc.route || '/') + '</code>' +
+      '</div>' +
+      '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;margin-bottom:10px;">' +
+        '<div style="font-weight:800;font-size:11.5px;color:#0f172a;margin-bottom:4px;">DIAGNOSIS AKAR MASALAH TEKNIS</div>' +
+        '<div>' + escHtml(diag.rootCause || inc.message || '') + '</div>' +
+      '</div>' +
+      '<div style="font-size:12px;margin-bottom:6px;"><b>Lapis Server/Edge:</b> <code>' + escHtml(srvList) + '</code></div>' +
+      '<div style="font-size:12px;margin-bottom:8px;"><b>Lapis OTA Perangkat Klien:</b> <code>' + escHtml(fltList) + '</code></div>' +
+      (diag.codeHint ? '<div class="aegis-code-hint">Blueprint Kode: ' + escHtml(diag.codeHint) + '</div>' : '');
+
+    openConfirmModal({
+      title: 'Forensik Akar Masalah AEGIS',
+      html: html,
+      confirmLabel: 'Perbaiki Akar Masalah Sekarang',
+      danger: false,
+      run: function() {
+        return postOwnerAction({ op: 'emergency', emergencyAction: 'remediate_incident', incidentId: inc.id }).then(function(r) {
+          if (r.ok && r.body) {
+            setTimeout(function() { showAegisReceiptModal(r.body); }, 80);
+          } else {
+            showToast('Gagal mengeksekusi remediasi', true);
+          }
+          loadCommandData(true);
+        });
+      }
+    });
+  }
+
+  function showAegisReceiptModal(resBody) {
+    var steps = Array.isArray(resBody.stepsExecuted) ? resBody.stepsExecuted : ['Remediasi akar masalah telah dijalankan.'];
+    var diag = resBody.diagnosis || null;
+    var fd = resBody.fleetDirective || null;
+    var stepsHtml = '<ul class="aegis-step-list">' + steps.map(function(s, i) {
+      return '<li>[' + (i + 1) + '] ' + escHtml(s) + '</li>';
+    }).join('') + '</ul>';
+
+    var diagHeader = diag
+      ? '<div style="margin-bottom:8px;"><span class="aegis-domain-pill">' + escHtml(diag.badge || diag.domain || 'AEGIS') + '</span> <span style="font-size:12px;color:#475569;">' + escHtml(diag.actionSummary || '') + '</span></div>'
+      : '';
+    var otaBox = fd
+      ? '<div style="margin-top:10px;padding:9px 11px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12px;">' +
+          '<b>Sinyal Imunisasi Klien OTA Aktif (24 Jam):</b> Epoch <code>' + escHtml(fd.epoch) + '</code> · Aksi: <code>' + escHtml((fd.actions || []).join(', ')) + '</code>' +
+        '</div>'
+      : '';
+
+    openConfirmModal({
+      title: 'Laporan Remediasi Akar Masalah AEGIS (' + fmtIntJs(resBody.resolvedCount || 0) + ' Tuntas)',
+      html: diagHeader + '<div style="font-size:12.5px;color:#0f172a;">Seluruh tahapan pemulihan server & perangkat klien berikut telah berhasil dieksekusi:</div>' + stepsHtml + otaBox,
+      hideConfirmBtn: true
+    });
+  }
+
   // Event Delegation (Zero inline on*= handlers)
   document.addEventListener('click', function(ev) {
     var t = ev.target;
@@ -6872,10 +7049,42 @@ const CLIENT_COMMAND_SCRIPT = `
       var pObj = {};
       try { pObj = JSON.parse(emgJsonBtn.getAttribute('data-emg-json') || '{}'); } catch (_) {}
       pObj.op = 'emergency';
+      showToast('Menjalankan perbaikan akar masalah AEGIS...');
       postOwnerAction(pObj).then(function(r) {
-        showToast(r.ok ? 'Tindakan pemulihan darurat berhasil dijalankan' : 'Tindakan darurat gagal', !r.ok);
+        if (r.ok && r.body && Array.isArray(r.body.stepsExecuted)) {
+          showAegisReceiptModal(r.body);
+        } else {
+          showToast(r.ok ? 'Tindakan pemulihan darurat berhasil dijalankan' : 'Tindakan darurat gagal', !r.ok);
+        }
         loadCommandData(true);
       });
+      return;
+    }
+
+    var aegisHealBtn = t.closest('[data-aegis-heal]');
+    if (aegisHealBtn) {
+      var healId = aegisHealBtn.getAttribute('data-aegis-heal');
+      aegisHealBtn.disabled = true;
+      aegisHealBtn.textContent = 'Memperbaiki...';
+      postOwnerAction({ op: 'emergency', emergencyAction: 'remediate_incident', incidentId: healId }).then(function(r) {
+        if (r.ok && r.body) {
+          showAegisReceiptModal(r.body);
+        } else {
+          showToast('Gagal menjalankan remediasi akar masalah', true);
+        }
+        loadCommandData(true);
+      });
+      return;
+    }
+
+    var aegisInspectBtn = t.closest('[data-aegis-inspect]');
+    if (aegisInspectBtn) {
+      var incIdx = Number(aegisInspectBtn.getAttribute('data-aegis-inspect'));
+      var incList = (state.cockpit && state.cockpit.incidents && state.cockpit.incidents.open) || [];
+      var targetInc = incList[incIdx];
+      if (targetInc) {
+        showAegisInspectModal(targetInc);
+      }
       return;
     }
 
@@ -6887,6 +7096,18 @@ const CLIENT_COMMAND_SCRIPT = `
         showToast('Membangunkan & menyinkronkan server kurikulum...');
         postOwnerAction({ op: 'wake_curriculum' }).then(function(r) {
           showToast(r.ok ? (r.body.message || 'Server kurikulum aktif') : 'Server kurikulum sedang cold-start', !r.ok);
+        });
+        return;
+      }
+      if (eAct === 'auto_heal_all') {
+        showToast('Menjalankan AEGIS Auto-Heal 3-Lapis...');
+        postOwnerAction({ op: 'emergency', emergencyAction: 'auto_heal_all' }).then(function(r) {
+          if (r.ok && r.body) {
+            showAegisReceiptModal(r.body);
+          } else {
+            showToast('Gagal menjalankan AEGIS Auto-Heal', true);
+          }
+          loadCommandData(true);
         });
         return;
       }
@@ -7252,15 +7473,19 @@ function renderDashboard(m, cspNonce) {
           </div>
 
           <div class="cmd-card">
-            <h3 class="cmd-card-title"><span>${ICONS.bolt} Tombol Pemulihan Mesin 1-Klik</span></h3>
-            <p class="cmd-card-desc">Gunakan aktuator di bawah bila salah satu indikator mesin menyala kuning (Caution) atau merah (Warning).</p>
+            <h3 class="cmd-card-title"><span>${ICONS.bolt} Sistem Auto-Heal Akar Masalah (AEGIS) &amp; Pemulihan 1-Klik</span></h3>
+            <p class="cmd-card-desc">Remediasi 3-Lapis: mendiagnosis akar masalah crash, memulihkan skema D1/KV/kuota server, dan memancarkan imunisasi Over-the-Air ke perangkat klien.</p>
+            <div id="aegisFleetHealStatus" class="aegis-ota-bar is-idle">Memeriksa status imunisasi AEGIS...</div>
+            <div style="margin-bottom:10px;">
+              <button type="button" class="btn-aegis-hero" data-emg-act="auto_heal_all" style="width:100%;">${ICONS.bolt} AEGIS Auto-Heal: Perbaiki Otomatis Semua Akar Masalah &amp; Imunisasi Klien</button>
+            </div>
             <div class="actuator-grid" style="margin-bottom:14px;">
               <button type="button" class="btn-amber" data-emg-act="reset_breakers">Reset Paksa Circuit Breakers</button>
               <button type="button" class="btn-amber" data-emg-act="flush_voice_cooldowns">Flush Cooldown Kunci Suara</button>
               <button type="button" class="btn-soft" data-emg-act="force_quota_sweep">Sapu Paksa Kuota Menggantung</button>
               <button type="button" class="btn-soft" data-emg-act="unlock_logins">Buka Semua Gembok Sandi</button>
               <button type="button" class="btn-soft" data-emg-act="wake_curriculum">Bangunkan Server Kurikulum</button>
-              <button type="button" class="btn-soft" data-emg-act="clear_incidents">Bersihkan Semua Alarm Crash</button>
+              <button type="button" class="btn-soft" data-emg-act="clear_incidents">Arsipkan Semua Log Crash</button>
             </div>
 
             <div style="border-top:1px solid #e2e8f0;padding-top:12px;">
@@ -7284,10 +7509,13 @@ function renderDashboard(m, cspNonce) {
 
         <div class="cmd-card">
           <div class="cmd-card-title">
-            <span>${ICONS.bug} Radar Crash &amp; Exception (Server 500 + Aplikasi Klien)</span>
-            <button type="button" class="act-mini" data-emg-act="clear_incidents">Tandai Semua Selesai</button>
+            <span>${ICONS.bug} Radar Crash &amp; Remediasi Akar Masalah (Server 500 + Aplikasi Klien)</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn-aegis-row" data-emg-act="auto_heal_all">${ICONS.bolt} Perbaiki Semua Otomatis</button>
+              <button type="button" class="act-mini" data-emg-act="clear_incidents">Arsipkan Saja</button>
+            </div>
           </div>
-          <p class="cmd-card-desc">Setiap error tak tertangkap pada Worker API maupun crash fatal di perangkat pengguna dikelompokkan otomatis berdasarkan sidik kode agar hemat penyimpanan.</p>
+          <p class="cmd-card-desc">Mesin forensik AEGIS menganalisis sidik setiap crash ke akar masalahnya (Service Worker, CSP/Worklet, IndexedDB, D1, Katup AI, atau Probe) dan menyediakan tombol perbaikan langsung ke server maupun perangkat klien.</p>
           <div class="crm-table-shell">
             <table class="crm-table">
               <thead>
@@ -7295,10 +7523,10 @@ function renderDashboard(m, cspNonce) {
                   <th>Sumber</th>
                   <th>Kode Galat</th>
                   <th>Rute / Modul</th>
-                  <th>Pesan Diagnostik</th>
+                  <th>Pesan &amp; Diagnosis Akar Masalah</th>
                   <th>Build</th>
                   <th>Frekuensi</th>
-                  <th>Terakhir &amp; Aksi</th>
+                  <th>Terakhir &amp; Remediasi</th>
                 </tr>
               </thead>
               <tbody id="crashRadarBody">

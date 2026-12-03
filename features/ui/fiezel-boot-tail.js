@@ -238,17 +238,31 @@
           }
         }).catch(function () {});
       };
+      var safeSwUpdate = function (reg) {
+        try {
+          if (!reg || typeof reg.update !== 'function') return Promise.resolve(false);
+          if (!(reg.active || reg.waiting)) return Promise.resolve(false);
+          if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return Promise.resolve(false);
+          return Promise.resolve()
+            .then(function () { return reg.update(); })
+            .then(function () { return true; }, function () { return false; });
+        } catch (_) {
+          return Promise.resolve(false);
+        }
+      };
       var checkSwUpdateNow = function () {
         sweepStaleShellCaches();
         try {
           if (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === 'function') {
             navigator.serviceWorker.getRegistration().then(function (reg) {
-              if (reg && typeof reg.update === 'function') {
-                reg.update().then(function () {
-                  try {
-                    self.FiezelUpdatePrompt?.check?.(true);
-                  } catch (_) {}
-                }).catch(function () {});
+              if (reg) {
+                safeSwUpdate(reg).then(function (didUpdate) {
+                  if (didUpdate) {
+                    try {
+                      self.FiezelUpdatePrompt?.check?.(true);
+                    } catch (_) {}
+                  }
+                });
               }
             }).catch(function () {});
           }
@@ -270,13 +284,13 @@
               });
             });
             setTimeout(function () {
-              try {
-                reg.update().then(function () {
+              safeSwUpdate(reg).then(function (didUpdate) {
+                if (didUpdate) {
                   try {
                     self.FiezelUpdatePrompt?.check?.(false);
                   } catch (_) {}
-                }).catch(function () {});
-              } catch (_) {}
+                }
+              });
             }, 2500);
           }
         }).catch(function () {});
