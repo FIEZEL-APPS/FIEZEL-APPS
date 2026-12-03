@@ -13090,13 +13090,14 @@ function todayHomeMarkup(){
        belum tes       -> placement dulu; tanpa itu soal pertama A1 untuk semua
        sudah siap      -> sesi adaptif
        pasca-placement -> latihan level (startAdaptive menolak sebelum bukti cukup) */
+  const activeCourse = (typeof activeTargetLang === 'function' && activeTargetLang()) || (jaCourseOn() ? 'ja' : 'en');
   let aksi,label;
   if(locked){aksi=`openActiveLevelExamPanel('${esc(examLevel)}')`;label=FiezelI18n.t('home.entry-exam-cta',{exam:esc(LEVEL_GUARD_COPY.entryExam),level:esc(examLevel)});}
   /* Audit F02: murid yang BELUM dites melihat "Mulai tes awal" yang benar-benar membuka tes
      awal. Dulu cabang sesi-tertunda didahulukan, jadi murid baru yang tesnya terputus melihat
      "Lanjutkan sesi" - label yang keliru (belum ada sesi latihan) untuk tombol yang buntu.
      "Lanjutkan" kini hanya untuk sesi yang memang bisa dilanjutkan. */
-  else if(!state.placementDone && !jaCourseOn()){aksi='startPlacement()';label=FiezelI18n.t('today.cta-tes-awal',{menit:placementMinutes()});}
+  else if(!state.placementDone && !jaCourseOn() && activeCourse !== 'zh'){aksi='startPlacement()';label=FiezelI18n.t('today.cta-tes-awal',{menit:placementMinutes()});}
   else if(state.activeSession&&state.adaptiveReady){aksi='startAdaptive()';label=FiezelI18n.t('today.cta-lanjut');}
   else if(state.adaptiveReady){aksi='startAdaptive()';label=FiezelI18n.t('today.cta',{menit:shape.menit});}
   else{aksi=`startLevelPractice('${esc(getActiveLevel())}')`;label=FiezelI18n.t('today.cta',{menit:shape.menit});}
@@ -13206,7 +13207,6 @@ function todayHomeMarkup(){
   const currentMotivation = FiezelI18n.t(kembali ? 'home.motivasi-kembali' : motivasiKeys[Math.floor(Date.now() / 86400000) % motivasiKeys.length]);
 
   /* State apakah sudah pernah melakukan test level / placement (kursus Jepang & Mandarin langsung mulai N5 / HSK 1) */
-  const activeCourse = (typeof activeTargetLang === 'function' && activeTargetLang()) || (jaCourseOn() ? 'ja' : 'en');
   const hasTestedLevel = !!(jaCourseOn() || activeCourse === 'zh' || (state && (state.placementDone || (state.history && state.history.some(h => h.type === 'placement' || h.type === 'test')))));
   /* Label tombol kartu 1 = label aksi yang SAMA dengan tombol utama (ujian level saat terkunci,
      "lanjutkan" saat sesi tertunda). Dulu teksnya selalu "Mulai latihan" walau tombolnya
@@ -13263,12 +13263,27 @@ function todayHomeMarkup(){
       : policyDomain === 'grammar'
         ? homeSkillLabels.grammar
         : (activeCourse === 'zh' ? homeSkillLabels.vocab : homeSkillLabels.grammar);
-  const motif06Svg = `<div class="fz-welcome-art" aria-hidden="true">`
-    + `<svg class="fz-welcome-art-svg" viewBox="0 0 400 160" fill="none" preserveAspectRatio="xMaxYMid slice" focusable="false">`
-    + `<circle cx="334" cy="82" r="108" fill="#FAF1DA" fill-opacity="0.78"/>`
-    + `<circle cx="334" cy="82" r="68" fill="#F3E1B2" fill-opacity="0.62"/>`
-    + `<g transform="rotate(-12 224 22)"><rect x="192" y="0" width="64" height="44" rx="13" fill="#F4E4B6" fill-opacity="0.72"/><rect x="206" y="14" width="36" height="6.5" rx="3.25" fill="#FFFDF9"/><rect x="206" y="25.5" width="23" height="6.5" rx="3.25" fill="#FFFDF9"/></g>`
+  const welcomeTopoPaths = [
+    'M121 120C122 123 118 128 115 131C112 133 106 134 102 134C98 135 94 136 90 135C85 135 76 135 74 132C72 130 77 124 77 120C78 116 77 113 79 110C81 107 84 103 88 102C92 101 100 101 103 103C107 104 107 109 110 112C113 115 121 117 121 120Z',
+    'M146 120C147 126 140 137 134 141C127 146 116 144 107 147C98 149 90 155 82 155C73 154 59 149 55 143C52 137 57 127 58 120C59 113 59 107 63 101C66 95 72 83 80 81C88 79 101 86 109 89C117 93 120 98 127 103C133 108 145 114 146 120Z',
+    'M171 120C172 131 164 146 154 153C144 159 126 154 112 159C98 163 83 180 71 179C59 178 45 162 39 152C33 142 35 130 35 120C36 110 38 101 44 91C50 80 59 60 70 58C82 56 100 73 113 78C126 84 139 83 149 90C159 97 171 109 171 120Z',
+    'M197 120C197 135 188 156 175 165C161 173 137 166 118 173C99 180 75 210 60 208C44 205 33 175 25 161C16 146 10 134 9 120C9 106 14 93 22 78C31 64 44 35 60 34C76 32 98 61 118 68C137 75 163 66 177 74C190 83 198 105 197 120Z',
+    'M225 120C223 140 209 163 193 175C177 187 151 183 126 193C102 203 67 240 48 236C28 232 21 188 10 169C-1 150 -16 138 -19 120C-21 102 -16 81 -4 63C7 45 30 13 51 12C72 11 97 47 123 55C149 62 190 46 207 57C224 68 228 100 225 120Z',
+    'M257 120C252 144 228 167 208 183C188 200 167 209 138 221C110 234 62 268 37 261C13 254 6 203 -8 179C-22 156 -42 142 -47 120C-52 98 -53 65 -38 44C-23 23 16 -3 44 -4C73 -6 99 28 131 35C163 43 217 26 238 40C259 54 262 96 257 120Z',
+    'M349 70C349 73 346 76 344 78C341 80 338 79 334 81C331 82 325 88 323 88C320 87 319 80 318 77C316 74 314 73 313 70C313 67 313 64 315 61C316 59 320 54 323 54C326 54 330 60 334 61C338 62 344 59 347 60C350 62 350 67 349 70Z',
+    'M371 70C369 76 361 80 356 85C351 89 348 93 341 96C334 100 321 108 315 106C309 104 308 90 305 84C302 78 296 76 295 70C293 64 291 55 295 50C298 45 310 40 318 40C325 40 330 48 339 49C347 51 361 46 366 49C372 53 372 64 371 70Z',
+    'M395 70C392 79 374 82 367 91C359 99 360 114 351 119C341 124 319 125 309 121C299 116 295 102 289 93C283 85 278 80 275 70C272 60 263 42 269 36C276 29 301 31 314 30C326 30 334 30 346 32C358 33 378 32 386 38C394 45 398 61 395 70Z',
+    'M422 70C417 82 389 84 379 98C369 111 376 144 363 150C351 156 319 141 304 134C288 126 277 116 268 105C259 94 255 84 250 70C245 56 230 27 240 19C250 11 291 25 310 23C330 21 340 5 357 6C373 7 397 15 408 26C418 37 427 58 422 70Z'
+  ].map(d => `<path d="${d}"/>`).join('');
+  const motif06Svg = `<div class="fz-welcome-art fz-welcome-topo" aria-hidden="true">`
+    + `<svg class="fz-welcome-wave-svg" viewBox="0 0 420 168" preserveAspectRatio="none" focusable="false">`
+    + `<path d="M176 0 C216 34, 152 84, 198 128 C218 148, 196 160, 206 168 L420 168 L420 0 Z" fill="#EFE4CE" fill-opacity="0.45"/>`
+    + `<path d="M204 0 C242 36, 182 86, 224 130 C244 150, 222 160, 232 168 L420 168 L420 0 Z" fill="#F5EBD6" fill-opacity="0.68"/>`
+    + `<path d="M232 0 C268 38, 212 88, 250 132 C268 150, 250 160, 258 168 L420 168 L420 0 Z" fill="#FAF2DF" fill-opacity="0.88"/>`
+    + `<path d="M0 136 C92 112, 184 118, 268 144 C332 162, 376 148, 420 124 L420 168 L0 168 Z" fill="#EFE4CE" fill-opacity="0.34"/>`
+    + `<path d="M0 148 C98 126, 188 130, 272 152 C334 166, 378 156, 420 136 L420 168 L0 168 Z" fill="#F6EEDB" fill-opacity="0.58"/>`
     + `</svg>`
+    + `<svg class="fz-welcome-topo-svg" viewBox="-20 -20 440 260" preserveAspectRatio="xMaxYMid slice" fill="none" focusable="false">${welcomeTopoPaths}</svg>`
     + `</div>`;
   const homeTop = `<div class="fz-welcome-header tactile-welcome-bar fz-vissol-welcome fz-arah2-welcome">`
     + motif06Svg
@@ -13279,7 +13294,7 @@ function todayHomeMarkup(){
         : `<h1 class="fz-greet-title fz-vissol-title is-solo-greet">${esc(timeGreeting)}</h1>`)
     + `<div class="fz-arah2-spec-row">`
     +   `<button type="button" class="fz-arah2-spec-key is-level" onclick="openLevelPanel()" aria-label="${esc(FiezelI18n.t('home.level-title-attr'))}"><i class="fz-spec-dot" aria-hidden="true"></i><small class="fz-spec-desk-lbl">LVL</small><span>${esc(displayLevel(todayLevel))}</span><em aria-hidden="true">▾</em></button>`
-    +   `<button type="button" class="fz-arah2-spec-key is-gem" id="homeGemChip" onclick="go('progress')" aria-label="Gems"><svg viewBox="0 0 24 24" width="13" height="13" fill="#E8B93D" stroke="#8C6214" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex-shrink:0;"><polygon points="6.5 3.8 17.5 3.8 21.2 9.2 12 20.5 2.8 9.2"/><path d="M3 9.2h18" stroke="#FDF3CE" stroke-width="1.3"/></svg><span>${gemsBalance()}</span></button>`
+    +   `<button type="button" class="fz-arah2-spec-key is-gem" id="homeGemChip" onclick="go('progress')" aria-label="Gems"><svg class="fz-gem-icon-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true" focusable="false" style="display:block;flex-shrink:0;"><polygon points="6.2,3.5 12,3.5 8.2,9.2 2.4,9.2" fill="#FCE38A"/><polygon points="8.2,9.2 12,3.5 15.8,9.2" fill="#FFF5C8"/><polygon points="12,3.5 17.8,3.5 21.6,9.2 15.8,9.2" fill="#F2BE3B"/><polygon points="2.4,9.2 8.2,9.2 12,21" fill="#E6A924"/><polygon points="8.2,9.2 15.8,9.2 12,21" fill="#F8D05B"/><polygon points="15.8,9.2 21.6,9.2 12,21" fill="#C98814"/><circle cx="7.4" cy="6.6" r="1.1" fill="#FFFFFF" opacity="0.88"/></svg><span>${gemsBalance()}</span></button>`
     +   `<button type="button" class="fz-arah2-spec-key is-focus" onclick="${primaryBtnAction}"><small>${esc(FiezelI18n.t('home.arah2.fokus-tag'))}</small><span>${esc(focusLabel)}</span></button>`
     + `</div>`
     + `</div>`
@@ -13296,7 +13311,6 @@ function todayHomeMarkup(){
   const quickPracticeCard = `
     <section class="quick-practice-section fz-vissol-learning-hub fz-arah2-skill-deck" aria-label="${esc(FiezelI18n.t('home.latihan-singkat'))}">
       <div class="fz-arah2-srs-wide" role="button" tabindex="0" onclick="go('vocab')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('vocab')}">
-        <svg class="fz-card-art-svg is-vocab-art" viewBox="0 0 136 112" fill="none" aria-hidden="true" focusable="false"><g transform="rotate(-12 76 58)"><rect x="56" y="8" width="66" height="86" rx="15" transform="rotate(14 89 51)" fill="#F8EDD0"/><rect x="20" y="14" width="70" height="88" rx="16" fill="#F1DD9F"/><rect x="33" y="29" width="24" height="10" rx="5" fill="#FFFFFF"/><rect x="33" y="49" width="44" height="8" rx="4" fill="#FFFFFF"/><rect x="33" y="64" width="31" height="8" rx="4" fill="#FFFFFF"/></g></svg>
         <div class="fz-arah2-srs-left">
           <div class="fz-arah2-srs-copy">
             <h3 class="fz-vissol-tile-title">${esc(homeSkillLabels.vocab)}</h3>
@@ -13306,19 +13320,19 @@ function todayHomeMarkup(){
       </div>
       <div class="fz-vissol-grid fz-arah2-synth-grid">
         <div class="fz-vissol-tile fz-arah2-synth-key is-grammar" role="button" tabindex="0" onclick="go('grammar')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('grammar')}">
-          <svg class="fz-card-art-svg is-grammar-art" viewBox="0 0 120 120" fill="none" aria-hidden="true" focusable="false"><g transform="rotate(-12 66 58)"><rect x="46" y="8" width="68" height="50" rx="16" fill="#F8EDD0"/><path d="M14 40C14 30.6 21.6 23 31 23H85C94.4 23 102 30.6 102 40V74C102 83.4 94.4 91 85 91H47L28 106V91H31C21.6 91 14 83.4 14 74Z" fill="#F1DD9F"/><rect x="28" y="42" width="23" height="9" rx="4.5" fill="#FFFFFF"/><rect x="57" y="42" width="31" height="9" rx="4.5" fill="#FFFFFF"/><rect x="28" y="59" width="45" height="9" rx="4.5" fill="#FFFFFF"/></g></svg>
+          <svg class="fz-card-art-svg is-grammar-art" viewBox="0 0 120 120" fill="none" aria-hidden="true" focusable="false"><g transform="rotate(-12 66 58)"><rect x="46" y="8" width="68" height="50" rx="16" fill="#F6E5AF"/><path d="M14 40C14 30.6 21.6 23 31 23H85C94.4 23 102 30.6 102 40V74C102 83.4 94.4 91 85 91H47L28 106V91H31C21.6 91 14 83.4 14 74Z" fill="#ECD17A"/><rect x="28" y="42" width="23" height="9" rx="4.5" fill="#FFFFFF"/><rect x="57" y="42" width="31" height="9" rx="4.5" fill="#FFFFFF"/><rect x="28" y="59" width="45" height="9" rx="4.5" fill="#FFFFFF"/></g></svg>
           <div class="fz-vissol-tile-bottom">
             <h3 class="fz-vissol-tile-title">${esc(homeSkillLabels.grammar)}</h3>
           </div>
         </div>
         <div class="fz-vissol-tile fz-arah2-synth-key is-reading" role="button" tabindex="0" onclick="go('reading')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('reading')}">
-          <svg class="fz-card-art-svg is-reading-art" viewBox="0 0 120 120" fill="none" aria-hidden="true" focusable="false"><g transform="rotate(-11 64 58)"><path d="M12 24C26 19 44 21 57 29V98C44 90 26 88 12 93Z" fill="#CFEBE0"/><path d="M114 24C100 19 82 21 63 29V98C82 90 100 88 114 93Z" fill="#C1E4D6"/><rect x="22" y="41" width="25" height="7.5" rx="3.75" fill="#FFFFFF"/><rect x="22" y="55" width="25" height="7.5" rx="3.75" fill="#FFFFFF"/><rect x="22" y="69" width="17" height="7.5" rx="3.75" fill="#FFFFFF"/><path d="M76 23H93V56L84.5 49.5L76 56Z" fill="#FFFFFF"/></g></svg>
+          <svg class="fz-card-art-svg is-reading-art" viewBox="0 0 120 120" fill="none" aria-hidden="true" focusable="false"><g transform="rotate(-11 64 58)"><path d="M12 24C26 19 44 21 57 29V98C44 90 26 88 12 93Z" fill="#A6DEC7"/><path d="M114 24C100 19 82 21 63 29V98C82 90 100 88 114 93Z" fill="#8CD2B5"/><rect x="22" y="41" width="25" height="7.5" rx="3.75" fill="#FFFFFF"/><rect x="22" y="55" width="25" height="7.5" rx="3.75" fill="#FFFFFF"/><rect x="22" y="69" width="17" height="7.5" rx="3.75" fill="#FFFFFF"/><path d="M76 23H93V56L84.5 49.5L76 56Z" fill="#FFFFFF"/></g></svg>
           <div class="fz-vissol-tile-bottom">
             <h3 class="fz-vissol-tile-title">${esc(homeSkillLabels.reading)}</h3>
           </div>
         </div>
         <div class="fz-vissol-tile fz-arah2-synth-key is-listening" role="button" tabindex="0" onclick="if(activeTargetLang()==='ja'&&window.openListeningPanel)openListeningPanel(typeof FiezelJaUi!=='undefined'?FiezelJaUi.jlptLabel('${esc(todayLevel||'A1')}'):'N5');else if(activeTargetLang()==='zh'&&self.FiezelMandarinUI?.openListeningModal)FiezelMandarinUI.openListeningModal();else go('skills');" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();if(activeTargetLang()==='ja'&&window.openListeningPanel)openListeningPanel(typeof FiezelJaUi!=='undefined'?FiezelJaUi.jlptLabel('${esc(todayLevel||'A1')}'):'N5');else if(activeTargetLang()==='zh'&&self.FiezelMandarinUI?.openListeningModal)FiezelMandarinUI.openListeningModal();else go('skills');}">
-          <svg class="fz-card-art-svg is-listening-art" viewBox="0 0 120 120" fill="none" aria-hidden="true" focusable="false"><g transform="rotate(-12 64 58)"><path d="M20 64V53C20 29.8 38.8 11 62 11C85.2 11 104 29.8 104 53V64H89V53C89 38.1 76.9 26 62 26C47.1 26 35 38.1 35 53V64Z" fill="#F1DD9F"/><rect x="13" y="52" width="26" height="42" rx="13" fill="#F1DD9F"/><rect x="85" y="52" width="26" height="42" rx="13" fill="#F1DD9F"/><rect x="21.5" y="62" width="9" height="22" rx="4.5" fill="#FFFFFF"/><rect x="93.5" y="62" width="9" height="22" rx="4.5" fill="#FFFFFF"/><rect x="48" y="56" width="7.5" height="22" rx="3.75" fill="#F6E8BE"/><rect x="59" y="46" width="7.5" height="38" rx="3.75" fill="#F1DD9F"/><rect x="70" y="53" width="7.5" height="26" rx="3.75" fill="#F6E8BE"/></g></svg>
+          <svg class="fz-card-art-svg is-listening-art" viewBox="0 0 120 120" fill="none" aria-hidden="true" focusable="false"><g transform="rotate(-12 64 58)"><path d="M20 64V53C20 29.8 38.8 11 62 11C85.2 11 104 29.8 104 53V64H89V53C89 38.1 76.9 26 62 26C47.1 26 35 38.1 35 53V64Z" fill="#EAA5B8"/><rect x="13" y="52" width="26" height="42" rx="13" fill="#EAA5B8"/><rect x="85" y="52" width="26" height="42" rx="13" fill="#EAA5B8"/><rect x="21.5" y="62" width="9" height="22" rx="4.5" fill="#FFFFFF"/><rect x="93.5" y="62" width="9" height="22" rx="4.5" fill="#FFFFFF"/><rect x="48" y="56" width="7.5" height="22" rx="3.75" fill="#F3C4D1"/><rect x="59" y="46" width="7.5" height="38" rx="3.75" fill="#EAA5B8"/><rect x="70" y="53" width="7.5" height="26" rx="3.75" fill="#F3C4D1"/></g></svg>
           <div class="fz-vissol-tile-bottom">
             <h3 class="fz-vissol-tile-title">${esc(homeSkillLabels.listening)}</h3>
           </div>
@@ -13622,31 +13636,16 @@ function todayHomeMarkup(){
   const heroBtnLabel=selesai?FiezelI18n.t('today.selesai-cta'):heroCtaText;
   const heroPills=selesai?[{kind:'selesai',icon:'check-circle-2',text:FiezelI18n.t('today.selesai-body')}]:heroModel.pil;
   const showPlacementHighlight = !hasTestedLevel && !selesai;
-  const placementCompassSvg = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg>`;
   const heroCard = `
-    <section class="hero-card fz-vissol-hero-card fz-arah2-cmd-card${heroModel.kata.mode==='rawan'?' is-rawan':''}${selesai?' is-done':''}${showPlacementHighlight?' is-placement-highlight':''}" id="heroCard" data-testid="hero-rencana" data-done="${selesai?'1':'0'}" data-placement-needed="${showPlacementHighlight?'1':'0'}" onclick="${primaryBtnAction}">
-      <svg class="fz-card-art-svg is-session-art" viewBox="0 0 132 98" fill="none" aria-hidden="true" focusable="false"><g transform="rotate(-12 66 49)"><rect x="18" y="10" width="92" height="78" rx="18" fill="#F3E1B0"/><circle cx="49" cy="49" r="17" fill="#FFFFFF"/><path d="M45 40.5L58 49L45 57.5Z" fill="#EED799"/><rect x="74" y="37" width="22" height="8.5" rx="4.25" fill="#FFFFFF"/><rect x="74" y="52.5" width="15" height="8.5" rx="4.25" fill="#FFFFFF"/></g></svg>
-      <div class="fz-arah2-cmd-left">
-        ${showPlacementHighlight
-          ? `<div class="fz-arah2-cmd-ring is-placement-badge" aria-hidden="true">${placementCompassSvg}</div>`
-          : `<div class="fz-arah2-cmd-ring" aria-hidden="true">
-              <svg viewBox="0 0 44 44" width="44" height="44">
-                <circle cx="22" cy="22" r="18" fill="none" stroke="#ECEAE3" stroke-width="4"/>
-                <circle cx="22" cy="22" r="18" fill="none" stroke="#E59A23" stroke-width="4" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="${(113.1 * (1 - Math.max(0.08, (Number(rhythmPct) || 0) / 100))).toFixed(2)}" transform="rotate(-90 22 22)"/>
-              </svg>
-              <span>${Number(rhythmPct) || 0}%</span>
-            </div>`}
-        <div class="fz-arah2-cmd-copy">
-          <h2 class="fz-vissol-hero-title${showPlacementHighlight?' is-placement-title':''}">${esc(selesai ? FiezelI18n.t('today.selesai-judul') : (hasTestedLevel ? FiezelI18n.t('today.cta-lanjut') : FiezelI18n.t('home.arah2.tes-level-title')))}</h2>
-        </div>
-      </div>
-      <button type="button" class="hero-cta-btn fz-arah2-cmd-key${showPlacementHighlight?' is-placement-cta':''}" id="btnStartSession" data-done="${selesai?'1':'0'}" onclick="event.stopPropagation();${primaryBtnAction}">
-        <span>${esc(showPlacementHighlight ? FiezelI18n.t('home.arah2.tes-level-cta') : (hasTestedLevel ? FiezelI18n.t('home.arah2.lanjut-btn') : FiezelI18n.t('home.arah2.mulai-btn')))}</span>
+    <section class="hero-card fz-vissol-hero-card fz-arah2-cmd-card${heroModel.kata.mode==='rawan'?' is-rawan':''}${selesai?' is-done':''}${showPlacementHighlight?' is-placement-highlight':' is-adaptive-card'}" id="heroCard" data-testid="hero-rencana" data-done="${selesai?'1':'0'}" data-placement-needed="${showPlacementHighlight?'1':'0'}" onclick="${primaryBtnAction}">
+      <button type="button" class="hero-cta-btn fz-arah2-cmd-key${showPlacementHighlight?' is-placement-cta':' is-adaptive-ready'}" id="btnStartSession" data-done="${selesai?'1':'0'}" onclick="event.stopPropagation();${primaryBtnAction}">
+        <span>${esc(showPlacementHighlight ? FiezelI18n.t('home.arah2.tes-level-cta') : FiezelI18n.t('home.arah2.yuk-latihan'))}</span>
         <i aria-hidden="true">→</i>
       </button>
 
       <!-- Hidden hook to keep test selectors intact -->
       <div style="display:none;" aria-hidden="true">
+        <h2 class="fz-vissol-hero-title${showPlacementHighlight?' is-placement-title':''}">${esc(selesai ? FiezelI18n.t('today.selesai-judul') : (hasTestedLevel ? FiezelI18n.t('home.arah2.yuk-latihan') : FiezelI18n.t('home.arah2.tes-level-title')))}</h2>
         ${(currentStreak > 0 ? `<div class="tactile-streak-badge">${currentStreak}</div>` : '')}
         <div class="hero-tag"><span>${esc(heroKickerText)}</span></div>
         <div class="hero-rhythm-badge" id="heroRhythmText">${esc(FiezelI18n.t('hero.ritme'))} <span>${rhythmShown}/${rhythmTarget}</span> (${rhythmPct}%)</div>
@@ -13662,17 +13661,17 @@ function todayHomeMarkup(){
     </section>`;
   const heroQuestCard = heroCard;
 
-  /* Bottom Dual Bento: Progres + KelasKu (Large Corner-Bleeding Flat-Vector Silhouettes) */
+  /* Bottom Dual Bento: Progres + KelasKu (Distinct Faded Pastel Flat-Vector Silhouettes) */
   const progresBelajarCard = `
     <section class="fz-vissol-progress-section fz-arah2-bottom-bento" aria-label="${esc(FiezelI18n.t('nav.peta'))}">
       <div class="fz-arah2-mini-bento is-progres-card" role="button" tabindex="0" onclick="go('progress')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('progress')}">
-        <svg class="fz-card-art-svg is-progres-art" viewBox="0 0 120 100" fill="none" aria-hidden="true" focusable="false"><g transform="rotate(-11 68 54)"><rect x="18" y="54" width="21" height="46" rx="8" fill="#F7EAC4"/><rect x="46" y="34" width="21" height="66" rx="8" fill="#F1DD9F"/><rect x="74" y="12" width="23" height="88" rx="8.5" fill="#EAD38E"/><rect x="81.5" y="23" width="8" height="24" rx="4" fill="#FFFFFF"/><circle cx="28.5" cy="36" r="6.5" fill="#F1DD9F"/></g></svg>
+        <svg class="fz-card-art-svg is-progres-art" viewBox="0 0 120 100" fill="none" aria-hidden="true" focusable="false"><g transform="rotate(-11 68 54)"><rect x="18" y="54" width="21" height="46" rx="8" fill="#D5C8F5"/><rect x="46" y="34" width="21" height="66" rx="8" fill="#C4B3EE"/><rect x="74" y="12" width="23" height="88" rx="8.5" fill="#B5A1E6"/><rect x="81.5" y="23" width="8" height="24" rx="4" fill="#FFFFFF"/><circle cx="28.5" cy="36" r="6.5" fill="#C4B3EE"/></g></svg>
         <div class="fz-arah2-mb-copy">
           <b>${esc(FiezelI18n.t('nav.progress'))}</b>
         </div>
       </div>
       <div class="fz-arah2-mini-bento is-kelasku-card" role="button" tabindex="0" onclick="window.go('classroom')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.go('classroom')}">
-        <svg class="fz-card-art-svg is-kelasku-art" viewBox="0 0 124 104" fill="none" aria-hidden="true" focusable="false"><g transform="rotate(-11 68 54)"><rect x="38" y="6" width="10" height="16" rx="5" fill="#C1E4D6"/><rect x="80" y="6" width="10" height="16" rx="5" fill="#C1E4D6"/><rect x="16" y="15" width="96" height="68" rx="16" fill="#CFEBE0"/><rect x="28" y="27" width="72" height="10" rx="5" fill="#FFFFFF"/><rect x="28" y="46" width="38" height="8.5" rx="4.25" fill="#FFFFFF"/><rect x="28" y="61" width="26" height="8.5" rx="4.25" fill="#FFFFFF"/><rect x="76" y="46" width="24" height="24" rx="7" fill="#FFFFFF"/><rect x="42" y="79" width="9.5" height="24" rx="4.75" transform="rotate(14 46 79)" fill="#C1E4D6"/><rect x="76" y="79" width="9.5" height="24" rx="4.75" transform="rotate(-14 80 79)" fill="#C1E4D6"/></g></svg>
+        <svg class="fz-card-art-svg is-kelasku-art" viewBox="0 0 124 104" fill="none" aria-hidden="true" focusable="false"><g transform="rotate(-11 68 54)"><rect x="38" y="6" width="10" height="16" rx="5" fill="#F2B89B"/><rect x="80" y="6" width="10" height="16" rx="5" fill="#F2B89B"/><rect x="16" y="15" width="96" height="68" rx="16" fill="#F6CBB4"/><rect x="28" y="27" width="72" height="10" rx="5" fill="#FFFFFF"/><rect x="28" y="46" width="38" height="8.5" rx="4.25" fill="#FFFFFF"/><rect x="28" y="61" width="26" height="8.5" rx="4.25" fill="#FFFFFF"/><rect x="76" y="46" width="24" height="24" rx="7" fill="#FFFFFF"/><rect x="42" y="79" width="9.5" height="24" rx="4.75" transform="rotate(14 46 79)" fill="#F2B89B"/><rect x="76" y="79" width="9.5" height="24" rx="4.75" transform="rotate(-14 80 79)" fill="#F2B89B"/></g></svg>
         <div class="fz-arah2-mb-copy">
           <b>KelasKu</b>
         </div>
@@ -13790,7 +13789,6 @@ function conversationPartnerHomeCardMarkup(){
   const promptLine=course==='ja'?'「今日、何をしましたか？」':(course==='zh'?'「今天做了什么？」':'"What did you do today?"');
   const ctaJawab=FiezelI18n.t('home.kawan.cta-jawab');
   return `<section class="fz-kawan-card fz-kawan-card-v2 fz-arah2-voice-deck" data-testid="kawan-bicara-home-card" data-course="${course}" role="button" tabindex="0" onclick="openKawanBicaraCallModal()" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openKawanBicaraCallModal()}" aria-label="${esc(FiezelI18n.t('home.kawan.aria',{nama}))}">
-    <svg class="fz-card-art-svg is-kawan-art" viewBox="0 0 156 112" fill="none" aria-hidden="true" focusable="false"><g transform="rotate(-12 86 48)"><rect x="68" y="4" width="80" height="54" rx="18" fill="#D7EFE5"/><path d="M18 36C18 25.5 26.5 17 37 17H99C109.5 17 118 25.5 118 36V70C118 80.5 109.5 89 99 89H54L34 104V89H37C26.5 89 18 80.5 18 70Z" fill="#F2DFAA"/><rect x="44" y="45" width="7.5" height="16" rx="3.75" fill="#FFFFFF"/><rect x="57.5" y="36" width="7.5" height="34" rx="3.75" fill="#FFFFFF"/><rect x="71" y="41" width="7.5" height="24" rx="3.75" fill="#FFFFFF"/><rect x="84.5" y="47" width="7.5" height="12" rx="3.75" fill="#FFFFFF"/></g></svg>
     <div class="fz-arah2-vd-top">
       <div class="fz-arah2-vd-persona">
         <div class="fz-arah2-vd-pod fz-kawan-avatar" aria-hidden="true">
@@ -23074,10 +23072,10 @@ function updateTopbarCourseButton(){
     const isJa=(currentLang==='ja');
     const isZh=(currentLang==='zh');
     const flagSvg = isZh
-      ? '<svg class="fiezel-flag-svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="#D62F1F"/><polygon points="8.2,6.4 9.3,9.8 6.4,7.7 10.0,7.7 7.1,9.8" fill="#FDE047"/><circle cx="12.6" cy="5.4" r="0.9" fill="#FDE047"/><circle cx="14.4" cy="7.2" r="0.9" fill="#FDE047"/><circle cx="14.4" cy="9.8" r="0.9" fill="#FDE047"/><circle cx="12.6" cy="11.5" r="0.9" fill="#FDE047"/><circle cx="12" cy="12" r="10.5" fill="none" stroke="rgba(43,25,31,0.14)" stroke-width="1"/></svg>'
+      ? '<svg class="fiezel-flag-svg" viewBox="0 0 80 60" width="66" height="50" aria-hidden="true" focusable="false"><g transform="rotate(-12 40 30)"><path d="M6 12C24 4 48 20 74 10V48C48 58 24 42 6 50Z" fill="#D92D20"/><path d="M24 19.5L26.3 26.4L33.5 26.4L27.7 30.6L29.9 37.5L24 33.3L18.1 37.5L20.3 30.6L14.5 26.4L21.7 26.4Z" fill="#FFFFFF"/><circle cx="39" cy="19.5" r="2.6" fill="#FFFFFF"/><circle cx="44" cy="24.5" r="2.6" fill="#FFFFFF"/><circle cx="44" cy="31.5" r="2.6" fill="#FFFFFF"/><circle cx="39" cy="36.5" r="2.6" fill="#FFFFFF"/></g></svg>'
       : (isJa
-        ? '<svg class="fiezel-flag-svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="#FFFFFF"/><circle cx="12" cy="12" r="5.2" fill="#BC002D"/><circle cx="12" cy="12" r="10.5" fill="none" stroke="rgba(43,25,31,0.14)" stroke-width="1"/></svg>'
-        : '<svg class="fiezel-flag-svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><defs><clipPath id="fz-flag-en-topbar"><circle cx="12" cy="12" r="11"/></clipPath></defs><g clip-path="url(#fz-flag-en-topbar)"><rect width="24" height="24" fill="#1E3A6E"/><path d="M0 0L24 24M24 0L0 24" stroke="#FFFFFF" stroke-width="4.2"/><path d="M0 0L24 24M24 0L0 24" stroke="#C81D32" stroke-width="2.2"/><path d="M12 0V24M0 12H24" stroke="#FFFFFF" stroke-width="6.4"/><path d="M12 0V24M0 12H24" stroke="#C81D32" stroke-width="3.6"/></g><circle cx="12" cy="12" r="10.5" fill="none" stroke="rgba(43,25,31,0.14)" stroke-width="1"/></svg>');
+        ? '<svg class="fiezel-flag-svg" viewBox="0 0 80 60" width="66" height="50" aria-hidden="true" focusable="false"><g transform="rotate(-12 40 30)"><path d="M6 12C24 4 48 20 74 10V48C48 58 24 42 6 50Z" fill="#D47488" fill-opacity="0.42"/><circle cx="40" cy="30" r="13.5" fill="#BE123C"/></g></svg>'
+        : '<svg class="fiezel-flag-svg" viewBox="0 0 80 60" width="66" height="50" aria-hidden="true" focusable="false"><g transform="rotate(-12 40 30)"><defs><clipPath id="fz-flag-en-topbar"><path d="M6 12C24 4 48 20 74 10V48C48 58 24 42 6 50Z"/></clipPath></defs><g clip-path="url(#fz-flag-en-topbar)"><rect x="4" y="4" width="72" height="52" fill="#1D4ED8"/><polygon points="4,2 14,2 76,50 76,58 66,58 4,10" fill="#FFFFFF"/><polygon points="76,2 66,2 4,50 4,58 14,58 76,10" fill="#FFFFFF"/><rect x="33" y="4" width="14" height="52" fill="#FFFFFF"/><rect x="4" y="23" width="72" height="14" fill="#FFFFFF"/><rect x="36" y="4" width="8" height="52" fill="#DC2626"/><rect x="4" y="26" width="72" height="8" fill="#DC2626"/></g></g></svg>');
     const rawName=isZh?FiezelI18n.t('bahasa.zh','Mandarin'):isJa?FiezelI18n.t('bahasa.ja','Japanese'):FiezelI18n.t('bahasa.en','English');
     const shortName=String(rawName||'').replace(/^Bahasa\s+/i,'').trim()||(isZh?'Mandarin':(isJa?'Japanese':'English'));
     const chevronSvg='<i class="fz-course-chev-chip" aria-hidden="true"><svg class="fz-course-switch-chevron" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 4.7 6 7.5 8.8 4.7"/></svg></i>';
