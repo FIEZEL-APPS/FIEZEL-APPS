@@ -108,9 +108,13 @@
         try {
           if (effectiveBuild && typeof localStorage !== 'undefined' && localStorage.getItem('fz_boot_clean_build') !== effectiveBuild) {
             localStorage.setItem('fz_boot_clean_build', effectiveBuild);
-            if (self.FiezelOfflineVault && typeof self.FiezelOfflineVault.purgeStaleBuilds === 'function') {
-              self.FiezelOfflineVault.purgeStaleBuilds(effectiveBuild);
-            }
+            setTimeout(function () {
+              try {
+                if (self.FiezelOfflineVault && typeof self.FiezelOfflineVault.purgeStaleBuilds === 'function') {
+                  self.FiezelOfflineVault.purgeStaleBuilds(effectiveBuild);
+                }
+              } catch (_) {}
+            }, 3500);
             caches.keys().then(function (allNames) {
               allNames.forEach(function (nm) {
                 if (nm.indexOf('fiezel-v') === 0) {
@@ -308,7 +312,7 @@
         if (isBootSurfaceReady()) {
           setTimeout(runSwOnce, 250);
         } else {
-          var swCeiling = setTimeout(runSwOnce, 2600);
+          var swCeiling = setTimeout(runSwOnce, 22000);
           try {
             var bootObs = new MutationObserver(function () {
               if (!isBootSurfaceReady()) return;
@@ -323,6 +327,31 @@
       }
     }
   }
+  // Jaring pemulihan otomatis kanvas kosong: bila fz-app-open sudah aktif tanpa layar masuk/onboarding
+  // namun #app masih 0 elemen (mis. sisa state basi dari versi lama), paksa render beranda seketika.
+  try {
+    if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+      var checkBlankAppShell = function () {
+        try {
+          var rootNode = document.documentElement;
+          if (!rootNode || !rootNode.classList || !rootNode.classList.contains('fz-app-open')) return;
+          if (rootNode.classList.contains('fz-booting') || rootNode.classList.contains('fz-auth-open') || rootNode.classList.contains('fz-ob-open')) return;
+          if (document.querySelector && document.querySelector('.fz-auth, .fiezel-ob, #authGate.show, #fiezelBootSplash')) return;
+          var appNode = document.getElementById('app');
+          if (appNode && (!appNode.children || appNode.children.length === 0) && !String(appNode.innerHTML || '').trim()) {
+            if (typeof window.__fiezelEnsureRendered === 'function') {
+              window.__fiezelEnsureRendered();
+            } else if (typeof window.go === 'function') {
+              window.go('home');
+            }
+          }
+        } catch (_) {}
+      };
+      setTimeout(checkBlankAppShell, 1800);
+      setTimeout(checkBlankAppShell, 4500);
+      setTimeout(checkBlankAppShell, 8500);
+    }
+  } catch (_) {}
 }());
 
 /**

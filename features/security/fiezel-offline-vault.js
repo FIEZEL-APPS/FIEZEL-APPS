@@ -249,7 +249,7 @@
   }
 
   /**
-   * IndexedDB Helper: Open database and object store
+   * IndexedDB Helper: Open database and object store with lock/block timeout guard
    */
   function openDatabase() {
     if (_dbPromise) return _dbPromise;
@@ -257,6 +257,23 @@
       if (typeof indexedDB === 'undefined') {
         _dbPromise = null;
         return resolve(null); // fallback to memory store
+      }
+      var settled = false;
+      var guardTimer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        _dbPromise = null;
+        resolve(null);
+      }, 1500);
+      function finish(dbVal) {
+        if (settled) {
+          if (dbVal) { try { dbVal.close(); } catch (_) {} }
+          return;
+        }
+        settled = true;
+        clearTimeout(guardTimer);
+        if (!dbVal) _dbPromise = null;
+        resolve(dbVal || null);
       }
       try {
         var req = indexedDB.open(DB_NAME, DB_VERSION);
@@ -271,18 +288,17 @@
           if (db) {
             db.onversionchange = function () { try { db.close(); } catch (_) {} _dbPromise = null; };
             db.onclose = function () { _dbPromise = null; };
-          } else {
-            _dbPromise = null;
           }
-          resolve(db);
+          finish(db);
         };
         req.onerror = function () {
-          _dbPromise = null;
-          resolve(null); // fail-soft to memory store
+          finish(null); // fail-soft to memory store
+        };
+        req.onblocked = function () {
+          finish(null); // never hang boot when another tab/worker holds IDB lock
         };
       } catch (_) {
-        _dbPromise = null;
-        resolve(null);
+        finish(null);
       }
     });
     return _dbPromise;
@@ -328,18 +344,29 @@
       }
 
       return new Promise(function (resolve) {
+        var settled = false;
+        var putTimer = setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          _memoryStore[bankKey] = record;
+          resolve(true);
+        }, 2500);
+        function finishPut() {
+          if (settled) return;
+          settled = true;
+          clearTimeout(putTimer);
+          resolve(true);
+        }
         try {
           var tx = db.transaction(STORE_NAME, 'readwrite');
           var store = tx.objectStore(STORE_NAME);
           store.put(record);
-          tx.oncomplete = function () { resolve(true); };
-          tx.onerror = function () {
-            _memoryStore[bankKey] = record;
-            resolve(true);
-          };
+          tx.oncomplete = finishPut;
+          tx.onerror = function () { _memoryStore[bankKey] = record; finishPut(); };
+          tx.onabort = function () { _memoryStore[bankKey] = record; finishPut(); };
         } catch (_) {
           _memoryStore[bankKey] = record;
-          resolve(true);
+          finishPut();
         }
       });
     } catch (err) {
@@ -362,18 +389,33 @@
         record = _memoryStore[bankKey] || null;
       } else {
         record = await new Promise(function (resolve) {
+          var settled = false;
+          var readTimer = setTimeout(function () {
+            if (settled) return;
+            settled = true;
+            resolve(_memoryStore[bankKey] || null);
+          }, 1500);
+          function finishRead(val) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(readTimer);
+            resolve(val);
+          }
           try {
             var tx = db.transaction(STORE_NAME, 'readonly');
             var store = tx.objectStore(STORE_NAME);
             var req = store.get(bankKey);
             req.onsuccess = function (e) {
-              resolve(e.target.result || _memoryStore[bankKey] || null);
+              finishRead((e && e.target && e.target.result) || _memoryStore[bankKey] || null);
             };
             req.onerror = function () {
-              resolve(_memoryStore[bankKey] || null);
+              finishRead(_memoryStore[bankKey] || null);
+            };
+            tx.onabort = function () {
+              finishRead(_memoryStore[bankKey] || null);
             };
           } catch (_) {
-            resolve(_memoryStore[bankKey] || null);
+            finishRead(_memoryStore[bankKey] || null);
           }
         });
       }
@@ -382,12 +424,6 @@
       var activeBuild = currentPageBuild();
       if (activeBuild && String(record.build || '') !== activeBuild) {
         delete _memoryStore[bankKey];
-        if (db) {
-          try {
-            var delTx = db.transaction(STORE_NAME, 'readwrite');
-            delTx.objectStore(STORE_NAME).delete(bankKey);
-          } catch (_) {}
-        }
         return null;
       }
       return await decryptData(record.envelope);
@@ -430,6 +466,18 @@
     var db = await openDatabase();
     if (!db) return true;
     return new Promise(function (resolve) {
+      var settled = false;
+      var purgeTimer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        resolve(false);
+      }, 2500);
+      function finishPurge(ok) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(purgeTimer);
+        resolve(!!ok);
+      }
       try {
         var tx = db.transaction(STORE_NAME, 'readwrite');
         var store = tx.objectStore(STORE_NAME);
@@ -443,10 +491,11 @@
           }
           cursor.continue();
         };
-        tx.oncomplete = function () { resolve(true); };
-        tx.onerror = function () { resolve(false); };
+        tx.oncomplete = function () { finishPurge(true); };
+        tx.onerror = function () { finishPurge(false); };
+        tx.onabort = function () { finishPurge(false); };
       } catch (_) {
-        resolve(false);
+        finishPurge(false);
       }
     });
   }
@@ -459,14 +508,27 @@
     var db = await openDatabase();
     if (!db) return true;
     return new Promise(function (resolve) {
+      var settled = false;
+      var clearTimer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        resolve(false);
+      }, 2500);
+      function finishClear(ok) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(clearTimer);
+        resolve(!!ok);
+      }
       try {
         var tx = db.transaction(STORE_NAME, 'readwrite');
         var store = tx.objectStore(STORE_NAME);
         store.clear();
-        tx.oncomplete = function () { resolve(true); };
-        tx.onerror = function () { resolve(false); };
+        tx.oncomplete = function () { finishClear(true); };
+        tx.onerror = function () { finishClear(false); };
+        tx.onabort = function () { finishClear(false); };
       } catch (_) {
-        resolve(false);
+        finishClear(false);
       }
     });
   }

@@ -478,6 +478,85 @@ function createSwHarness(options) {
     );
   });
 
+  await runCheck('8. Installed-PWA Blank-Screen Immunity: stale quizActive stripped on boot/save and #app never opens empty', () => {
+    const appCode = read('app.js');
+    const bootTail = read('features/ui/fiezel-boot-tail.js');
+
+    assert.ok(
+      /view:'home',quizActive:false,quizType:null/.test(appCode),
+      'sanitizeState must unconditionally reset quizActive:false and quizType:null on boot'
+    );
+    assert.ok(
+      /JSON\.stringify\(\{\.\.\.state,quizActive:false,quizType:null\}\)/.test(appCode) &&
+        /global\.quizActive=false;global\.quizType=null;/.test(appCode),
+      'saveFlushWrite must never persist quizActive:true into localStorage across courses'
+    );
+    assert.ok(
+      appCode.includes('function hasLiveQuizDom()') &&
+        appCode.includes('if(!hasLiveQuizDom()){state.quizActive=false;state.quizType=null}') &&
+        appCode.includes('!$("app")?.children?.length)render()'),
+      'openApp() must reset orphaned quizActive and guarantee render() whenever #app is empty'
+    );
+    assert.ok(
+      appCode.includes('if(!VALID_VIEWS.has(state.view)||targetLangSurfaceBlocked(state.view)') &&
+        appCode.includes('if(appContainer&&!appContainer.children?.length&&!String(appContainer.innerHTML||"").trim()){state.view="home";try{home()}catch(_){}}'),
+      'renderInner() must clamp unknown views and fall back to home() if #app would otherwise remain empty'
+    );
+    assert.ok(
+      bootTail.includes('checkBlankAppShell') && appCode.includes('window.__fiezelEnsureRendered='),
+      'fiezel-boot-tail.js must guard against blank #app after fz-app-open via __fiezelEnsureRendered'
+    );
+  });
+
+  await runCheck('9. FiezelOfflineVault IndexedDB openDatabase/getBank survives hung/blocked IDB within 2s', async () => {
+    const vaultSrc = read('features/security/fiezel-offline-vault.js');
+    assert.ok(
+      vaultSrc.includes('req.onblocked') && !/delTx\s*=\s*db\.transaction\(STORE_NAME,\s*['"]readwrite['"]\)/.test(vaultSrc),
+      'FiezelOfflineVault must handle onblocked and avoid spawning readwrite delete storms inside getBank()'
+    );
+
+    const vaultBox = {
+      console,
+      setTimeout,
+      clearTimeout,
+      Uint8Array,
+      ArrayBuffer,
+      TextEncoder,
+      TextDecoder,
+      Buffer,
+      FIEZEL_PAGE_BUILD: 'm025-999',
+      // Simulate wedged browser IndexedDB where open() never fires any callback
+      indexedDB: {
+        open() { return {}; }
+      }
+    };
+    vaultBox.self = vaultBox;
+    vaultBox.globalThis = vaultBox;
+    vm.createContext(vaultBox);
+    vm.runInContext(vaultSrc, vaultBox, { filename: 'fiezel-offline-vault.js', timeout: 5000 });
+
+    const t0 = Date.now();
+    const miss = await vaultBox.FiezelOfflineVault.getBank('vocabulary-master.json');
+    const elapsed = Date.now() - t0;
+    assert.strictEqual(miss, null, 'Hung IndexedDB getBank() must resolve null via fallback');
+    assert.ok(elapsed < 2200, `Hung IndexedDB getBank() must time out cleanly (<2200ms), took ${elapsed}ms`);
+  });
+
+  await runCheck('10. Cold/Mobile Bank Download Protection: SW ceiling, lazy loader, and boot JSON retry', () => {
+    const bootTail = read('features/ui/fiezel-boot-tail.js');
+    const lazySrc = read('fiezel-lazy-loader.js');
+    const html = read('index.html');
+
+    const ceilingMatch = bootTail.match(/var swCeiling\s*=\s*setTimeout\(runSwOnce,\s*(\d+)\)/);
+    assert.ok(ceilingMatch && Number(ceilingMatch[1]) >= 20000, 'Cold-boot swCeiling must be >= 20000ms so SW precache never starves initial bank downloads');
+
+    const lazyMatch = lazySrc.match(/var FALLBACK_DELAY_MS\s*=\s*(\d+)/);
+    assert.ok(lazyMatch && Number(lazyMatch[1]) >= 15000 && lazySrc.includes("classList.contains('fz-booting')"), 'Lazy loader must wait >= 15000ms fallback and hold while fz-booting is active');
+
+    const bootFetchMatch = html.match(/var bootFetchTimeoutMs\s*=\s*(\d+)/);
+    assert.ok(bootFetchMatch && Number(bootFetchMatch[1]) >= 20000 && html.includes('doSingleJsonFetch'), 'index.html boot JSON guard must allow >= 20000ms and retry transient failures once');
+  });
+
   console.log(`\npwa-delta-update-and-splitbrain-gate-test: ${passed}/${passed + failed} PASS`);
   if (failed > 0) process.exit(1);
 })();
