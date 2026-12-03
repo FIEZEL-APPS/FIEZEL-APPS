@@ -89,8 +89,17 @@ public final class FiezelAssetLoaderFactory {
 
         // Live production domain (fiezel.my.id):
         // Only serve bundled assets when device has NO internet connection.
-        // When online, pass through to the network for instant zero-friction OTA synchronization!
+        // Never intercept Service Worker script or live build version probes with stale APK assets,
+        // preventing split-brain cache poisoning when cellular connectivity briefly drops.
         if (DOMAIN_FIEZEL.equalsIgnoreCase(host) || host.endsWith("." + DOMAIN_FIEZEL)) {
+            String path = url.getPath() != null ? url.getPath().toLowerCase() : "";
+            String query = url.getQuery() != null ? url.getQuery().toLowerCase() : "";
+            if (path.endsWith("/sw.js") ||
+                path.endsWith("/asset-hashes.js") ||
+                path.endsWith("/build-version.json") ||
+                query.contains("__fz_live_build")) {
+                return null;
+            }
             if (!isNetworkConnected()) {
                 Log.d(TAG, "Device is offline. Serving bundled fallback for: " + url.getPath());
                 return fiezelAssetLoader.shouldInterceptRequest(url);
@@ -99,6 +108,24 @@ public final class FiezelAssetLoaderFactory {
             return null;
         }
 
+        return null;
+    }
+
+    /**
+     * Dedicated interceptor for ServiceWorkerControllerCompat.
+     * Never serves APK-bundled fallback files into the live fiezel.my.id Service Worker,
+     * ensuring a momentary cellular drop during SW precache/update never poisons SHELL_CACHE
+     * with older APK-bundled JS/CSS bytes.
+     */
+    @Nullable
+    public WebResourceResponse shouldInterceptServiceWorkerRequest(@NonNull Uri url) {
+        String host = url.getHost();
+        if (host == null) {
+            return null;
+        }
+        if (DOMAIN_APPASSETS.equalsIgnoreCase(host)) {
+            return appAssetsLoader.shouldInterceptRequest(url);
+        }
         return null;
     }
 

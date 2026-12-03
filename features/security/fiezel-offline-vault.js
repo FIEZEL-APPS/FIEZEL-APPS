@@ -73,6 +73,9 @@
       return Buffer.from(bytes).toString('base64');
     }
     var u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (typeof u8.toBase64 === 'function') {
+      try { return u8.toBase64(); } catch (_) {}
+    }
     var chunks = [];
     for (var i = 0; i < u8.byteLength; i += 16384) {
       chunks.push(String.fromCharCode.apply(null, u8.subarray(i, i + 16384)));
@@ -83,6 +86,9 @@
   function fromBase64(b64) {
     if (typeof Buffer !== 'undefined') {
       return new Uint8Array(Buffer.from(b64, 'base64'));
+    }
+    if (typeof Uint8Array !== 'undefined' && typeof Uint8Array.fromBase64 === 'function') {
+      try { return Uint8Array.fromBase64(b64); } catch (_) {}
     }
     var binary = atob(b64);
     var len = binary.length;
@@ -303,6 +309,10 @@
   async function saveBank(bankKey, plainData) {
     if (!bankKey || !plainData) return false;
     try {
+      // Yield off the critical first-paint path while boot splash is active in real browsers
+      if (typeof indexedDB !== 'undefined' && typeof document !== 'undefined' && document.documentElement && document.documentElement.classList && document.documentElement.classList.contains('fz-booting')) {
+        await new Promise(function (r) { setTimeout(r, 1600); });
+      }
       var envelope = await encryptData(plainData);
       var record = {
         bankKey: String(bankKey).trim(),

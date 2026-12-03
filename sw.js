@@ -1,4 +1,5 @@
 importScripts('./version.js');
+try{importScripts('./asset-hashes.js')}catch{}
 // CACHE is the stable runtime/data cache used by neural preparation. Do not bind
 // mutable application-shell generations to it: prepared neural assets must survive
 // a shell release without being rewritten underneath a live document.
@@ -53,35 +54,59 @@ const CACHE=`fiezel-v${self.FIEZEL_VERSION}`;
 // dilayani dan kedua berkas baru tidak pernah sampai ke pengguna lama - aplikasi mereka
 // akan menjalankan app.js baru tanpa berkas benderanya, dan seluruh bendera jatuh ke
 // salinan bawaan di app.js. Naik SEKALI untuk seluruh gelombang.
-const SW_REV='m025-822-unified-grammar-20261002';
+const SW_REV='m025-823-unified-grammar-20261002';
 const SHELL_CACHE=`fiezel-shell-${SW_REV}`;
+const DELTA_META_CACHE='fiezel-delta-meta-v1';
+let generationalNetworkBypassUntil=0;
 async function ensureShellCoherence(){
   try{
     const keys=await caches.keys();
+    const curBuild=(SW_REV.match(/m025-\d+/)||[])[0]||'';
     const curNum=Number((SW_REV.match(/m025-(\d+)/)||[])[1]||0);
     const hasPendingNewer=Boolean(self.registration&&(self.registration.waiting||self.registration.installing));
     let maxNewerKey='';
     let maxNewerNum=curNum;
-    if(hasPendingNewer){
-      for(const k of keys){
-        if(k.startsWith('fiezel-shell-')&&k!==SHELL_CACHE){
-          const m=k.match(/m025-(\d+)/);
-          const kNum=m?Number(m[1]):0;
-          if(kNum>maxNewerNum){maxNewerNum=kNum;maxNewerKey=k;}
-        }
+    for(const k of keys){
+      if(k.startsWith('fiezel-shell-')&&k!==SHELL_CACHE){
+        const m=k.match(/m025-(\d+)/);
+        const kNum=m?Number(m[1]):0;
+        if(kNum>maxNewerNum){maxNewerNum=kNum;maxNewerKey=k;}
       }
     }
     await Promise.all(keys.map(k=>{
       if(k.startsWith('fiezel-shell-')&&k!==SHELL_CACHE){
-        if(hasPendingNewer&&maxNewerKey&&k===maxNewerKey)return Promise.resolve();
+        const m=k.match(/m025-(\d+)/);
+        const kNum=m?Number(m[1]):0;
+        if(kNum>curNum||(hasPendingNewer&&maxNewerKey&&k===maxNewerKey))return Promise.resolve();
         return caches.delete(k);
       }
       return Promise.resolve();
     }));
+    // Anti-double-download storm: never re-populate an outgoing shell when a newer SW or shell already exists.
+    if(hasPendingNewer||maxNewerNum>curNum||generationalNetworkBypassUntil>Date.now()){
+      if(self.registration&&typeof self.registration.update==='function')self.registration.update().catch(()=>{});
+      return;
+    }
     const c=await caches.open(SHELL_CACHE);
     const hasIndex=await c.match('./index.html',{ignoreSearch:true});
     const hasApp=await c.match('./app.js',{ignoreSearch:true});
-    if(!hasIndex||!hasApp)await installShell(c);
+    if(!hasIndex||!hasApp){
+      try{
+        const probe=await fetch(new Request('./index.html',{cache:'no-store'}));
+        if(probe&&probe.ok){
+          const txt=await probe.text();
+          const m=txt.match(/name=["']fz-build["']\s+content=["'](m025-\d+)/i)||txt.match(/FIEZEL_HTML_BUILD\s*=\s*['"](m025-\d+)/i);
+          const remoteBuild=m?m[1]:'';
+          const remoteNum=Number((remoteBuild.match(/m025-(\d+)/)||[])[1]||0);
+          if(remoteBuild&&curBuild&&remoteBuild!==curBuild&&remoteNum>curNum){
+            generationalNetworkBypassUntil=Date.now()+45000;
+            if(self.registration&&typeof self.registration.update==='function')self.registration.update().catch(()=>{});
+            return;
+          }
+        }
+      }catch(_){}
+      await installShell(c);
+    }
   }catch{}
 }
 // m025-61: health check menanyakan revisi shell langsung ke worker yang sedang aktif.
@@ -291,7 +316,64 @@ function isStaticAsset(url){
   return /\.(ogg|mp3|webp|png|ico|woff2)$/i.test(url)||url.includes('/stories/')||url.includes('/assets/audio/');
 }
 const shellRequests=()=>ASSETS.map(asset=>new Request(asset,{cache:'reload'}));
+async function loadStoredBuildHashes(buildTag,hashPack){
+  if(!buildTag)return null;
+  try{
+    const meta=await caches.open(DELTA_META_CACHE);
+    const hit=await meta.match('https://fiezel.local/delta-hashes/'+buildTag);
+    if(hit&&typeof hit.json==='function'){
+      const data=await hit.json();
+      if(data&&data.files&&typeof data.files==='object')return data.files;
+    }
+  }catch(_){}
+  if(hashPack&&hashPack.baselines&&hashPack.baselines[buildTag]&&typeof hashPack.baselines[buildTag]==='object'){
+    return hashPack.baselines[buildTag];
+  }
+  return null;
+}
+async function saveStoredBuildHashes(buildTag,files){
+  if(!buildTag||!files||typeof files!=='object')return;
+  try{
+    const meta=await caches.open(DELTA_META_CACHE);
+    const entryUrl='https://fiezel.local/delta-hashes/'+buildTag;
+    await meta.put(new Request(entryUrl),new Response(JSON.stringify({build:buildTag,savedAt:Date.now(),files}),{headers:{'Content-Type':'application/json'}}));
+    const all=await meta.keys();
+    if(all.length>4){
+      const sorted=all.slice().sort((a,b)=>{
+        const na=Number((String(a.url||a).match(/m025-(\d+)/)||[])[1]||0);
+        const nb=Number((String(b.url||b).match(/m025-(\d+)/)||[])[1]||0);
+        return nb-na;
+      });
+      for(let i=4;i<sorted.length;i++)await meta.delete(sorted[i]).catch(()=>{});
+    }
+  }catch(_){}
+}
+async function fetchBatchWithMobileRetry(cache,batch){
+  if(typeof cache.addAll==='function'){
+    try{
+      await cache.addAll(batch);
+      return;
+    }catch(batchErr){
+      if(typeof fetch!=='function'||typeof cache.put!=='function')throw batchErr;
+    }
+  }
+  await Promise.all(batch.map(async req=>{
+    let lastErr=null;
+    for(let attempt=0;attempt<3;attempt++){
+      try{
+        if(attempt>0)await new Promise(r=>setTimeout(r,200*attempt));
+        const res=await fetch(new Request(req.url||req,{cache:'reload'}));
+        if(!res||!res.ok||res.status!==200)throw new Error('HTTP '+(res?res.status:0)+' for '+(req.url||req));
+        await cache.put(req,res);
+        return;
+      }catch(err){lastErr=err;}
+    }
+    throw lastErr||new Error('Precache fetch failed');
+  }));
+}
 async function installShell(c){
+  const curBuild=(SW_REV.match(/m025-\d+/)||[])[0]||'';
+  const hashPack=(self.FIEZEL_ASSET_HASHES&&self.FIEZEL_ASSET_HASHES.build===curBuild&&self.FIEZEL_ASSET_HASHES.files)?self.FIEZEL_ASSET_HASHES:null;
   const keys=await caches.keys();
   const otherShells=keys.filter(k=>k.startsWith('fiezel-shell-')&&k!==SHELL_CACHE).sort((a,b)=>{
     const na=Number((a.match(/m025-(\d+)/)||[])[1]||0);
@@ -299,17 +381,23 @@ async function installShell(c){
     return na-nb;
   });
   const oldShellName=otherShells.pop();
+  const oldBuild=(String(oldShellName||'').match(/m025-\d+/)||[])[0]||'';
   let oldCache=null;
+  let oldHashes=null;
   if(oldShellName){
     try{oldCache=await caches.open(oldShellName);}catch(_){}
+    if(oldCache&&hashPack){
+      oldHashes=await loadStoredBuildHashes(oldBuild,hashPack);
+    }
   }
   const toFetch=[];
   for(const asset of ASSETS){
     const req=new Request(asset,{cache:'reload'});
-    if(oldCache&&isStaticAsset(asset)){
+    const sameHash=Boolean(hashPack&&oldHashes&&hashPack.files[asset]&&oldHashes[asset]&&hashPack.files[asset]===oldHashes[asset]);
+    if(oldCache&&(isStaticAsset(asset)||sameHash)){
       try{
-        const hit=await oldCache.match(asset);
-        if(hit&&hit.ok){
+        const hit=(await oldCache.match(asset,{ignoreSearch:true}))||(await oldCache.match(asset));
+        if(hit&&hit.ok&&(hit.status===200||hit.status===undefined)){
           await c.put(req,hit.clone());
           continue;
         }
@@ -318,12 +406,12 @@ async function installShell(c){
     toFetch.push(req);
   }
   if(toFetch.length>0){
-    for(let i=0;i<toFetch.length;i+=10){
-      await c.addAll(toFetch.slice(i,i+10));
+    for(let i=0;i<toFetch.length;i+=8){
+      await fetchBatchWithMobileRetry(c,toFetch.slice(i,i+8));
     }
   }
-  if(otherShells.length>0){
-    await Promise.all(otherShells.map(k=>caches.delete(k).catch(()=>{})));
+  if(hashPack&&curBuild){
+    await saveStoredBuildHashes(curBuild,hashPack.files);
   }
 }
 // Do not skipWaiting here. A new release is allowed to activate only after clients
@@ -368,7 +456,7 @@ self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(async keys=>{
   // Jaring pemulihan otomatis: bila klien generasi lama (mis. m025-734) sempat menghapus
   // SHELL_CACHE tepat sebelum FIEZEL_SKIP_WAITING, isi ulang SHELL_CACHE seketika saat activate.
   if(!keys.includes(SHELL_CACHE)){
-    try{const c=await caches.open(SHELL_CACHE);await c.addAll(shellRequests())}catch{}
+    try{const c=await caches.open(SHELL_CACHE);await installShell(c)}catch{try{const c=await caches.open(SHELL_CACHE);await c.addAll(shellRequests())}catch{}}
   }
 })));
 /* Halaman luring yang DISINTESIS, bukan diambil dari cache.
@@ -492,6 +580,7 @@ self.addEventListener('fetch',e=>{
           const htmlBuild=m?m[1]:null;
           const curBuild=(SW_REV.match(/m025-\d+/)||[])[0];
           if(htmlBuild&&curBuild&&htmlBuild!==curBuild){
+            if(isUpdateNav)generationalNetworkBypassUntil=Date.now()+45000;
             if(self.registration&&typeof self.registration.update==='function')self.registration.update().catch(()=>{});
             return r;
           }
@@ -528,7 +617,14 @@ self.addEventListener('fetch',e=>{
     // Non-navigation shell assets remain cache-first within this exact generation.
     // Missing shell bytes are refetched into this generation, never borrowed from
     // legacy shell entries that still happen to exist in the stable runtime cache.
-    responsePromise=caches.match(e.request,{cacheName:SHELL_CACHE,ignoreSearch:true}).then(c=>c||fetch(new Request(e.request,{cache:'reload'})).then(r=>{if(r&&r.status===200){const copy=r.clone();caches.open(SHELL_CACHE).then(cache=>cache.put(e.request,copy).catch(()=>{}))}return r}));
+    // If an explicit update navigation (?fz_upd / ?fz_healed) forced an outgoing SW to
+    // serve a newer HTML document before the new SW activated, bypass stale SHELL_CACHE
+    // for that transition window so HTML N+1 NEVER pairs with JS/CSS N (zero split-brain).
+    if(generationalNetworkBypassUntil>Date.now()){
+      responsePromise=fetch(new Request(e.request,{cache:'reload'})).catch(()=>caches.match(e.request,{cacheName:SHELL_CACHE,ignoreSearch:true}));
+    }else{
+      responsePromise=caches.match(e.request,{cacheName:SHELL_CACHE,ignoreSearch:true}).then(c=>c||fetch(new Request(e.request,{cache:'reload'})).then(r=>{if(r&&r.status===200){const copy=r.clone();caches.open(SHELL_CACHE).then(cache=>cache.put(e.request,copy).catch(()=>{}))}return r}));
+    }
   }else{
     responsePromise=caches.match(e.request,{cacheName:CACHE}).then(c=>c||fetch(e.request).then(r=>{if(r&&r.status===200&&!isNeuralAsset(e.request)){const copy=r.clone();caches.open(CACHE).then(cache=>cache.put(e.request,copy).catch(()=>{}))}return r}));
   }

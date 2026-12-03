@@ -696,6 +696,7 @@ jobs:
           # sinyalnya bersandar pada VERSION.json semver yang beku di produksi, sehingga
           # PWA terpasang membeku tanpa satu pun tanda di layar.
           node tests/update-prompt-signal-test.js
+          node tests/pwa-delta-update-and-splitbrain-gate-test.js
           # m025-246 gelombang penyederhanaan pengalaman. Tiga gerbang, tiga lapis:
           #   tests/ux-flags-test.js    - nilai bawaan sakelar + salinan app.js tidak menyimpang
           #   tests/ux-redesign-test.js - apa yang ada DI BALIK sakelar (nav 4 tab, Home Hari ini,

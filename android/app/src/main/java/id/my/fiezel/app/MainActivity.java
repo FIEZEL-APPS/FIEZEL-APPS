@@ -257,7 +257,7 @@ public class MainActivity extends AppCompatActivity {
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(webView, true);
 
-        // Service Worker support for intercepting bundled local assets
+        // Service Worker support for intercepting virtual appassets without poisoning live fiezel.my.id SW cache
         if (WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE)) {
             try {
                 ServiceWorkerControllerCompat swController = ServiceWorkerControllerCompat.getInstance();
@@ -266,7 +266,7 @@ public class MainActivity extends AppCompatActivity {
                     @Override
                     public android.webkit.WebResourceResponse shouldInterceptRequest(@NonNull android.webkit.WebResourceRequest request) {
                         if (request.getUrl() != null && assetLoaderFactory != null) {
-                            return assetLoaderFactory.shouldInterceptRequest(request.getUrl());
+                            return assetLoaderFactory.shouldInterceptServiceWorkerRequest(request.getUrl());
                         }
                         return null;
                     }
@@ -542,8 +542,14 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // Prevent pull-to-refresh triggering when webView has scrolled down
+        // Only enable pull-to-refresh on the native offline fallback screen so downward touch gestures
+        // inside inner PWA scroll containers, onboarding, Kakijun canvas, quizzes, and Voice Studio
+        // never trigger an accidental mid-session webView.reload().
+        swipeRefreshLayout.setEnabled(isOfflineVisible);
         swipeRefreshLayout.setOnChildScrollUpCallback((parent, child) -> {
+            if (!isOfflineVisible) {
+                return true;
+            }
             if (webView != null) {
                 return webView.getScrollY() > 0 || webView.canScrollVertically(-1);
             }
@@ -624,6 +630,9 @@ public class MainActivity extends AppCompatActivity {
      */
     private void showOfflineScreen(boolean show, @Nullable String errorMessage) {
         this.isOfflineVisible = show;
+        if (swipeRefreshLayout != null) {
+            swipeRefreshLayout.setEnabled(show);
+        }
         if (offlineContainer != null) {
             offlineContainer.setVisibility(show ? View.VISIBLE : View.GONE);
         }

@@ -165,8 +165,12 @@
   function purgeStaleCaches() {
     var includeCurrentShell = !!arguments[0];
     try {
-      if (self.FiezelOfflineVault && typeof self.FiezelOfflineVault.clearVault === 'function') {
-        self.FiezelOfflineVault.clearVault();
+      if (includeCurrentShell && self.FiezelOfflineVault) {
+        if (typeof self.FiezelOfflineVault.purgeStaleBuilds === 'function' && bestBuild) {
+          self.FiezelOfflineVault.purgeStaleBuilds(bestBuild);
+        } else if (typeof self.FiezelOfflineVault.clearVault === 'function') {
+          self.FiezelOfflineVault.clearVault();
+        }
       }
     } catch (_) {}
     if (typeof caches === 'undefined' || !caches.keys) return Promise.resolve();
@@ -192,9 +196,10 @@
           if (maxNewerShellName && name === maxNewerShellName) {
             return Promise.resolve();
           }
-          // Jangan menghapus cangkang halaman aktif sebelum worker baru activated agar
-          // controller lama tidak kehilangan cangkangnya jika pemasangan masih berlangsung.
-          if (!includeCurrentShell && cacheBuildNum !== null && appBuildNum !== null && cacheBuildNum === appBuildNum) {
+          // Jangan menghapus cangkang halaman aktif sebelum worker baru benar-benar siap/activated
+          // (dan jangan hapus bila belum ada maxNewerShellName, agar installShell worker baru tetap
+          // punya oldCache untuk menyalin aset delta yang tidak berubah!).
+          if ((!includeCurrentShell || !maxNewerShellName) && cacheBuildNum !== null && appBuildNum !== null && cacheBuildNum === appBuildNum) {
             return Promise.resolve();
           }
           // Bila target rilis baru sudah diketahui dan cocok persis, pertahankan cangkang target rilis baru
@@ -204,8 +209,8 @@
           // Selain cangkang rilis terbaru itu, SEMUA cangkang shell lama WAJIB dihapus bersih!
           return caches.delete(name);
         }
-        // Cache runtime data (fiezel-v*): hapus berkas non-neural basi
-        if (name.indexOf('fiezel-v') === 0) {
+        // Cache runtime data (fiezel-v*): hapus berkas non-neural basi saat perpindahan selesai
+        if (includeCurrentShell && name.indexOf('fiezel-v') === 0) {
           return caches.open(name).then(function (cache) {
             return cache.keys().then(function (requests) {
               return Promise.all(requests.map(function (req) {
@@ -226,7 +231,7 @@
   function apply() {
     if (applying) return;
     applying = true;
-    setTimeout(function () { applying = false; }, 45000);
+    setTimeout(function () { applying = false; }, 50000);
     bindReload();
     var node = el(), btn = node && node.querySelector('#updateBannerApply');
     var laterBtn = node && node.querySelector('#updateBannerLater');
@@ -244,148 +249,143 @@
     }
     setSess('fiezel-apply-update', '1');
     if (bestBuild) setSess('fiezel-target-build', bestBuild);
-    var proceed = function () {
-      var finishing = false;
-      var triggerWorker = function (w) {
-        if (!w || typeof w.postMessage !== 'function') return false;
-        try { w.postMessage({ type: 'FIEZEL_SKIP_WAITING' }); return true; } catch (_) { return false; }
-      };
+    var finishing = false;
+    var triggerWorker = function (w) {
+      if (!w || typeof w.postMessage !== 'function') return false;
+      try { w.postMessage({ type: 'FIEZEL_SKIP_WAITING' }); return true; } catch (_) { return false; }
+    };
 
-      var finishReload = function (dropActiveShell) {
-        if (finishing) return;
-        finishing = true;
-        try {
-          var pClean = purgeStaleCaches(!!dropActiveShell);
-          if (pClean && typeof pClean.then === 'function') {
-            pClean.then(reloadIfApproved).catch(reloadIfApproved);
-            return;
-          }
-        } catch (_) {}
-        reloadIfApproved();
-      };
+    var finishReload = function (dropActiveShell) {
+      if (finishing) return;
+      finishing = true;
+      try {
+        var pClean = purgeStaleCaches(!!dropActiveShell);
+        if (pClean && typeof pClean.then === 'function') {
+          var cleanCeiling = setTimeout(reloadIfApproved, 1500);
+          pClean.then(function () {
+            clearTimeout(cleanCeiling);
+            reloadIfApproved();
+          }).catch(function () {
+            clearTimeout(cleanCeiling);
+            reloadIfApproved();
+          });
+          return;
+        }
+      } catch (_) {}
+      reloadIfApproved();
+    };
 
-      var promoteWorker = function (w) {
-        if (!w) return false;
-        if (w.state === 'activated') {
-          finishReload(true);
-          return true;
-        }
-        var postInstallTimer = 0;
-        var installCeilingTimer = 0;
-        var armActivationCeiling = function () {
-          if (postInstallTimer) return;
-          postInstallTimer = setTimeout(function () {
-            finishReload(w.state === 'activated');
-          }, 4500);
-        };
-        var onState = function () {
-          if (w.state === 'installed') {
-            if (installCeilingTimer) { clearTimeout(installCeilingTimer); installCeilingTimer = 0; }
-            triggerWorker(w);
-            armActivationCeiling();
-          } else if (w.state === 'activated') {
-            if (installCeilingTimer) { clearTimeout(installCeilingTimer); installCeilingTimer = 0; }
-            if (postInstallTimer) { clearTimeout(postInstallTimer); postInstallTimer = 0; }
-            if (typeof w.removeEventListener === 'function') w.removeEventListener('statechange', onState);
-            finishReload(true);
-          } else if (w.state === 'redundant') {
-            if (installCeilingTimer) { clearTimeout(installCeilingTimer); installCeilingTimer = 0; }
-            if (postInstallTimer) { clearTimeout(postInstallTimer); postInstallTimer = 0; }
-            if (typeof w.removeEventListener === 'function') w.removeEventListener('statechange', onState);
-            finishReload(true);
-          }
-        };
-        if (typeof w.addEventListener === 'function') {
-          w.addEventListener('statechange', onState);
-        }
-        if (w.state === 'installed' || !w.state) {
+    var promoteWorker = function (w) {
+      if (!w) return false;
+      if (w.state === 'activated') {
+        finishReload(true);
+        return true;
+      }
+      var postInstallTimer = 0;
+      var installCeilingTimer = 0;
+      var armActivationCeiling = function () {
+        if (postInstallTimer) return;
+        postInstallTimer = setTimeout(function () {
+          finishReload(w.state === 'activated');
+        }, 4500);
+      };
+      var onState = function () {
+        if (w.state === 'installed') {
+          if (installCeilingTimer) { clearTimeout(installCeilingTimer); installCeilingTimer = 0; }
           triggerWorker(w);
           armActivationCeiling();
-          return true;
+        } else if (w.state === 'activated') {
+          if (installCeilingTimer) { clearTimeout(installCeilingTimer); installCeilingTimer = 0; }
+          if (postInstallTimer) { clearTimeout(postInstallTimer); postInstallTimer = 0; }
+          if (typeof w.removeEventListener === 'function') w.removeEventListener('statechange', onState);
+          finishReload(true);
+        } else if (w.state === 'redundant') {
+          if (installCeilingTimer) { clearTimeout(installCeilingTimer); installCeilingTimer = 0; }
+          if (postInstallTimer) { clearTimeout(postInstallTimer); postInstallTimer = 0; }
+          if (typeof w.removeEventListener === 'function') w.removeEventListener('statechange', onState);
+          finishReload(false);
         }
-        if (w.state === 'installing') {
-          installCeilingTimer = setTimeout(function () {
-            if (w.state === 'installed') {
-              triggerWorker(w);
-              armActivationCeiling();
-            } else {
-              finishReload(w.state === 'activated');
-            }
-          }, 35000);
-          return true;
-        }
+      };
+      if (typeof w.addEventListener === 'function') {
+        w.addEventListener('statechange', onState);
+      }
+      if (w.state === 'installed' || !w.state) {
         triggerWorker(w);
         armActivationCeiling();
         return true;
-      };
-
-      if (pendingWorker && pendingWorker.state !== 'redundant' && promoteWorker(pendingWorker)) {
-        return;
       }
-
-      if (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === 'function') {
-        navigator.serviceWorker.getRegistration().then(function (reg) {
-          if (!reg) {
-            finishReload(true);
-            return;
+      if (w.state === 'installing') {
+        installCeilingTimer = setTimeout(function () {
+          if (w.state === 'installed') {
+            triggerWorker(w);
+            armActivationCeiling();
+          } else {
+            finishReload(w.state === 'activated');
           }
-
-          // Kasus 1: Worker baru sudah berstatus waiting
-          if (reg.waiting && promoteWorker(reg.waiting)) {
-            return;
-          }
-
-          // Kasus 2: Worker baru sedang menginstal (installing)
-          if (reg.installing && promoteWorker(reg.installing)) {
-            return;
-          }
-
-          // Kasus 3: Worker baru belum mulai diunduh (misal banner muncul dari BUILD-VERSION.json)
-          var handled = false;
-          if (typeof reg.update === 'function') {
-            reg.addEventListener('updatefound', function onUpdateFound() {
-              reg.removeEventListener('updatefound', onUpdateFound);
-              var nw = reg.installing || reg.waiting;
-              if (nw && !handled) {
-                handled = true;
-                promoteWorker(nw);
-              }
-            });
-            Promise.resolve(reg.update()).then(function () {
-              if (!handled && (reg.waiting || reg.installing)) {
-                handled = true;
-                promoteWorker(reg.waiting || reg.installing);
-              }
-            }).catch(function () {});
-          }
-
-          // Jaring pengaman: muat ulang hanya jika setelah 6 detik tetap tidak ada worker baru
-          setTimeout(function () {
-            if (!handled && !(reg.waiting || reg.installing)) finishReload(false);
-          }, 6000);
-        }).catch(function () {
-          finishReload(false);
-        });
-      } else {
-        finishReload(true);
+        }, 45000);
+        return true;
       }
+      triggerWorker(w);
+      armActivationCeiling();
+      return true;
     };
-    try {
-      var p = purgeStaleCaches();
-      if (p && typeof p.then === 'function') {
-        var timer = setTimeout(proceed, 1500);
-        p.then(function () {
-          clearTimeout(timer);
-          proceed();
-        }).catch(function () {
-          clearTimeout(timer);
-          proceed();
-        });
-      } else {
-        proceed();
-      }
-    } catch (_) {
-      proceed();
+
+    if (pendingWorker && pendingWorker.state !== 'redundant' && promoteWorker(pendingWorker)) {
+      return;
+    }
+
+    if (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === 'function') {
+      navigator.serviceWorker.getRegistration().then(function (reg) {
+        if (!reg) {
+          finishReload(true);
+          return;
+        }
+
+        // Kasus 1: Worker baru sudah berstatus waiting
+        if (reg.waiting && promoteWorker(reg.waiting)) {
+          return;
+        }
+
+        // Kasus 2: Worker baru sedang menginstal (installing) -> biarkan selesaikan delta-precache dulu!
+        if (reg.installing && promoteWorker(reg.installing)) {
+          return;
+        }
+
+        // Kasus 3: Worker baru belum mulai diunduh (misal banner muncul dari BUILD-VERSION.json)
+        var handled = false;
+        if (typeof reg.update === 'function') {
+          reg.addEventListener('updatefound', function onUpdateFound() {
+            reg.removeEventListener('updatefound', onUpdateFound);
+            var nw = reg.installing || reg.waiting;
+            if (nw && !handled) {
+              handled = true;
+              promoteWorker(nw);
+            }
+          });
+          Promise.resolve(reg.update()).then(function () {
+            if (!handled && (reg.waiting || reg.installing)) {
+              handled = true;
+              promoteWorker(reg.waiting || reg.installing);
+            }
+          }).catch(function () {});
+        }
+
+        // Jaring pengaman: muat ulang HANYA jika setelah 10 detik tetap tidak ada worker baru sama sekali
+        setTimeout(function () {
+          if (!handled) {
+            if (reg.waiting || reg.installing) {
+              handled = true;
+              promoteWorker(reg.waiting || reg.installing);
+            } else {
+              finishReload(false);
+            }
+          }
+        }, 10000);
+      }).catch(function () {
+        finishReload(false);
+      });
+    } else {
+      finishReload(true);
     }
   }
 
