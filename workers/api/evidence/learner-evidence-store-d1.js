@@ -175,6 +175,21 @@ function placeholders(count, start) {
   return out.join(', ');
 }
 
+/**
+ * Pecah daftar sub ke batch <= 80 agar tidak pernah menabrak batas keras Cloudflare D1
+ * (maksimum 100 variabel ikat per pernyataan SQL — yang sebelumnya membuat >100 murid
+ * gagal mengambil nama dan email Google secara senyap).
+ */
+const D1_IN_CHUNK = 80;
+function chunkSubs(list) {
+  const clean = Array.isArray(list) ? list.filter(Boolean) : [];
+  const chunks = [];
+  for (let i = 0; i < clean.length; i += D1_IN_CHUNK) {
+    chunks.push(clean.slice(i, i + D1_IN_CHUNK));
+  }
+  return chunks;
+}
+
 /* ============================================================ nama learner == */
 
 /**
@@ -204,12 +219,13 @@ export async function readLearnerName(db, sub) {
  * ditelan pemanggil: direktori tanpa nama tetap berguna, direktori yang hilang tidak.
  */
 export async function readLearnerNames(db, subs) {
-  const list = Array.isArray(subs) ? subs.filter(Boolean) : [];
-  if (!list.length) return new Map();
-  const sql = 'SELECT sub, name FROM learner_name WHERE sub IN (' + placeholders(list.length, 1) + ')';
-  const res = await db.prepare(sql).bind(...list).all();
+  const batches = chunkSubs(subs);
   const out = new Map();
-  for (const r of (res && res.results) || []) out.set(r.sub, r.name);
+  for (const batch of batches) {
+    const sql = 'SELECT sub, name FROM learner_name WHERE sub IN (' + placeholders(batch.length, 1) + ')';
+    const res = await db.prepare(sql).bind(...batch).all();
+    for (const r of (res && res.results) || []) out.set(r.sub, r.name);
+  }
   return out;
 }
 
@@ -284,10 +300,12 @@ export async function readLearnerDirectory(db, sinceDay, limit) {
     if (candidates.length > 0) {
       const revokedSubs = new Set();
       try {
-        const cSql = 'SELECT sub, revoked_at FROM learner_evidence_consent WHERE sub IN (' + placeholders(candidates.length, 1) + ')';
-        const cRes = await db.prepare(cSql).bind(...candidates.map((c) => c.sub)).all();
-        for (const c of (cRes && cRes.results) || []) {
-          if (c.revoked_at !== null && c.revoked_at !== undefined) revokedSubs.add(c.sub);
+        for (const batch of chunkSubs(candidates.map((c) => c.sub))) {
+          const cSql = 'SELECT sub, revoked_at FROM learner_evidence_consent WHERE sub IN (' + placeholders(batch.length, 1) + ')';
+          const cRes = await db.prepare(cSql).bind(...batch).all();
+          for (const c of (cRes && cRes.results) || []) {
+            if (c.revoked_at !== null && c.revoked_at !== undefined) revokedSubs.add(c.sub);
+          }
         }
       } catch (_) {}
       for (const nr of candidates) {
@@ -317,10 +335,12 @@ export async function readLearnerDirectory(db, sinceDay, limit) {
       if (emailCandidates.length > 0) {
         const revokedSubs = new Set();
         try {
-          const cSql = 'SELECT sub, revoked_at FROM learner_evidence_consent WHERE sub IN (' + placeholders(emailCandidates.length, 1) + ')';
-          const cRes = await db.prepare(cSql).bind(...emailCandidates.map((c) => c.sub)).all();
-          for (const c of (cRes && cRes.results) || []) {
-            if (c.revoked_at !== null && c.revoked_at !== undefined) revokedSubs.add(c.sub);
+          for (const batch of chunkSubs(emailCandidates.map((c) => c.sub))) {
+            const cSql = 'SELECT sub, revoked_at FROM learner_evidence_consent WHERE sub IN (' + placeholders(batch.length, 1) + ')';
+            const cRes = await db.prepare(cSql).bind(...batch).all();
+            for (const c of (cRes && cRes.results) || []) {
+              if (c.revoked_at !== null && c.revoked_at !== undefined) revokedSubs.add(c.sub);
+            }
           }
         } catch (_) {}
         for (const er of emailCandidates) {
@@ -354,16 +374,54 @@ export async function readLearnerDirectory(db, sinceDay, limit) {
 
   const profiles = new Map();
   try {
-    const sql = 'SELECT sub, handle, display_name FROM social_profile WHERE sub IN (' + placeholders(subs.length, 1) + ')';
-    const got = await db.prepare(sql).bind(...subs).all();
-    for (const p of (got && got.results) || []) profiles.set(p.sub, p);
+    for (const batch of chunkSubs(subs)) {
+      const sql = 'SELECT sub, handle, display_name FROM social_profile WHERE sub IN (' + placeholders(batch.length, 1) + ')';
+      const got = await db.prepare(sql).bind(...batch).all();
+      for (const p of (got && got.results) || []) profiles.set(p.sub, p);
+    }
   } catch { /* lane sosial belum ada = cadangan tidak tersedia, bukan direktori gagal */ }
+
+  // Cadangan tambahan dari universal_leaderboard & auth_account agar murid yang sudah punya
+  // nama tampilan / username unik (m025-821) tidak jatuh menjadi "murid <8 hex>"
+  try {
+    for (const batch of chunkSubs(subs)) {
+      const sql = 'SELECT sub, handle, display_name FROM universal_leaderboard WHERE sub IN (' + placeholders(batch.length, 1) + ')';
+      const got = await db.prepare(sql).bind(...batch).all();
+      for (const lb of (got && got.results) || []) {
+        const cur = profiles.get(lb.sub) || {};
+        profiles.set(lb.sub, {
+          sub: lb.sub,
+          display_name: cur.display_name || lb.display_name || null,
+          handle: cur.handle || lb.handle || null
+        });
+      }
+    }
+  } catch { /* universal_leaderboard opsional */ }
+
+  try {
+    for (const batch of chunkSubs(subs)) {
+      const sql = 'SELECT sub, login_handle FROM auth_account WHERE sub IN (' + placeholders(batch.length, 1) + ')';
+      const got = await db.prepare(sql).bind(...batch).all();
+      for (const ac of (got && got.results) || []) {
+        const cur = profiles.get(ac.sub) || {};
+        if (!cur.handle && ac.login_handle) {
+          profiles.set(ac.sub, {
+            sub: ac.sub,
+            display_name: cur.display_name || null,
+            handle: ac.login_handle
+          });
+        }
+      }
+    }
+  } catch { /* auth_account opsional */ }
 
   const emails = new Map();
   try {
-    const sql = 'SELECT sub, email FROM auth_email WHERE sub IN (' + placeholders(subs.length, 1) + ')';
-    const got = await db.prepare(sql).bind(...subs).all();
-    for (const em of (got && got.results) || []) emails.set(em.sub, em.email);
+    for (const batch of chunkSubs(subs)) {
+      const sql = 'SELECT sub, email FROM auth_email WHERE sub IN (' + placeholders(batch.length, 1) + ')';
+      const got = await db.prepare(sql).bind(...batch).all();
+      for (const em of (got && got.results) || []) emails.set(em.sub, em.email);
+    }
   } catch { /* auth_email belum ada = fail-soft */ }
 
   return rows.map((r) => {

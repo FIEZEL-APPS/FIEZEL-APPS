@@ -70,6 +70,14 @@ export async function routeConfig(ctx) {
   if (snapshot.banner && snapshot.banner.active === true) {
     payload.maintenanceBanner = snapshot.banner;
   }
+  if (
+    snapshot.selfHeal &&
+    snapshot.selfHeal.active === true &&
+    snapshot.selfHeal.epoch > 0 &&
+    snapshot.selfHeal.expiresAt > Number(ctx.now || Date.now())
+  ) {
+    payload.selfHeal = snapshot.selfHeal;
+  }
 
   return jsonResponse(
     payload,

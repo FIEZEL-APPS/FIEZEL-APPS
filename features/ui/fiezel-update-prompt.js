@@ -353,7 +353,7 @@
 
         // Kasus 3: Worker baru belum mulai diunduh (misal banner muncul dari BUILD-VERSION.json)
         var handled = false;
-        if (typeof reg.update === 'function') {
+        if (typeof reg.update === 'function' && (reg.active || reg.waiting)) {
           reg.addEventListener('updatefound', function onUpdateFound() {
             reg.removeEventListener('updatefound', onUpdateFound);
             var nw = reg.installing || reg.waiting;
@@ -362,7 +362,9 @@
               promoteWorker(nw);
             }
           });
-          Promise.resolve(reg.update()).then(function () {
+          Promise.resolve().then(function () {
+            return reg.update();
+          }).then(function () {
             if (!handled && (reg.waiting || reg.installing)) {
               handled = true;
               promoteWorker(reg.waiting || reg.installing);
@@ -571,8 +573,8 @@
         if (kind === 'build') bestBuild = remote.build;
         if (kind === 'semver') bestRemote = remote.version;
         if (reg && watchRegistration(reg, remote)) return true;
-        var updatePromise = (reg && typeof reg.update === 'function')
-          ? Promise.resolve(reg.update()).catch(function () {})
+        var updatePromise = (reg && typeof reg.update === 'function' && (reg.active || reg.waiting))
+          ? Promise.resolve().then(function () { return reg.update(); }).catch(function () {})
           : Promise.resolve();
         return updatePromise.then(function () {
           if (reg && reg.waiting) return show(reg.waiting, remote);

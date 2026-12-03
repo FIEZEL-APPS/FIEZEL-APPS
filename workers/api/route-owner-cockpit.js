@@ -19,6 +19,11 @@ import { accountCapNeurons, readAccountDay } from './ai/ai-account-budget.js';
 import { sweepExpiredReservations, reconcileHeld } from './quota/quota-store-d1.js';
 import { inspectVoicePoolHealth, flushVoicePoolCooldowns } from './voice/route-voice-live.js';
 import { ensureOwnerCommandSchema, countBlockedModeratedUsers } from './route-owner-users.js';
+import {
+  isSyntheticNoiseIncident,
+  diagnoseIncident,
+  executeAegisRemediation
+} from './aegis-remediator.js';
 
 export const OWNER_SYSTEM_COCKPIT_PATH = '/api/owner/system-cockpit';
 export const OWNER_EMERGENCY_PATH = '/api/owner/emergency';
@@ -154,8 +159,8 @@ export async function listSystemIncidents(db, limit = 50) {
       ).all()
     ]);
     return {
-      open: (openRes && openRes.results) || [],
-      recentResolved: (resolvedRes && resolvedRes.results) || []
+      open: ((openRes && openRes.results) || []).map((inc) => Object.assign({}, inc, { diagnosis: diagnoseIncident(inc) })),
+      recentResolved: ((resolvedRes && resolvedRes.results) || []).map((inc) => Object.assign({}, inc, { diagnosis: diagnoseIncident(inc) }))
     };
   } catch (_) {
     return { open: [], recentResolved: [] };
@@ -244,12 +249,16 @@ async function readRawFlagsSnapshot(env) {
           updatedAt: Number(stored.banner.updatedAt) || 0
         }
       : null;
+    const selfHeal = stored.selfHeal && typeof stored.selfHeal === 'object' && stored.selfHeal.active === true
+      ? stored.selfHeal
+      : null;
     return {
       kvBound: true,
       storedExists: true,
       flags: mergeFlags(clientDefaults, stored.flags),
       enabled: mergeFlags(killDefaults, stored.enabled),
-      banner
+      banner,
+      selfHeal
     };
   } catch (_) {
     return empty;
@@ -272,8 +281,10 @@ export async function routeOwnerSystemCockpit(ctx) {
   const todayCron = cronDayKey(nowMs);
   const fromCron = shiftCronDay(todayCron, -6);
 
+  // Ukur latensi murni D1 sebelum gelombang kueri paralel agar tidak terdistorsi antrean single-thread D1
+  const coreProbe = await probeDbBinding(db);
+
   const [
-    coreProbe,
     statsProbe,
     evidenceProbe,
     neuronDay,
@@ -288,7 +299,6 @@ export async function routeOwnerSystemCockpit(ctx) {
     unreadMsgRow,
     heldLeasesRow
   ] = await Promise.all([
-    probeDbBinding(db),
     probeDbBinding(ctx.env && (ctx.env.STATS_DB || ctx.env.ANALYTICS_DB)),
     probeDbBinding(ctx.env && ctx.env.EVIDENCE_DB),
     db ? readAccountDay(db, nowMs) : Promise.resolve(null),
@@ -466,8 +476,8 @@ export async function routeOwnerSystemCockpit(ctx) {
       engineId: 'ENG-07',
       title: `${openIncidents.length} Insiden Crash Sistem Terdeteksi (${topCrash.code})`,
       detail: `${topCrash.message} (${topCrash.occurrences}x kejadian pada ${topCrash.route || 'runtime'})`,
-      actionLabel: 'Tandai Semua Insiden Ditangani',
-      actionPayload: { emergencyAction: 'clear_incidents' }
+      actionLabel: 'Perbaiki Akar Masalah Otomatis',
+      actionPayload: { emergencyAction: 'auto_heal_all' }
     });
   } else if (openIncidents.length > 0) {
     eng7Status = 'CAUTION';
@@ -477,8 +487,8 @@ export async function routeOwnerSystemCockpit(ctx) {
       engineId: 'ENG-07',
       title: `${openIncidents.length} Peringatan Klien Belum Ditangani`,
       detail: openIncidents[0].message,
-      actionLabel: 'Bersihkan Alarm Insiden',
-      actionPayload: { emergencyAction: 'clear_incidents' }
+      actionLabel: 'Perbaiki Akar Masalah Otomatis',
+      actionPayload: { emergencyAction: 'auto_heal_all' }
     });
   }
 
@@ -588,6 +598,9 @@ export async function routeOwnerSystemCockpit(ctx) {
       flags: flagsSnap.flags,
       enabled: flagsSnap.enabled,
       banner: flagsSnap.banner,
+      selfHeal: flagsSnap.selfHeal && (!flagsSnap.selfHeal.expiresAt || Number(flagsSnap.selfHeal.expiresAt) > nowMs)
+        ? flagsSnap.selfHeal
+        : null,
       deployVars: {
         FEATURE_AI: String((ctx.env && ctx.env.FEATURE_AI) || 'off'),
         FEATURE_TTS: String((ctx.env && ctx.env.FEATURE_TTS) || 'off'),
@@ -695,6 +708,9 @@ export async function routeOwnerEmergency(ctx) {
 
     const toStore = { flags: nextFlags, enabled: nextEnabled };
     if (nextBanner) toStore.banner = nextBanner;
+    if (snap.selfHeal && snap.selfHeal.active === true && Number(snap.selfHeal.expiresAt) > nowMs) {
+      toStore.selfHeal = snap.selfHeal;
+    }
     await kv.put(FLAGS_KV_KEY, JSON.stringify(toStore));
 
     return jsonResponse({
@@ -751,6 +767,17 @@ export async function routeOwnerEmergency(ctx) {
       .run()
       .catch(() => {});
     return jsonResponse({ ok: true, emergencyAction: 'unlock_logins' }, opt);
+  }
+
+  if (action === 'remediate_incident' || action === 'auto_heal_all') {
+    const result = await executeAegisRemediation({
+      db,
+      kv,
+      nowMs,
+      incidentId: String(body.incidentId || '').trim(),
+      mode: action === 'auto_heal_all' ? 'auto_heal_all' : 'single'
+    });
+    return jsonResponse(result, opt);
   }
 
   if (action === 'resolve_incident') {
@@ -820,6 +847,9 @@ export async function routeClientCrashTelemetry(ctx) {
   if (!db) return jsonResponse({ ok: true, accepted: false }, { status: 202, ...opt });
 
   const v = parsed.value;
+  if (isSyntheticNoiseIncident(v)) {
+    return jsonResponse({ ok: true, accepted: false, ignoredNoise: true }, { status: 202, ...opt });
+  }
   const res = await recordSystemIncident(db, {
     source: v.source === 'voice_studio' ? 'voice_studio' : 'pwa_client',
     severity: 'warning',
