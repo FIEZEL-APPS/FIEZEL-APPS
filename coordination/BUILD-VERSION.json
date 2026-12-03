@@ -1,7 +1,7 @@
 {
-  "version": "m025-824",
-  "claimedBy": "branch fix/pwa-installed-blank-screen-selfheal-m025-824",
-  "claimedAt": "2026-12-03T07:37:28.207Z",
-  "reason": "fix(pwa,ci): eliminate installed-PWA blank screen, harden IDB timeouts, and isolate boot fetches",
+  "version": "m025-825",
+  "claimedBy": "branch feat/multilingual-home-ui",
+  "claimedAt": "2026-12-03T12:48:47.685Z",
+  "reason": "feat(ui): multilingual home minimal flat-vector silhouettes & tactile topbar",
   "protocol": "Jangan pernah mengetik nomor build langsung ke sw.js, core-config.js, atau fiezel-diag-panel.js. Jalankan `node tools/bump-build.mjs \"<alasan singkat>\"`. Ia mengambil versi dari origin/main, menaikkan satu, lalu menulis KEEMPAT tempat sekaligus. Kalau dua sesi menaikkan bersamaan, konfliknya jatuh di berkas 8 baris ini - bukan di sw.js atau style.css."
 }
