@@ -431,80 +431,10 @@
    FIEZEL MANDARIN ACADEMY WHOLE-APP THEME & INTEGRATION TOKENS
    ========================================================================== */
 
-body.fz-course-zh #topBrandTag,
-body.fz-course-zh .fiezel-brand-tag {
-  background: linear-gradient(135deg, #BE123C 0%, #E11D48 100%) !important;
-  color: #FFFFFF !important;
-  border: 1px solid #FDA4AF !important;
-  box-shadow: 0 2px 8px rgba(190, 18, 60, 0.25) !important;
-  letter-spacing: 0.04em !important;
-  font-family: var(--fz-font-cjk) !important;
-  font-weight: 800 !important;
-}
-
-body.fz-course-zh .course-switch-btn {
-  border-color: #FDA4AF !important;
-  background: #FFF1F2 !important;
-  color: #9F1239 !important;
-}
-
-body.fz-course-zh .active-level-control strong {
-  color: #BE123C !important;
-  font-weight: 800 !important;
-}
-
-body.fz-course-zh .fz-vissol-tile.is-vocab .fz-vissol-tile-icon {
-  background: #E0F2FE !important;
-  color: #0284C7 !important;
-  font-family: var(--fz-font-cjk) !important;
-  font-weight: 900 !important;
-  font-size: 15px !important;
-}
-
-body.fz-course-zh .fz-vissol-tile.is-grammar .fz-vissol-tile-icon {
-  background: #DCFCE7 !important;
-  color: #16A34A !important;
-  font-family: var(--fz-font-cjk) !important;
-  font-weight: 900 !important;
-  font-size: 15px !important;
-}
-
-body.fz-course-zh .fz-vissol-tile.is-reading .fz-vissol-tile-icon {
-  background: #FFEDD5 !important;
-  color: #EA580C !important;
-  font-family: var(--fz-font-cjk) !important;
-  font-weight: 900 !important;
-  font-size: 15px !important;
-}
-
-body.fz-course-zh .fz-vissol-tile.is-listening .fz-vissol-tile-icon {
-  background: #FEE2E2 !important;
-  color: #DC2626 !important;
-  font-family: var(--fz-font-cjk) !important;
-  font-weight: 900 !important;
-  font-size: 15px !important;
-}
-
-body.fz-course-zh .bottomnav .nav.active {
-  color: #BE123C !important;
-}
-
-body.fz-course-zh #navActivePill {
-  background: #BE123C !important;
-}
-
-body.fz-course-zh .primary {
-  background: #BE123C !important;
-  border-color: #9F1239 !important;
-}
-
-body.fz-course-zh .primary:hover {
-  background: #9F1239 !important;
-}
-
+/* Mandarin Course: Uses Unified FIEZEL Brand Visual Identity (One Brand, One Design System, Three Courses) */
 body.fz-course-zh .fz-aurora-word {
   font-family: var(--fz-font-cjk) !important;
-  font-weight: 900 !important;
+  font-weight: 800 !important;
 }
 
 /* Mandarin Latihan Launcher Cards (100% Parity with Japanese Renshu) */

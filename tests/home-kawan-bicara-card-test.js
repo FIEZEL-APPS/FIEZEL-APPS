@@ -91,6 +91,8 @@ assert.ok(/\.today-home-cockpit\.today-home-cockpit > #heroCard\.fz-arah2-cmd-ca
 const globalBtn = css.split('\n').filter((l) => /^button:not\(\.primary\)/.test(l));
 assert.ok(globalBtn.length >= 2 && globalBtn.every((l) => l.indexOf(':not(.fz-kawan-cta)') !== -1), 'CTA dikecualikan dari gaya tombol global');
 assert.ok(/prefers-reduced-motion: reduce\)[\s\S]{0,200}fz-kawan-avatar/.test(css), 'animasi menghormati reduced-motion');
-console.log('✓ tata letak & tombol');
+assert.ok(/is-vocab-art/.test(app) && /is-grammar-art/.test(app) && /is-reading-art/.test(app) && /is-listening-art/.test(app) && /is-progres-art/.test(app) && /is-kelasku-art/.test(app) && /is-kawan-art/.test(app) && /is-session-art/.test(app), 'seluruh kartu Beranda memiliki siluet flat-vector khusus');
+assert.ok(/Xiao Mochi/.test(fnSrc) && /Coach Alex/.test(fnSrc) && /Sensei Nanami/.test(fnSrc), 'Kawan Bicara mendukung persona multibahasa JA/EN/ZH');
+console.log('✓ tata letak, siluet vektor, & persona multibahasa');
 
 console.log('ALL KAWAN BICARA HOME CARD TESTS PASSED (5/5).');

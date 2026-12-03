@@ -98,15 +98,17 @@
     test: '<rect class="fz-fill" x="4.5" y="3.5" width="15" height="17" rx="3" opacity="0.18"/>' +
       '<rect class="fz-line" x="4.5" y="3.5" width="15" height="17" rx="3"/>' +
       '<path class="fz-line" d="M8.5 8.5h7M8.5 12h4.2M9 16l1.8 1.8L15.5 13"/>',
-    progress: '<circle class="fz-fill" cx="12" cy="12" r="9" opacity="0.15"/>' +
-      '<circle class="fz-line" cx="12" cy="12" r="9"/>' +
-      '<path class="fz-line" d="m7.5 12h2.5l1.6-3.8 2.4 7.6 1.8-3.8h2.7"/>',
+    progress: '<rect class="fz-fill" x="15.5" y="5.5" width="3.5" height="13.5" rx="1.5" opacity="0.26"/>' +
+      '<rect class="fz-line" x="5" y="13" width="3.5" height="6" rx="1.5"/>' +
+      '<rect class="fz-line" x="10.25" y="9.5" width="3.5" height="9.5" rx="1.5"/>' +
+      '<rect class="fz-line" x="15.5" y="5.5" width="3.5" height="13.5" rx="1.5"/>',
     home: '<path class="fz-fill" d="M12 3.8 20.5 10.5v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-8.5z" opacity="0.12"/>' +
       '<path class="fz-line" d="M3.5 10.5 12 3.8l8.5 6.7v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>' +
       '<path class="fz-line" d="M9.5 21v-5.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5V21"/>',
-    vocab: '<rect class="fz-fill" x="3.6" y="3.6" width="16.8" height="16.8" rx="4.4"/>' +
-      '<rect class="fz-line" x="3.6" y="3.6" width="16.8" height="16.8" rx="4.4"/>' +
-      '<path class="fz-line" d="M8.4 16.2 12 7.4l3.6 8.8M9.7 13.6h4.6"/>',
+    vocab: '<rect class="fz-fill" x="4.5" y="6" width="12.5" height="14" rx="3" opacity="0.22"/>' +
+      '<path class="fz-line" d="M8 6V5a2.5 2.5 0 0 1 2.5-2.5h6A2.5 2.5 0 0 1 19 5v10.5a2.5 2.5 0 0 1-2.5 2.5H17"/>' +
+      '<rect class="fz-line" x="4.5" y="6" width="12.5" height="14" rx="3"/>' +
+      '<path class="fz-line" d="M7.8 11h6M7.8 14.5h4"/>',
     grammar: '<path class="fz-fill" d="M6 3.9h12a3.3 3.3 0 0 1 3.3 3.3v6.2a3.3 3.3 0 0 1-3.3 3.3h-4.6L8.5 20.4v-3.7H6a3.3 3.3 0 0 1-3.3-3.3V7.2A3.3 3.3 0 0 1 6 3.9Z"/>' +
       '<path class="fz-line" d="M6 3.9h12a3.3 3.3 0 0 1 3.3 3.3v6.2a3.3 3.3 0 0 1-3.3 3.3h-4.6L8.5 20.4v-3.7H6a3.3 3.3 0 0 1-3.3-3.3V7.2A3.3 3.3 0 0 1 6 3.9Z"/>' +
       '<path class="fz-line" d="M7.6 8.9h8.8M7.6 12.3h5.4"/>',
@@ -117,9 +119,11 @@
       '<path class="fz-line" d="M8.9 3.9 15.1 6.4l5.3-2.2v12.6l-5.3 2.2-6.2-2.5-5.3 2.2V6.1z"/>' +
       '<path class="fz-line" d="M8.9 3.9v14.6M15.1 6.4V21"/>',
     /* Empat skill inti tes */
-    listening: '<path class="fz-fill" d="M7.6 10.6a4.4 4.4 0 1 1 8.8 0c0 2-1 2.7-1.8 3.6-.7.8-1 1.5-1 2.6a2.2 2.2 0 0 1-4.4 0z"/>' +
-      '<path class="fz-line" d="M7.6 10.4a4.4 4.4 0 0 1 8.8.2c0 2-1 2.7-1.8 3.6-.7.8-1 1.5-1 2.6a2.2 2.2 0 0 1-4.3.5"/>' +
-      '<path class="fz-line" d="M10.4 10.6a1.7 1.7 0 0 1 3.2.4"/><path class="fz-line" d="M19 8.2c.8 1.2 1.2 2.5 1.2 3.9"/>',
+    listening: '<rect class="fz-fill" x="4" y="12" width="4" height="6.5" rx="2" opacity="0.24"/>' +
+      '<rect class="fz-fill" x="16" y="12" width="4" height="6.5" rx="2" opacity="0.24"/>' +
+      '<path class="fz-line" d="M4.5 13.5V12a7.5 7.5 0 0 1 15 0v1.5"/>' +
+      '<rect class="fz-line" x="4" y="12" width="4" height="6.5" rx="2"/>' +
+      '<rect class="fz-line" x="16" y="12" width="4" height="6.5" rx="2"/>',
     speaking: '<rect class="fz-fill" x="9.4" y="3.6" width="5.2" height="9.4" rx="2.6"/>' +
       '<rect class="fz-line" x="9.4" y="3.6" width="5.2" height="9.4" rx="2.6"/>' +
       '<path class="fz-line" d="M6.4 11.4a5.6 5.6 0 0 0 11.2 0M12 17v3.2M9.4 20.2h5.2"/>',
