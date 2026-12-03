@@ -9860,15 +9860,13 @@ function openApp(){
   const cl=x=>x?.classList;
   if(appOpened){
     cl(document.documentElement)?.remove('fz-booting');cl(document.body)?.remove('fz-booting','fz-auth-open','auth-locked','notification-locked');cl(document.documentElement)?.add('fz-app-open');cl(document.body)?.add('fz-app-open');
-    if(!hasLiveQuizDom()&&!$("app")?.children?.length){state.quizActive=false;state.quizType=null;render()}
-    try{dismissBootSplash()}catch(_){}
+    try{self.__fiezelEnsureRendered?.();dismissBootSplash()}catch(_){}
     return true;
   }
   appOpened=true;
   cl(document.body)?.remove('fz-auth-open','auth-locked','notification-locked');
   if(isVerifiedTeacher()){state.view='tutor';try{self.FiezelTeacherShell?.ensureCss?.()}catch(_){}document.body?.classList?.add?.('fz-teacher-mode')}else{try{ensureCohortGemGrants(false)}catch(_){}}
-  if(!hasLiveQuizDom()){state.quizActive=false;state.quizType=null}
-  notifyAppUpdateIfNew();if((!state.quizActive&&!stageStack.length)||!$("app")?.children?.length)render();
+  if(!hasLiveQuizDom()){state.quizActive=false;state.quizType=null}notifyAppUpdateIfNew();if((!state.quizActive&&!stageStack.length)||!$("app")?.children?.length)render();
   cl(document.documentElement)?.add('fz-app-open');cl(document.body)?.add('fz-app-open');
   try{dismissBootSplash()}catch(_){}
   cl(document.documentElement)?.remove('fz-booting');cl(document.body)?.remove('fz-booting');
