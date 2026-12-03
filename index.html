@@ -33,7 +33,7 @@
   <meta name="theme-color" content="#1B1418">
   <!-- Mode gelap dihapus: color-scheme dipaku light agar kontrol form/scrollbar selalu terang. -->
   <meta name="color-scheme" content="light">
-  <meta name="fz-build" content="m025-823">
+  <meta name="fz-build" content="m025-824">
   <meta name="description" content="FIEZEL adalah aplikasi belajar bahasa adaptif: kursus Bahasa Inggris (CEFR A1–C2) dan Bahasa Jepang (JLPT N5–N4), dengan vocabulary, grammar, reading, dan AI Tutor. Gratis dan bisa dipakai offline.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -960,7 +960,7 @@ html.fz-booting #globalSky {
       try {
         if (!window.__fiezelBootFetchGuard && typeof window.fetch === 'function') {
           var nativeFetch = window.fetch.bind(window);
-          var bootFetchTimeoutMs = 12000;
+          var bootFetchTimeoutMs = 25000;
           var settleBootFetch = function (promise, controller, cleanup) {
             var timeout = 0;
             var guard = new Promise(function (_, reject) {
@@ -1012,7 +1012,30 @@ html.fz-booting #globalSky {
                 }
               } catch (e) {}
             }
-            var responsePromise = settleBootFetch(nativeFetch(input, options), controller, cleanupSignal);
+            var doSingleJsonFetch = function () {
+              return settleBootFetch(nativeFetch(input, options), controller, cleanupSignal).then(function (firstRes) {
+                if (firstRes && !firstRes.ok && firstRes.status >= 500) {
+                  var httpErr = new Error('Boot JSON HTTP ' + firstRes.status);
+                  httpErr.response = firstRes;
+                  throw httpErr;
+                }
+                return firstRes;
+              });
+            };
+            var responsePromise = doSingleJsonFetch().catch(function (firstErr) {
+              return new Promise(function (r) { setTimeout(r, 350); }).then(function () {
+                var retryInit = init ? Object.assign({}, init) : {};
+                if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+                  try { retryInit.signal = AbortSignal.timeout(bootFetchTimeoutMs); } catch (e) {}
+                } else {
+                  delete retryInit.signal;
+                }
+                return settleBootFetch(nativeFetch(input, retryInit), null, null);
+              }).catch(function () {
+                if (firstErr && firstErr.response) return firstErr.response;
+                throw firstErr;
+              });
+            });
             return responsePromise.then(function (response) {
               if (!response || typeof response.json !== 'function') return response;
               var originalJson = response.json.bind(response);
@@ -1093,7 +1116,21 @@ html.fz-booting #globalSky {
           retry.textContent = isTh ? 'โหลดใหม่อีกครั้ง' : 'Muat ulang';
           retry.style.cssText = 'margin-top:18px;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:#9B3A4A;color:#FFFFFF;font:700 16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
           retry.addEventListener('click', function () {
-            try { window.location.reload(); } catch (e) { window.location.href = window.location.href; }
+            try {
+              if (window.FiezelUpdatePrompt && typeof window.FiezelUpdatePrompt.apply === 'function') {
+                window.FiezelUpdatePrompt.apply();
+                return;
+              }
+            } catch (e0) {}
+            try {
+              var parts = String(window.location.search || '').replace(/^\?/, '').split('&').filter(function (p) {
+                return p && !/^(?:fz_upd|fz_healed|fz_cutover|__fz_fresh)=/i.test(p);
+              });
+              parts.push('fz_upd=' + Date.now());
+              window.location.replace(window.location.pathname + '?' + parts.join('&') + (window.location.hash || ''));
+              return;
+            } catch (e1) {}
+            try { window.location.reload(); } catch (e2) { window.location.href = window.location.href; }
           });
           card.appendChild(title);
           card.appendChild(message);

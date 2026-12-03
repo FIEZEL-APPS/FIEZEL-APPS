@@ -1,7 +1,7 @@
 {
-  "version": "m025-823",
-  "claimedBy": "branch fix/pwa-resilient-delta-update-m025-823",
-  "claimedAt": "2026-12-03T03:07:43.778Z",
-  "reason": "fix(pwa,ci): delta-hash precache, zero-split-brain SW upgrade, banner z-index & mobile boot optimization",
+  "version": "m025-824",
+  "claimedBy": "branch fix/pwa-installed-blank-screen-selfheal-m025-824",
+  "claimedAt": "2026-12-03T07:37:28.207Z",
+  "reason": "fix(pwa,ci): eliminate installed-PWA blank screen, harden IDB timeouts, and isolate boot fetches",
   "protocol": "Jangan pernah mengetik nomor build langsung ke sw.js, core-config.js, atau fiezel-diag-panel.js. Jalankan `node tools/bump-build.mjs \"<alasan singkat>\"`. Ia mengambil versi dari origin/main, menaikkan satu, lalu menulis KEEMPAT tempat sekaligus. Kalau dua sesi menaikkan bersamaan, konfliknya jatuh di berkas 8 baris ini - bukan di sw.js atau style.css."
 }

@@ -20,7 +20,7 @@
   var SELECTOR = 'script[type="fiezel/lazy"][data-fiezel-lazy]';
   // Batas sabar jaring pengaman: kalau app.js belum sampai ke openApp() sesudah ini,
   // gelombangnya berangkat sendiri daripada tidak berangkat sama sekali.
-  var FALLBACK_DELAY_MS = 8000;
+  var FALLBACK_DELAY_MS = 18000;
 
   function install(target) {
     var doc = target && target.document;
@@ -166,9 +166,12 @@
       fallbackTimer = null;
       var groups = idleGroups();
       if (!groups.length) return false;
+      var launchHoldTicks = 0;
       function launch() {
         var splash = doc.getElementById('fiezelBootSplash') || doc.querySelector('[data-fiezel-boot-splash]');
-        if (splash && splash.parentNode) {
+        var booting = !!(doc.documentElement && doc.documentElement.classList && doc.documentElement.classList.contains('fz-booting'));
+        if (((splash && splash.parentNode) || booting) && launchHoldTicks < 50) {
+          launchHoldTicks++;
           if (typeof target.setTimeout === 'function') target.setTimeout(launch, 300);
           return;
         }
