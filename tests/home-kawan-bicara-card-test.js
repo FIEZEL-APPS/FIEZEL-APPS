@@ -96,4 +96,15 @@ assert.ok(!/is-session-art|is-kawan-art|is-vocab-art/.test(app), 'siluet pada ka
 assert.ok(/Xiao Mochi/.test(fnSrc) && /Coach Alex/.test(fnSrc) && /Sensei Nanami/.test(fnSrc), 'Kawan Bicara mendukung persona multibahasa JA/EN/ZH');
 console.log('✓ tata letak, siluet vektor, & persona multibahasa');
 
-console.log('ALL KAWAN BICARA HOME CARD TESTS PASSED (5/5).');
+console.log('--- 6. Sesi Latihan Adaptif 10/15/20 Soal & Braincore Anti-Repeat ---');
+const copyIdStudent = read('features/i18n/copy-id-student.js');
+const copyThStudent = read('features/i18n/copy-th-student.js');
+assert.ok(app.includes('openDailyAdaptiveModal()'), '#btnStartSession wajib membuka openDailyAdaptiveModal() sesudah tes level');
+assert.ok(app.includes('id="fzDailyAdaptiveSheet"'), 'Sheet popup #fzDailyAdaptiveSheet wajib tersedia');
+assert.ok(app.includes('FiezelQuestionMemory') && app.includes('FiezelQuestionAllocator'), 'Sesi harian wajib terhubung ke FiezelQuestionMemory & FiezelQuestionAllocator');
+assert.ok(app.includes('braincoreRecordDailyMemory(q,ok,now)'), 'record() wajib mencatat setiap butir ke ingatan harian Braincore');
+assert.ok(copyIdStudent.includes("'home.daily.opt-10-title'") && copyIdStudent.includes("'home.daily.opt-15-title'") && copyIdStudent.includes("'home.daily.opt-20-title'"), 'Pilihan 10, 15, dan 20 soal wajib ada di copy ID');
+assert.ok(copyThStudent.includes("'home.daily.opt-10-title'") && copyThStudent.includes("'home.daily.opt-15-title'") && copyThStudent.includes("'home.daily.opt-20-title'"), 'Pilihan 10, 15, dan 20 soal wajib ada di copy TH');
+console.log('✓ popup 10/15/20 soal & Braincore anti-repeat terverifikasi');
+
+console.log('ALL KAWAN BICARA HOME CARD TESTS PASSED (6/6).');

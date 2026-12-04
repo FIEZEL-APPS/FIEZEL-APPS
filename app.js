@@ -3318,6 +3318,7 @@ function record(q,ok,ms,selectedIndex){
     if(Number.isFinite(kappa))h.kappa=Math.round(Math.max(0,Math.min(1,kappa))*1000)/1000;
   }catch{}
   state.history.push(h);if(state.history.length>1000)state.history.shift();
+  try{braincoreRecordDailyMemory(q,ok,now)}catch{}
   /* S6: tandai soalnya dengan identitas percobaan supaya bukti yang lahir belakangan
      (diagnosis miskonsepsi di tutorObserve) bisa dicap ke baris yang BENAR.
      Sinkron TIDAK diantrekan di sini: pada titik ini bukti ledger belum ada. */
@@ -12939,8 +12940,9 @@ function todayPlanBlocks(now=Date.now()){
    policy adaptif yang SAMA dengan yang dipakai panel di Progres, jadi dua layar tidak
    pernah menjanjikan panjang sesi yang berbeda. */
 function todaySessionShape(){
-  try{const p=buildAdaptivePolicy();if(p)return{soal:p.sessionSize,menit:p.estimatedMinutes}}catch(_){}
-  return{soal:10,menit:10};
+  const pref=[10,15,20].includes(Number(state?.preferences?.dailySessionSize))?Number(state.preferences.dailySessionSize):0;
+  try{const p=buildAdaptivePolicy();if(p){const soal=pref||Math.max(10,Number(p.sessionSize)||15);return{soal,menit:Math.max(5,Math.round(soal*(p.pace==='calm'?0.65:0.55)))}}}catch(_){}
+  return{soal:pref||15,menit:8};
 }
 /* m025-254: satu-satunya sisa dari "target harian" - sebuah PERTANYAAN, bukan gerbang.
    Versi lamanya (features/daily-target/, m025-42) menjawab pertanyaan yang sama lalu
@@ -13213,7 +13215,7 @@ function todayHomeMarkup(){
      membuka ujian level. */
   const primaryBtnText = hasTestedLevel ? label : FiezelI18n.t('home.kartu1-cta-tes');
   const primaryBtnAction = hasTestedLevel
-    ? (aksi || 'startAdaptive()')
+    ? (locked ? aksi : 'openDailyAdaptiveModal()')
     : 'openPlacementPreflightModal()';
 
   /* Tanggal & jam menurut locale murid (Intl), bukan tabel nama hari/bulan buatan tangan. */
@@ -14287,7 +14289,7 @@ function syncDialogContainment(){
   }
 }
 window.syncDialogContainment=syncDialogContainment;
-function startFromRitual(){dismissDailyRitual();if(state.adaptiveReady)startAdaptive();else go('test');return true}
+function startFromRitual(){dismissDailyRitual();const ac=(typeof activeTargetLang==='function'&&activeTargetLang())||(jaCourseOn()?'ja':'en');if(state.placementDone||state.adaptiveReady||jaCourseOn()||ac==='zh')openDailyAdaptiveModal();else openPlacementPreflightModal();return true}
 window.startFromRitual=startFromRitual;
 function maybeShowDailyRitual(now=Date.now()){
   if(state.view!=='home')return false;
@@ -16938,28 +16940,33 @@ function prasastiGalleryMarkup(){
    selesai." dulu satu-satunya jawaban tombol utama Home untuk murid baru - tanpa tombol ke tes
    awalnya, dengan ikon centang seolah berhasil. Sekarang tombolnya langsung membawa ke tempat
    yang ia maksud: tes awal bagi yang belum dites, latihan level bagi yang sudah. */
-async function startAdaptive(){if(!state.adaptiveReady){if(!state.placementDone)return startPlacement();return startLevelPractice(getActiveLevel())}
+async function startAdaptive(opts={}){
+ const activeLangNow=(typeof activeTargetLang==='function'&&activeTargetLang())||(jaCourseOn()?'ja':'en');
+ const canUseBraincoreDaily=!!(opts?.fromDailyModal||state.adaptiveReady||state.placementDone||jaCourseOn()||activeLangNow==='zh');
+ if(!canUseBraincoreDaily){if(!state.placementDone)return startPlacement();return startLevelPractice(getActiveLevel())}
  if(startAdaptive.pending)return;startAdaptive.pending=true;
- const busyBtns=[...document.querySelectorAll('button')].filter(b=>String(b.getAttribute('onclick')||'').includes('startAdaptive'));
+ const busyBtns=[...document.querySelectorAll('button')].filter(b=>{const oc=String(b.getAttribute('onclick')||'');return oc.includes('startAdaptive')||oc.includes('openDailyAdaptiveModal')||oc.includes('__launchDailyAdaptive')});
  busyBtns.forEach(b=>{b.disabled=true;b.setAttribute('aria-busy','true')});
- let policy=null;
+ let policy=null,listeningBank=[],clozeQs=[];
  try{
-  policy=await Promise.race([resolveAdaptivePolicy(),new Promise(res=>{const t=setTimeout(()=>res(null),4000);t?.unref?.()})]);
+  const [polRes,lisRes]=await Promise.all([
+   Promise.race([resolveAdaptivePolicy(),new Promise(res=>{const t=setTimeout(()=>res(null),3200);t?.unref?.()})]),
+   Promise.race([loadPlacementListening().catch(()=>[]),new Promise(res=>{const t=setTimeout(()=>res([]),2400);t?.unref?.()})]),
+   Promise.race([ensureClozeBank().catch(()=>null),new Promise(res=>{const t=setTimeout(()=>res(null),1800);t?.unref?.()})])
+  ]);
+  policy=polRes;
+  listeningBank=Array.isArray(lisRes)?lisRes:[];
   /* Toast fallback ditunda sedikit: toast judul sesi (di bawah) menimpa elemen toast yang
      sama, jadi tanpa jeda pesan kejujuran ini tidak sempat terbaca. */
-  if(!policy){policy={...buildAdaptivePolicy(),source:'local-policy-timeout'};setTimeout(()=>showToast(FiezelI18n.t('adaptif.toast-server-slow')),2800)}
+  if(!policy){policy={...buildAdaptivePolicy(),source:'local-policy-timeout'};if(CORE_WORKER_URL)setTimeout(()=>showToast(FiezelI18n.t('adaptif.toast-server-slow')),2800)}
+  try{clozeQs=clozeAdaptivePicks(3)}catch{clozeQs=[]}
  }finally{startAdaptive.pending=false;busyBtns.forEach(b=>{try{b.disabled=false;b.removeAttribute('aria-busy')}catch(_){}})}
- const count=Math.max(5,Math.min(16,Number(policy.sessionSize||12))),pool=buildAdaptivePool(count,policy,4);if(!pool.length)return showToast(FiezelI18n.t('adaptif.toast-pool-empty'));
- /* Fase 3 (C5 butir 2): sesi adaptif menyisipkan 1-2 soal cloze PRODUKSI bila bank tersedia
-    dan skill-nya lolos gerbang BKT L>=0.6 - recall produksi hanya untuk materi yang
-    recognition-nya sudah stabil. Disisipkan di posisi 2 dan 5 (bukan soal pembuka: sesi
-    tetap dibuka soal pilihan yang familiar). Guarded penuh: tanpa grader/BKT/bank, pool
-    tidak berubah sama sekali. */
- try{
-  await ensureClozeBank();
-  const clozeQs=clozeAdaptivePicks(2);
-  clozeQs.forEach((cq,i)=>pool.splice(Math.min(pool.length,1+i*3),0,cq));
- }catch{}
+ const requestedSize=Number(opts?.count)>0?Number(opts.count):(Number(state?.preferences?.dailySessionSize)>0?Number(state.preferences.dailySessionSize):Math.max(10,Number(policy.sessionSize||15)));
+ const count=Math.max(5,Math.min(20,Math.round(requestedSize)));
+ policy={...policy,sessionSize:count,estimatedMinutes:Math.max(5,Math.round(count*(policy.pace==='calm'?0.65:0.55)))};
+ const pool=buildDailyBraincorePool(count,policy,listeningBank,clozeQs);
+ if(!pool.length)return showToast(FiezelI18n.t('adaptif.toast-pool-empty'));
+ dailySessionBumpRun();
  recordAdaptivePolicy(policy);showToast(FiezelI18n.t('adaptif.toast-mulai',{judul:policy.title,jumlah:count}));
  quizLoop({type:'adaptive',count,pool,factory:x=>x,preserveOrder:true,dynamicPool:true,policy});
  /* Fase 3 (C5 butir 4): rencana tujuan SRL SETELAH sesi dibuat (session key sudah ada).
@@ -18585,6 +18592,546 @@ function setPlacementTier(tier){
   if(state.view==='test'||state.view==='placement')render();
 }
 window.setPlacementTier=setPlacementTier;
+/* ==========================================================================
+   BRAINCORE DAILY ADAPTIVE SESSION ENGINE (10 / 15 / 20 SOAL + ANTI-MONOTON)
+   ========================================================================== */
+const BRAINCORE_QMEM_KEY='fiezel-qmem-v1';
+const BRAINCORE_DAILY_META_KEY='fiezel-daily-session-v1';
+let __dailyAdaptiveSize=15;
+
+function braincoreFnv36(str){
+  const s=String(str||'');
+  let h=2166136261;
+  for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);
+  return (h>>>0).toString(36);
+}
+function braincoreSafeToken(v,maxLen=24){
+  const cleaned=String(v||'').replace(/[^A-Za-z0-9._:@#~|-]/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'');
+  return (cleaned||'x').slice(0,maxLen);
+}
+function braincoreBaseTargetKey(q){
+  if(!q)return 'x';
+  const tp=braincoreSafeToken(q.type||'q',12);
+  if(q.type==='vocab')return `v:${braincoreSafeToken(q.target||q.focus?.word||sigQ(q),36)}`;
+  if(q.type==='grammar'||q.type==='token-order'||q.type==='cloze'){
+    const tpl=q.sourceId||q.conceptId||'';
+    return `g:${braincoreSafeToken(q.lessonSkill||q.skill||'g',24)}:${tpl?braincoreSafeToken(tpl,24):braincoreFnv36(q.fullSentence||sigQ(q))}`;
+  }
+  if(q.type==='listening')return `l:${braincoreSafeToken(q.target||braincoreFnv36(q.script||sigQ(q)),36)}`;
+  if(q.type==='reading')return `r:${braincoreSafeToken(q.target||'',24)}:${braincoreFnv36(sigQ(q))}`;
+  return `${tp}:${braincoreFnv36(sigQ(q))}`;
+}
+function braincoreCanonicalItemId(q){
+  if(!q)return 'qm:empty';
+  const tp=braincoreSafeToken(q.type||'q',10);
+  const md=braincoreSafeToken(q.practiceMode||q.type||'core',14);
+  const base=braincoreSafeToken(q.sourceId||q.target||q.lessonSkill||q.skill||'item',24);
+  const sig=braincoreFnv36(`${tp}|${md}|${sigQ(q)}`);
+  return `qm:${tp}:${md}:${base}:${sig}`.slice(0,78);
+}
+function qmemRead(){
+  const M=self.FiezelQuestionMemory;
+  if(!M||typeof M.emptyMemory!=='function')return null;
+  try{
+    const raw=localStorage.getItem(sideStateKey(BRAINCORE_QMEM_KEY));
+    const parsed=raw?JSON.parse(raw):null;
+    return (parsed&&parsed.schema===M.SCHEMA&&parsed.items)?parsed:M.emptyMemory();
+  }catch{return M.emptyMemory()}
+}
+function qmemWrite(mem){
+  if(!mem)return;
+  try{localStorage.setItem(sideStateKey(BRAINCORE_QMEM_KEY),JSON.stringify(mem))}catch{}
+}
+function dailySessionMetaRead(now=Date.now()){
+  const today=studyDayKey(now,state);
+  const def={day:today,runs:0,seenIds:[],seenBases:[],preferredSize:0};
+  try{
+    const raw=localStorage.getItem(sideStateKey(BRAINCORE_DAILY_META_KEY));
+    const parsed=raw?JSON.parse(raw):null;
+    if(!parsed||typeof parsed!=='object')return def;
+    const pref=[10,15,20].includes(Number(parsed.preferredSize))?Number(parsed.preferredSize):0;
+    if(parsed.day!==today)return {day:today,runs:0,seenIds:[],seenBases:[],preferredSize:pref};
+    return {
+      day:today,
+      runs:Math.max(0,Math.floor(Number(parsed.runs)||0)),
+      seenIds:Array.isArray(parsed.seenIds)?parsed.seenIds.slice(-400):[],
+      seenBases:Array.isArray(parsed.seenBases)?parsed.seenBases.slice(-400):[],
+      preferredSize:pref
+    };
+  }catch{return def}
+}
+function dailySessionMetaWrite(meta){
+  if(!meta)return;
+  try{localStorage.setItem(sideStateKey(BRAINCORE_DAILY_META_KEY),JSON.stringify(meta))}catch{}
+}
+function dailySessionBumpRun(now=Date.now()){
+  const meta=dailySessionMetaRead(now);
+  meta.runs=(Number(meta.runs)||0)+1;
+  dailySessionMetaWrite(meta);
+  return meta.runs;
+}
+function braincoreRecordDailyMemory(q,ok,now=Date.now()){
+  if(!q)return;
+  const cid=braincoreCanonicalItemId(q);
+  const bkey=braincoreBaseTargetKey(q);
+  const M=self.FiezelQuestionMemory;
+  if(M&&typeof M.recordAttempt==='function'){
+    const updated=M.recordAttempt(qmemRead(),{
+      item:cid,
+      skill:braincoreSafeToken(q.lessonSkill||q.skill||q.type||'general',48),
+      concept:braincoreSafeToken(quizConcept(q)||q.skill||q.type||'general',48),
+      ok:!!ok,
+      at:now
+    });
+    qmemWrite(updated);
+  }
+  const meta=dailySessionMetaRead(now);
+  if(cid&&!meta.seenIds.includes(cid))meta.seenIds.push(cid);
+  if(bkey&&!meta.seenBases.includes(bkey))meta.seenBases.push(bkey);
+  if(meta.seenIds.length>400)meta.seenIds=meta.seenIds.slice(-400);
+  if(meta.seenBases.length>400)meta.seenBases=meta.seenBases.slice(-400);
+  dailySessionMetaWrite(meta);
+}
+function braincoreRecommendedDailySize(policy){
+  if(policy?.mode==='recovery'||policy?.pace==='calm')return 10;
+  const snap=coreBrainSnapshot();
+  if(policy?.difficultyBand==='stretch'&&snap?.momentum?.state==='improving'&&snap?.fatigue?.state!=='fatigued')return 20;
+  return 15;
+}
+function buildDailyBraincorePool(requestedCount,policy=buildAdaptivePolicy(),listeningBank=[],clozeQs=[]){
+  const now=Date.now();
+  const activeLevel=getActiveLevel();
+  const activeLang=(typeof activeTargetLang==='function'&&activeTargetLang())||(jaCourseOn()?'ja':'en');
+  const profile=getDiagnosticProfile();
+  const bktState=bktRead();
+  const qmem=qmemRead();
+  const dailyMeta=dailySessionMetaRead(now);
+  const seenTodayIds=new Set(dailyMeta.seenIds||[]);
+  const seenTodayBases=new Set(dailyMeta.seenBases||[]);
+  const runSeedOffset=(Number(dailyMeta.runs)||0)*7 + (seenTodayBases.size||0);
+  const probeDue=retentionProbeDueLessons(now),probeFragile=retentionFragileLessons(now);
+  let olmDispute='';try{olmDispute=String(olmProbeNextSkill()||'')}catch{}
+  const activeMiscSet=new Set();
+  try{
+    for(const m of misconceptionLedgerActive()){
+      if(m?.skill)activeMiscSet.add(String(m.skill));
+      if(m?.lessonSkill)activeMiscSet.add(String(m.lessonSkill));
+    }
+  }catch{}
+  const primary=normalizePolicyDomain(policy?.primaryDomain);
+  const secondary=normalizePolicyDomain(policy?.secondaryDomain);
+  const targetSkill=String(policy?.targetSkill||'');
+  const targetD=Number(policy?.exactDifficulty??policy?.targetDifficulty)||(LEVELS.indexOf(activeLevel)+1);
+
+  const bktMasteryFor=sk=>{
+    try{
+      if(bktAvailable()&&bktState&&sk){
+        const m=self.FiezelMasteryBKT.mastery(bktState,sk);
+        if(Number.isFinite(Number(m?.L)))return Number(m.L);
+      }
+    }catch{}
+    return null;
+  };
+
+  const candidates=[],sigSeen=new Set();
+  const registerCandidate=(q,formatBucket,baseScore,meta={})=>{
+    if(!q)return;
+    const valid=q.type==='cloze'
+      ? !!(q.question&&q.clozeAnswer&&(q.lessonSkill||q.skill))
+      : q.type==='token-order'
+        ? !!(q.question&&Array.isArray(q.tokens)&&q.tokens.length>=3)
+        : validateQuestion(q).ok;
+    if(!valid)return;
+    const sig=`${q.type||''}:${sigQ(q)}`;
+    if(sigSeen.has(sig))return;
+    sigSeen.add(sig);
+    const cid=braincoreCanonicalItemId(q);
+    const bkey=braincoreBaseTargetKey(q);
+    q.id=cid;
+    q.marker=braincoreSafeToken(q.practiceMode||formatBucket||q.type||'core',32);
+    const domain=normalizePolicyDomain(q.type)||(q.type==='token-order'||q.type==='cloze'?'grammar':q.type||'grammar');
+    const skill=String(q.lessonSkill||q.skill||'');
+    const diff=Number(q.difficulty)||(LEVELS.indexOf(activeLevel)+1);
+    let score=Number(baseScore||0);
+    if(domain===primary)score+=9;
+    else if(domain===secondary)score+=4;
+    if(targetSkill&&(skill===targetSkill||skill.includes(targetSkill)||targetSkill.includes(skill)))score+=16;
+    if(olmDispute&&skill===olmDispute)score+=22;
+    if(activeMiscSet.has(skill))score+=12;
+    if(meta.due)score+=11+Number(policy?.reviewShare||0)*8;
+    if(meta.risk)score+=Number(meta.risk)*7;
+    const bktL=bktMasteryFor(skill);
+    if(bktL!==null){
+      if(bktL<0.60)score+=(0.65-bktL)*18;
+      else if(bktL>=0.88&&!meta.due)score-=6;
+    }
+    score-=Math.abs(diff-targetD)*1.5;
+    const seenToday=seenTodayIds.has(cid)||seenTodayBases.has(bkey);
+    if(seenToday)score-=120;
+    candidates.push({q,cid,bkey,formatBucket,score,seenToday,skill});
+  };
+
+  /* 1. GRAMMAR MULTI-MODE + SUSUN KATA (TOKEN-ORDER): materi jatuh tempo, lemah, miskonsepsi, DAN pelajaran baru di level aktif */
+  const grammarBySkill=new Map();
+  for(const entry of grammarItemsForLevel(activeLevel)){
+    if(!entry?.skill||!entry?.item)continue;
+    let arr=grammarBySkill.get(entry.skill);
+    if(!arr){arr=[];grammarBySkill.set(entry.skill,arr)}
+    arr.push(entry.item);
+  }
+  for(const [sk,b] of Object.entries(state.grammar||{})){
+    if(grammarBySkill.has(sk))continue;
+    const gMeta=GRAMMAR_ITEMS.find(x=>x.skill===sk);
+    const due=!!(b?.nextReview&&b.nextReview<=now)||probeDue.has(sk)||probeFragile.has(sk);
+    if(!due||!reviewLevelOk(gMeta?.level,activeLevel))continue;
+    const own=G[sk]||[];
+    if(own.length)grammarBySkill.set(sk,own.map(it=>Object.assign([],it,{__cross:true})));
+  }
+
+  const rankedGrammarSkills=[...grammarBySkill.keys()].map((sk,idx)=>{
+    const b=state.grammar?.[sk]||null;
+    const due=!!(b?.nextReview&&b.nextReview<=now)||probeDue.has(sk)||probeFragile.has(sk);
+    const risk=b?forgettingProbability(b):0;
+    const bktL=bktMasteryFor(sk);
+    const weakScore=Number(profile.weakSkills?.[sk]?.score||0);
+    const nodeSeq=Number(self.FiezelCoreBrain?.lessonNode?.(sk)?.sequence||idx+1);
+    const isTarget=!!(targetSkill&&(sk===targetSkill||sk.includes(targetSkill)));
+    const unmastered=b&&b.total>0&&b.mastery<MASTERY_THRESHOLD;
+    const fresh=!b||!b.total;
+    let prio=0;
+    if(isTarget)prio+=50;
+    if(olmDispute&&sk===olmDispute)prio+=60;
+    if(activeMiscSet.has(sk))prio+=35;
+    if(due)prio+=40+risk*10;
+    if(unmastered)prio+=28+(100-(b.mastery||0))*0.2+weakScore*8;
+    if(bktL!==null&&bktL<0.65)prio+=20;
+    if(fresh)prio+=22-Math.min(16,nodeSeq*0.25);
+    if(b&&b.mastery>=MASTERY_THRESHOLD&&!due)prio+=4;
+    return {sk,b,due,risk,prio,fresh};
+  }).sort((a,b)=>b.prio-a.prio);
+
+  const diverseModes=['apply_form','complete_sentence','repair_distractor_1','contrast_distractor_1'].filter(m=>GRAMMAR_PRACTICE_MODES.includes(m));
+  rankedGrammarSkills.slice(0,22).forEach((row,sIdx)=>{
+    const own=grammarBySkill.get(row.sk)||[];
+    if(!own.length)return;
+    const takeCount=sIdx<4?Math.min(own.length,3):Math.min(own.length,2);
+    const startIdx=((Math.floor(Number(row.b?.total)||0))+runSeedOffset+sIdx*2)%own.length;
+    for(let k=0;k<takeCount;k++){
+      const tplIdx=(startIdx+k)%own.length;
+      const item=own[tplIdx];
+      const modePick=diverseModes[(sIdx+k+runSeedOffset)%Math.max(1,diverseModes.length)]||'apply_form';
+      const variantIdx=Math.max(0,GRAMMAR_PRACTICE_MODES.indexOf(modePick));
+      try{
+        const gq=makeGrammarQuestion(row.sk,item,variantIdx,row.sk);
+        if(gq){
+          const ownPure=grammarLessonQuestionOwnOnly(gq);
+          try{
+            const prior=Number(self.FiezelItemPrior?.difficultyFor?.({level:gq.level,mode:gq.practiceMode||modePick,domain:'grammar'}));
+            if(Number.isFinite(prior)&&prior>0)gq.difficulty=prior;
+          }catch{}
+          gq.__priorDifficulty=gq.difficulty;
+          try{const eff=itemCalibrationEffective(gq,gq.difficulty);if(eff)gq.difficulty=eff}catch{}
+          if(item.__cross)gq.__crossLevelReview=true;
+          registerCandidate(gq,'grammar',row.prio*0.45+(ownPure?2:0)-k*0.6,{due:row.due,risk:row.risk,measured:!row.fresh});
+        }
+      }catch{}
+      if(k===0&&sIdx<14){
+        try{
+          const tq=makeGrammarTokenOrderQuestion(row.sk,item,tplIdx,item?.[5]||activeLevel);
+          if(tq){
+            tq.difficulty=(LEVELS.indexOf(tq.level||activeLevel)+1)+0.35;
+            if(item.__cross)tq.__crossLevelReview=true;
+            registerCandidate(tq,'token-order',row.prio*0.44+3,{due:row.due,risk:row.risk,measured:!row.fresh});
+          }
+        }catch{}
+      }
+    }
+  });
+
+  /* 2. KOSAKATA MULTI-SUDUT (context kalimat nyata, synonym padanan, & meaning): review jatuh tempo + kata baru level aktif */
+  const vocabCandidates=[];
+  for(const v of V){
+    const sameLvl=v.level===activeLevel;
+    const b=state.vocab?.[v.id]||null;
+    const due=!!(b?.nextReview&&b.nextReview<=now);
+    if(!sameLvl&&!(due&&reviewLevelOk(v.level,activeLevel)))continue;
+    const risk=b?forgettingProbability(b):0;
+    const weak=Number(profile.weakTargets?.[v.id]||0);
+    const unmastered=b&&b.total>0&&b.mastery<MASTERY_THRESHOLD;
+    const fresh=!b||!b.total;
+    let vPrio=0;
+    if(due)vPrio+=42+risk*10;
+    else if(unmastered)vPrio+=30+(100-(b.mastery||0))*0.18+weak*5;
+    else if(fresh)vPrio+=20;
+    else vPrio+=3;
+    vocabCandidates.push({v,sameLvl,due,risk,vPrio,fresh});
+  }
+  const rotatedVocab=vocabCandidates.sort((a,b)=>{
+    if(Math.abs(b.vPrio-a.vPrio)>2)return b.vPrio-a.vPrio;
+    const ha=parseInt(braincoreFnv36(`${a.v.id}:${runSeedOffset}`),36);
+    const hb=parseInt(braincoreFnv36(`${b.v.id}:${runSeedOffset}`),36);
+    return ha-hb;
+  });
+  const vocabAngles=['context','synonym','context','meaning'];
+  rotatedVocab.slice(0,28).forEach((entry,vIdx)=>{
+    const prefer=vocabAngles[(vIdx+runSeedOffset)%vocabAngles.length];
+    try{
+      const vq=makeVocabQuestion(entry.v,prefer);
+      if(vq){
+        vq.difficulty=LEVELS.indexOf(entry.v.level)+1+(prefer==='context'?0.2:prefer==='synonym'?0.3:0);
+        if(!entry.sameLvl)vq.__crossLevelReview=true;
+        registerCandidate(vq,'vocab',entry.vPrio*0.46,{due:entry.due,risk:entry.risk,measured:!entry.fresh});
+      }
+    }catch{}
+  });
+
+  /* 3. AUDIO LISTENING DIALOG NYATA (EN / JA / ZH sesuai level aktif) */
+  if(Array.isArray(listeningBank)&&listeningBank.length){
+    const matchedLis=listeningBank.filter(it=>{
+      const cefr=it?.cefr||(LEVELS.includes(it?.level)?it.level:(it?.level==='N5'?'A1':it?.level==='N4'?'A2':it?.level==='N3'?'B1':it?.level==='N2'?'B2':it?.level==='N1'?'C1':'A1'));
+      return cefr===activeLevel;
+    });
+    const sourceLis=matchedLis.length?matchedLis:listeningBank.slice(0,12);
+    const orderedLis=sourceLis.slice().sort((a,b)=>{
+      const ha=parseInt(braincoreFnv36(`${a?.id||''}:${runSeedOffset}`),36);
+      const hb=parseInt(braincoreFnv36(`${b?.id||''}:${runSeedOffset}`),36);
+      return ha-hb;
+    });
+    orderedLis.slice(0,10).forEach((it,lIdx)=>{
+      try{
+        const lq=makeListeningQuestion(it);
+        if(lq){
+          lq.level=activeLevel;
+          registerCandidate(lq,'listening',20-lIdx*0.4,{due:false,risk:0,measured:false});
+        }
+      }catch{}
+    });
+  }
+
+  /* 4. BACAAN RINGKAS & PRODUKSI CLOZE */
+  for(const r of R){
+    const sameLvl=r.level===activeLevel;
+    const b=state.reading?.[r.id]||null;
+    const due=!!(b?.nextReview&&b.nextReview<=now);
+    if(!sameLvl&&!(due&&reviewLevelOk(r.level,activeLevel)))continue;
+    const passageLen=String(r?.text||r?.passage||'').length;
+    if(passageLen>520&&!due)continue;
+    const risk=b?forgettingProbability(b):0;
+    const qs=Array.isArray(r.qs)?r.qs:[];
+    qs.forEach((q0,qIdx)=>{
+      try{
+        const rq=makeReadingQuestion(r,q0,qIdx);
+        if(rq){
+          if(!sameLvl)rq.__crossLevelReview=true;
+          const meta0=q0?.[3]&&typeof q0[3]==='object'?q0[3]:null;
+          const rSkill=`reading_${(meta0&&meta0.type)||readingSkill(q0?.[0])||'detail'}`;
+          const wScore=Number(profile.weakSkills?.[rSkill]?.score||0)*8;
+          registerCandidate(rq,'reading',(due?26:16)+wScore+risk*6-qIdx*0.5,{due,risk,measured:!!b});
+        }
+      }catch{}
+    });
+  }
+  if(Array.isArray(clozeQs)&&clozeQs.length){
+    clozeQs.forEach((cq,cIdx)=>{
+      registerCandidate(cq,'cloze',24-cIdx,{due:false,risk:0,measured:true});
+    });
+  }
+
+  if(!candidates.length)return [];
+
+  /* 5. ALOKASI BRAINCORE (FiezelQuestionAllocator + Saringan Anti-Ulang Hari Sama + Interleaving Format) */
+  const freshToday=candidates.filter(c=>!c.seenToday).sort((a,b)=>b.score-a.score);
+  const seenFallback=candidates.filter(c=>c.seenToday).sort((a,b)=>b.score-a.score);
+  const reservoirTarget=Math.min(candidates.length,Math.max(requestedCount+6,Math.round(requestedCount*1.6)));
+
+  let allocatedItems=[];
+  const QA=self.FiezelQuestionAllocator;
+  if(QA&&typeof QA.allocate==='function'&&qmem&&freshToday.length){
+    try{
+      const seedStr=`${learnerName()||'fz'}:${activeLang}:${activeLevel}:${dailyMeta.day}:r${dailyMeta.runs}`;
+      const alloc=QA.allocate({
+        pool:freshToday.map(c=>c.q),
+        memory:qmem,
+        count:Math.min(60,Math.max(reservoirTarget,requestedCount*2)),
+        nowMs:now,
+        seed:seedStr,
+        conceptCap:2
+      });
+      if(Array.isArray(alloc?.items)&&alloc.items.length)allocatedItems=alloc.items;
+    }catch{}
+  }
+  const candById=new Map(candidates.map(c=>[c.cid,c]));
+  const orderedCands=[];
+  const pushedIds=new Set();
+  for(const it of allocatedItems){
+    const c=candById.get(it?.id);
+    if(c&&!pushedIds.has(c.cid)){pushedIds.add(c.cid);orderedCands.push(c)}
+  }
+  for(const c of freshToday){
+    if(!pushedIds.has(c.cid)){pushedIds.add(c.cid);orderedCands.push(c)}
+  }
+  for(const c of seenFallback){
+    if(!pushedIds.has(c.cid)){pushedIds.add(c.cid);orderedCands.push(c)}
+  }
+
+  /* 6. KUOTA VARIASI FORMAT & PENYELANG-SELINGAN (ANTI-BOSAN / ANTI-MONOTON, UTAMAKAN 100% BELUM TAMPIL HARI INI) */
+  const freshOrderedCands=orderedCands.filter(c=>!c.seenToday);
+  const buckets={grammar:[], 'token-order':[], vocab:[], listening:[], reading:[], cloze:[]};
+  for(const c of freshOrderedCands){
+    (buckets[c.formatBucket]||buckets.grammar).push(c);
+  }
+  const quotas={
+    grammar:Math.max(3,Math.round(reservoirTarget*0.34)),
+    vocab:Math.max(3,Math.round(reservoirTarget*0.26)),
+    'token-order':Math.max(2,Math.round(reservoirTarget*0.18)),
+    listening:Math.max(1,Math.round(reservoirTarget*0.11)),
+    reading:Math.max(1,Math.round(reservoirTarget*0.08)),
+    cloze:Math.max(1,Math.round(reservoirTarget*0.05))
+  };
+  const selected=[],selIds=new Set(),selBases=new Set();
+  const cycleOrder=['grammar','vocab','token-order','listening','grammar','vocab','reading','token-order','cloze'];
+  const takenPerBucket={grammar:0,vocab:0,'token-order':0,listening:0,reading:0,cloze:0};
+  let progressMade=true;
+  while(selected.length<reservoirTarget&&progressMade){
+    progressMade=false;
+    for(const bName of cycleOrder){
+      if(selected.length>=reservoirTarget)break;
+      if(takenPerBucket[bName]>=quotas[bName])continue;
+      const list=buckets[bName]||[];
+      const pickIdx=list.findIndex(c=>!selIds.has(c.cid)&&!selBases.has(c.bkey)&&(selected.length===0||c.skill!==selected[selected.length-1]?.skill));
+      const fallbackIdx=pickIdx>=0?pickIdx:list.findIndex(c=>!selIds.has(c.cid)&&!selBases.has(c.bkey));
+      if(fallbackIdx>=0){
+        const chosen=list.splice(fallbackIdx,1)[0];
+        selIds.add(chosen.cid);
+        selBases.add(chosen.bkey);
+        takenPerBucket[bName]++;
+        selected.push(chosen);
+        progressMade=true;
+      }
+    }
+  }
+  for(const c of freshOrderedCands){
+    if(selected.length>=reservoirTarget)break;
+    if(selIds.has(c.cid)||selBases.has(c.bkey))continue;
+    selIds.add(c.cid);
+    selBases.add(c.bkey);
+    selected.push(c);
+  }
+  for(const c of freshOrderedCands){
+    if(selected.length>=requestedCount)break;
+    if(selIds.has(c.cid))continue;
+    selIds.add(c.cid);
+    selected.push(c);
+  }
+  for(const c of seenFallback){
+    if(selected.length>=requestedCount)break;
+    if(selIds.has(c.cid))continue;
+    selIds.add(c.cid);
+    selected.push(c);
+  }
+  return ensureConstructiveOpeningQuestion(selected.map(c=>c.q));
+}
+
+function openDailyAdaptiveModal(){
+  try{dismissDailyRitual();document.getElementById('fzRitual')?.remove()}catch{}
+  let policy=null;
+  try{policy=buildAdaptivePolicy()}catch{}
+  const recSize=braincoreRecommendedDailySize(policy);
+  const dailyMeta=dailySessionMetaRead();
+  const savedSize=[10,15,20].includes(Number(state?.preferences?.dailySessionSize))
+    ? Number(state.preferences.dailySessionSize)
+    : ([10,15,20].includes(Number(dailyMeta.preferredSize))?Number(dailyMeta.preferredSize):recSize);
+  __dailyAdaptiveSize=savedSize;
+  const repeatToday=(dailyMeta.runs>0||(dailyMeta.seenIds&&dailyMeta.seenIds.length>=5));
+  let focusText='';
+  try{
+    const sk=String(policy?.targetSkill||'').trim();
+    const knownSkill=sk&&(GRAMMAR_ITEMS.some(x=>x.skill===sk)||Boolean(grammarCurriculumEntry(sk)));
+    if(knownSkill)focusText=friendlySkillName(sk);
+    else if(policy?.primaryDomain==='vocabulary')focusText=FiezelI18n.t('home.daily.mix-vocab');
+    else if(policy?.primaryDomain==='reading')focusText=FiezelI18n.t('home.daily.mix-reading');
+    else if(policy?.primaryDomain==='grammar')focusText=FiezelI18n.t('home.daily.mix-grammar');
+  }catch{}
+  if(!focusText)focusText=FiezelI18n.t('home.daily.focus-balanced');
+
+  const sizeOptions=[
+    [10,FiezelI18n.t('home.daily.opt-10-title'),FiezelI18n.t('home.daily.opt-10-sub')],
+    [15,FiezelI18n.t('home.daily.opt-15-title'),FiezelI18n.t('home.daily.opt-15-sub')],
+    [20,FiezelI18n.t('home.daily.opt-20-title'),FiezelI18n.t('home.daily.opt-20-sub')]
+  ];
+  const mixPills=[
+    FiezelI18n.t('home.daily.mix-grammar'),
+    FiezelI18n.t('home.daily.mix-token'),
+    FiezelI18n.t('home.daily.mix-vocab'),
+    FiezelI18n.t('home.daily.mix-listening'),
+    FiezelI18n.t('home.daily.mix-reading')
+  ];
+
+  const html=`<div class="fzc-pf-sheet fzc-daily-sheet" id="fzDailyAdaptiveSheet">
+    <div class="fzc-daily-top">
+      <span class="fzc-daily-kicker"><span class="fzc-daily-dot" aria-hidden="true"></span>${esc(FiezelI18n.t('home.daily.modal-kicker'))}</span>
+      <button type="button" class="fzc-daily-close" onclick="closeModal()" aria-label="${esc(FiezelI18n.t('common.tutup'))}">✕</button>
+    </div>
+    <div class="fzc-daily-head">
+      <h2 class="fzc-pf-title">${esc(FiezelI18n.t('home.daily.modal-title'))}</h2>
+      <p class="fzc-pf-sub">${esc(FiezelI18n.t(repeatToday?'home.daily.modal-sub-repeat':'home.daily.modal-sub-fresh'))}</p>
+    </div>
+    <div class="fzc-daily-focus">
+      <span class="fzc-daily-focus-lbl">${esc(FiezelI18n.t('home.daily.focus-label'))}</span>
+      <b class="fzc-daily-focus-val">${esc(focusText)}</b>
+    </div>
+    <div class="fzc-daily-grid3" role="radiogroup" aria-label="${esc(FiezelI18n.t('home.daily.modal-title'))}">
+      ${sizeOptions.map(([n,title,sub])=>`<button type="button" class="fzc-daily-opt${__dailyAdaptiveSize===n?' is-selected':''}" data-daily-size="${n}" aria-checked="${__dailyAdaptiveSize===n?'true':'false'}" role="radio" onclick="window.__selectDailyAdaptiveSize(${n})">
+        ${recSize===n?`<span class="fzc-daily-rec">${esc(FiezelI18n.t('home.daily.rec-badge'))}</span>`:''}
+        <b class="fzc-daily-opt-num">${esc(title)}</b>
+        <small class="fzc-daily-opt-sub">${esc(sub)}</small>
+      </button>`).join('')}
+    </div>
+    <div class="fzc-daily-mix" aria-hidden="true">
+      ${mixPills.map(lbl=>`<span class="fzc-daily-mix-chip">${esc(lbl)}</span>`).join('')}
+    </div>
+    <button type="button" class="primary fzc-pf-start fzc-daily-start" id="btnConfirmDailyAdaptive" onclick="window.__launchDailyAdaptive()">
+      <span id="lblConfirmDailyAdaptive">${esc(FiezelI18n.t('home.daily.start-cta',{n:__dailyAdaptiveSize}))}</span>
+      <span aria-hidden="true">→</span>
+    </button>
+  </div>`;
+  openModal(html);
+}
+window.openDailyAdaptiveModal=openDailyAdaptiveModal;
+window.buildDailyBraincorePool=buildDailyBraincorePool;
+window.__selectDailyAdaptiveSize=function(n){
+  const picked=[10,15,20].includes(Number(n))?Number(n):15;
+  __dailyAdaptiveSize=picked;
+  if(state){
+    if(!state.preferences)state.preferences={};
+    state.preferences.dailySessionSize=picked;
+    save();
+  }
+  const meta=dailySessionMetaRead();
+  meta.preferredSize=picked;
+  dailySessionMetaWrite(meta);
+  document.querySelectorAll('[data-daily-size]').forEach(el=>{
+    const active=Number(el.getAttribute('data-daily-size'))===picked;
+    el.classList.toggle('is-selected',active);
+    el.setAttribute('aria-checked',active?'true':'false');
+  });
+  const lbl=document.getElementById('lblConfirmDailyAdaptive');
+  if(lbl)lbl.textContent=FiezelI18n.t('home.daily.start-cta',{n:picked});
+};
+window.__launchDailyAdaptive=function(){
+  const picked=[10,15,20].includes(Number(__dailyAdaptiveSize))?Number(__dailyAdaptiveSize):15;
+  if(state){
+    if(!state.preferences)state.preferences={};
+    state.preferences.dailySessionSize=picked;
+    save();
+  }
+  const meta=dailySessionMetaRead();
+  meta.preferredSize=picked;
+  dailySessionMetaWrite(meta);
+  closeModal();
+  startAdaptive({count:picked,fromDailyModal:true});
+};
+
 let __pfSelectedTier='easy',__pfSelectedMode='solo';
 function openPlacementPreflightModal(){
   if(state.placementDone){
