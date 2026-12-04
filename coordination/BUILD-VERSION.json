@@ -1,7 +1,7 @@
 {
-  "version": "m025-827",
-  "claimedBy": "branch feat/multilingual-home-ui-v2",
-  "claimedAt": "2026-12-03T16:16:41.069Z",
-  "reason": "feat(ui,refactor): multilingual home topo wave, pastel cards, emerald adaptive CTA",
+  "version": "m025-828",
+  "claimedBy": "branch feat/braincore-adaptive-session",
+  "claimedAt": "2026-12-04T05:49:16.178Z",
+  "reason": "feat(brain,ui): Braincore 10/15/20 daily adaptive picker, multi-format interleaving & zero same-day repeat",
   "protocol": "Jangan pernah mengetik nomor build langsung ke sw.js, core-config.js, atau fiezel-diag-panel.js. Jalankan `node tools/bump-build.mjs \"<alasan singkat>\"`. Ia mengambil versi dari origin/main, menaikkan satu, lalu menulis KEEMPAT tempat sekaligus. Kalau dua sesi menaikkan bersamaan, konfliknya jatuh di berkas 8 baris ini - bukan di sw.js atau style.css."
 }
