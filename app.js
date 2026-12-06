@@ -11520,7 +11520,8 @@ let vtViewPaint=false;
 function captureActiveElement(container){try{const act=document.activeElement;if(act&&container&&container.contains(act)&&/^(INPUT|TEXTAREA)$/i.test(act.tagName||'')){return{id:act.id,name:act.name,testId:act.getAttribute('data-testid'),val:act.value,s:act.selectionStart,e:act.selectionEnd}}}catch(_){}return null}
 function restoreActiveElement(container,saved){if(!saved||!container)return;try{let r=null;if(saved.id)r=container.querySelector('#'+saved.id);if(!r&&saved.testId)r=container.querySelector('[data-testid="'+saved.testId+'"]');if(!r&&saved.name)r=container.querySelector('[name="'+saved.name+'"]');if(r){if(saved.val!=null&&r.value!==saved.val)r.value=saved.val;r.focus();if(typeof r.setSelectionRange==='function'&&saved.s!=null)r.setSelectionRange(saved.s,saved.e)}}catch(_){}}
 const TAB_PARENT={chat:'chat',nujum:'home',kana:'latihan',test:'home',vocab:'latihan',grammar:'latihan',reading:'latihan',writing:'latihan',library:'latihan',skills:'latihan',listening:'latihan',speaking:'latihan',learn:'home',arena:'online',profile:'online'};
-function syncNavActivePill(targetEl){try{const pill=document.getElementById('navActivePill'),nav=document.querySelector('.bottomnav');if(!pill||!nav)return;let activeEl=targetEl;if(!activeEl||!activeEl.getBoundingClientRect||!nav.contains(activeEl)){const curV=(typeof state!=='undefined'&&state?.view)?state.view:'home';activeEl=nav.querySelector(`[data-view="${curV}"]`)||(TAB_PARENT[curV]?nav.querySelector(`[data-view="${TAB_PARENT[curV]}"]`):null)||(curV==='profile'?nav.querySelector('[data-view="online"]'):null)||nav.querySelector('.nav.active')||nav.querySelector('[data-view="home"]')}const isCol=getComputedStyle(nav).flexDirection==='column';if(!activeEl||activeEl.classList?.contains?.('nav-kaiwa-crown')||(!isCol&&activeEl.classList?.contains?.('nav-desktop-only'))){pill.style.setProperty('opacity','0','important');nav.classList.add('pill-synced');return}const navRect=nav.getBoundingClientRect();if(navRect.width===0){pill.style.setProperty('opacity','0','important');nav._pillNavRetries=(nav._pillNavRetries||0)+1;if(nav._pillNavRetries<=6&&getComputedStyle(nav).display!=='none'){requestAnimationFrame(()=>syncNavActivePill(activeEl))}return}nav._pillNavRetries=0;const elRect=activeEl.getBoundingClientRect();if(elRect.width===0){activeEl._pillRetries=(activeEl._pillRetries||0)+1;if(activeEl._pillRetries<=6){requestAnimationFrame(()=>syncNavActivePill(activeEl))}return}activeEl._pillRetries=0;const left=elRect.left-navRect.left;pill.style.setProperty('width',elRect.width+'px','important');/* m025-575: di tablet/desktop navigasi menjadi rail/sidebar vertikal (fiezel-tactile-clay.css 15.8), jadi pil ikut bergerak 2D; di dok HP tetap geser horizontal. */if(isCol){const top=elRect.top-navRect.top+nav.scrollTop;pill.style.setProperty('top','0px','important');pill.style.setProperty('height',elRect.height+'px','important');pill.style.setProperty('transform',`translate3d(${left}px,${top}px,0)`,'important')}else{pill.style.removeProperty('top');pill.style.removeProperty('height');pill.style.setProperty('transform',`translateX(${left}px)`,'important')}pill.style.setProperty('opacity','1','important');nav.classList.add('pill-synced')}catch(_){}}
+function syncCobaltLiquidBulge(nav,activeEl,isCol){try{if(isCol)return;const svg=document.getElementById('bnCobaltLiquidSvg'),bodyP=document.getElementById('bnCobaltBodyPath'),glowP=document.getElementById('bnCobaltGlowPath'),rimP=document.getElementById('bnCobaltRimPath'),glowDef=document.getElementById('bnCobaltSwellGlow');if(!svg||!bodyP||!nav||!activeEl)return;const nr=nav.getBoundingClientRect(),er=activeEl.getBoundingClientRect();const W=Math.max(260,Math.round(nr.width));if(!nr.width||!er.width)return;const topY=26,botY=26+Math.max(52,Math.round(nr.height));svg.setAttribute('viewBox',`0 0 ${W} ${botY}`);const dome=nav.querySelector('.kaiwa-crown-dome')||nav.querySelector('.kaiwa-crown-well');const dr=dome?dome.getBoundingClientRect():null;const kx=dr&&dr.width?((dr.left-nr.left)+dr.width/2):(W/2);const ky=dr&&dr.height?(topY+(dr.top-nr.top)+dr.height/2):(topY+7.5);const rcBase=(dr&&dr.width?(dr.width/2):21)+4.6;const R=22;const targetCx=Math.max(R+26,Math.min(W-R-26,(er.left-nr.left)+(er.width/2)));const st=nav._cobaltBulgeState||(nav._cobaltBulgeState={cx:targetCx,vx:0,amp:11.5,va:0,raf:0,init:false});const draw=(cx,amp)=>{const c=Math.max(R+26,Math.min(W-R-26,cx)),isKaiwa=Math.abs(c-kx)<14;const Rc=rcBase+(isKaiwa?Math.max(0,(amp-11.5)*0.45):0);const pullL=c<kx?Math.exp(-Math.abs(c-(kx-54))/48):0,pullR=c>kx?Math.exp(-Math.abs(c-(kx+54))/48):0;const RfL=26+10.5*pullL+(isKaiwa?4.0:0),RfR=26+10.5*pullR+(isKaiwa?4.0:0);const yfL=topY-RfL,dyL=ky-yfL,dxfL=Math.sqrt(Math.max(1,(Rc+RfL)*(Rc+RfL)-dyL*dyL)),xtL=dxfL*Rc/(Rc+RfL);const yfR=topY-RfR,dyR=ky-yfR,dxfR=Math.sqrt(Math.max(1,(Rc+RfR)*(Rc+RfR)-dyR*dyR)),xtR=dxfR*Rc/(Rc+RfR);const xStart=R,xEnd=W-R,step=1.5;let topPts='',rimPts='';for(let x=xStart;x<=xEnd+0.5;x+=step){const xi=Math.min(xEnd,x);let yCrown=topY;if(xi>=kx-dxfL&&xi<kx-xtL){yCrown=yfL+Math.sqrt(Math.max(0,RfL*RfL-(xi-(kx-dxfL))*(xi-(kx-dxfL))))}else if(xi>=kx-xtL&&xi<=kx+xtR){yCrown=ky-Math.sqrt(Math.max(0,Rc*Rc-(xi-kx)*(xi-kx)))}else if(xi>kx+xtR&&xi<=kx+dxfR){yCrown=yfR+Math.sqrt(Math.max(0,RfR*RfR-(xi-(kx+dxfR))*(xi-(kx+dxfR))))}const liftCrown=Math.max(0,topY-yCrown);let liftTab=0;if(!isKaiwa){const hw=Math.min(34,c-R,(W-R)-c);const u=hw>4?Math.abs(xi-c)/hw:2;if(u<1)liftTab=amp*0.5*(1+Math.cos(Math.PI*u))}const lift=liftCrown+liftTab-(liftCrown*liftTab)/28;const y=Math.max(1.2,topY-lift);const pt=`${xi.toFixed(1)},${y.toFixed(2)}`;topPts+=(topPts?' L':'M')+pt;rimPts+=(rimPts?' L':'M')+`${xi.toFixed(1)},${(y+0.55).toFixed(2)}`}const d=`${topPts} L${(W-R).toFixed(1)},${topY} A${R},${R} 0 0 1 ${W},${topY+R} L${W},${botY-R} A${R},${R} 0 0 1 ${W-R},${botY} L${R},${botY} A${R},${R} 0 0 1 0,${botY-R} L0,${topY+R} A${R},${R} 0 0 1 ${R},${topY} Z`;bodyP.setAttribute('d',d);if(glowP)glowP.setAttribute('d',d);if(rimP)rimP.setAttribute('d',rimPts);if(glowDef)glowDef.setAttribute('cx',`${((c/W)*100).toFixed(1)}%`)};if(!st.init||prefersReducedMotion()){st.init=true;st.cx=targetCx;st.amp=11.5;draw(st.cx,st.amp);return}if(Math.abs(targetCx-st.cx)>1.5)st.va=4.0;st.targetCx=targetCx;if(st.raf)return;const tick=()=>{st.raf=0;const dx=st.targetCx-st.cx;st.vx=(st.vx+dx*0.20)*0.72;st.cx+=st.vx;const da=11.5-st.amp;st.va=(st.va+da*0.22)*0.70;st.amp=Math.max(5,Math.min(16.8,st.amp+st.va));draw(st.cx,st.amp);if(Math.abs(dx)>0.35||Math.abs(st.vx)>0.18||Math.abs(da)>0.15||Math.abs(st.va)>0.12){st.raf=requestAnimationFrame(tick)}else{st.cx=st.targetCx;st.amp=11.5;draw(st.cx,st.amp)}};st.raf=requestAnimationFrame(tick)}catch(_){}}
+function syncNavActivePill(targetEl){try{const pill=document.getElementById('navActivePill'),nav=document.querySelector('.bottomnav');if(!pill||!nav)return;let activeEl=targetEl;if(!activeEl||!activeEl.getBoundingClientRect||!nav.contains(activeEl)){const curV=(typeof state!=='undefined'&&state?.view)?state.view:'home';activeEl=nav.querySelector(`[data-view="${curV}"]`)||(TAB_PARENT[curV]?nav.querySelector(`[data-view="${TAB_PARENT[curV]}"]`):null)||(curV==='profile'?nav.querySelector('[data-view="online"]'):null)||nav.querySelector('.nav.active')||nav.querySelector('[data-view="home"]')}const isCol=getComputedStyle(nav).flexDirection==='column';if(activeEl)syncCobaltLiquidBulge(nav,activeEl,isCol);if(!activeEl||activeEl.classList?.contains?.('nav-kaiwa-crown')||(!isCol&&activeEl.classList?.contains?.('nav-desktop-only'))){pill.style.setProperty('opacity','0','important');nav.classList.add('pill-synced');return}const navRect=nav.getBoundingClientRect();if(navRect.width===0){pill.style.setProperty('opacity','0','important');nav._pillNavRetries=(nav._pillNavRetries||0)+1;if(nav._pillNavRetries<=6&&getComputedStyle(nav).display!=='none'){requestAnimationFrame(()=>syncNavActivePill(activeEl))}return}nav._pillNavRetries=0;const elRect=activeEl.getBoundingClientRect();if(elRect.width===0){activeEl._pillRetries=(activeEl._pillRetries||0)+1;if(activeEl._pillRetries<=6){requestAnimationFrame(()=>syncNavActivePill(activeEl))}return}activeEl._pillRetries=0;const left=elRect.left-navRect.left;pill.style.setProperty('width',elRect.width+'px','important');/* m025-575: di tablet/desktop navigasi menjadi rail/sidebar vertikal (fiezel-tactile-clay.css 15.8), jadi pil ikut bergerak 2D; di dok HP tetap geser horizontal. */if(isCol){const top=elRect.top-navRect.top+nav.scrollTop;pill.style.setProperty('top','0px','important');pill.style.setProperty('height',elRect.height+'px','important');pill.style.setProperty('transform',`translate3d(${left}px,${top}px,0)`,'important')}else{pill.style.removeProperty('top');pill.style.removeProperty('height');pill.style.setProperty('transform',`translateX(${left}px)`,'important')}pill.style.setProperty('opacity','1','important');nav.classList.add('pill-synced')}catch(_){}}
 window.syncNavActivePill=syncNavActivePill;
 try{window.addEventListener('resize',()=>syncNavActivePill(),{passive:true});window.addEventListener('orientationchange',()=>{syncNavActivePill();setTimeout(syncNavActivePill,120)},{passive:true})}catch(_){}
 /* m025-573: topbar mendapat tepi (garis + bayangan tipis) HANYA ketika isi halaman sudah lewat di bawahnya, pola app bar Material/iOS. Tanpa tepi, latar topbar yang nyaris sama dengan latar halaman membuat kartu tampak terpotong garis tak terlihat saat di-scroll. CSS-nya di fiezel-tactile-clay.css (header.topbar.is-scrolled).
@@ -13682,6 +13683,10 @@ function todayHomeMarkup(){
 
   /* Home Cockpit: Render pure daylight Tactile Clay interface directly */
   try{self.FiezelScholarshipRadar?.scheduleIdleSync?.()}catch(_){}
+  try{self.FiezelHomePromo?.scheduleSync?.()}catch(_){}
+  const homePromoMarkup = (typeof self.FiezelHomePromo?.slotMarkup === 'function')
+    ? self.FiezelHomePromo.slotMarkup()
+    : '<section id="fzHomePromoSlot" class="fz-home-promo-slot is-empty" hidden aria-hidden="true"></section>';
   return `<div class="today-home-cockpit fz-edu-cockpit tactile-home-cockpit">
   ${homeTop}
   ${conversationPartnerHomeCardMarkup()}
@@ -13689,6 +13694,7 @@ function todayHomeMarkup(){
   ${braincoreHomeCardMarkup()}
   ${progresBelajarCard}
   ${quickPracticeCard}
+  ${homePromoMarkup}
   <div class="fz-tactile-audit-vault" style="display:none !important;" aria-hidden="true">
     <span class="sr-only" style="display:none;">${esc(FiezelI18n.t('home.sapa', { nama: currentLearner }))}</span>
     ${hiddenTargetChip}
@@ -17061,7 +17067,8 @@ function AudioService(){
     * di atas audio yang sebenarnya terdengar baik-baik saja. Pintu suara tetap memiliki
     * gilirannya sampai ia selesai atau sampai stop() berikutnya membatalkannya. */
    const PENDING=Symbol('voice-pending');
-   const timeoutPromise=typeof setTimeout==='function'?new Promise(r=>setTimeout(()=>r(PENDING),9000)):new Promise(()=>{});
+   const waitMs=options.contentType==='listening'?120000:9000;
+   const timeoutPromise=typeof setTimeout==='function'?new Promise(r=>setTimeout(()=>r(PENDING),waitMs)):new Promise(()=>{});
    /* m025-201 (REGRESI PRODUKSI). `say` di baris berikutnya adalah identifier BEBAS - tidak
     * pernah dideklarasikan di AudioService(). `typeof` pada identifier tak dideklarasikan
     * TIDAK melempar, ia mengembalikan 'undefined' dengan tenang, jadi viaDoor selalu false
@@ -21045,8 +21052,11 @@ function quizLoop(cfg){
      speedBtn.classList.toggle('is-slow',currentListenSpeed<1.0);
     };
    }
-   const listen=$('quizListen'),note=$('quizListenNote'),unlock=()=>document.querySelectorAll('.option').forEach(b=>{b.disabled=false});
-   document.querySelectorAll('.option').forEach(b=>{b.disabled=true});
+   const listen=$('quizListen'),note=$('quizListenNote'),
+         lockOptions=()=>document.querySelectorAll('.option').forEach(b=>{b.disabled=true}),
+         unlock=()=>document.querySelectorAll('.option').forEach(b=>{if(!answer.locked)b.disabled=false});
+   lockOptions();
+   let unlockedOnce=false;
    listen.onclick=async()=>{
     if((q.__replayCount||0)>=maxReplays){
      listen.disabled=true;
@@ -21055,33 +21065,20 @@ function quizLoop(cfg){
      return;
     }
     listen.disabled=true;
+    lockOptions();
     listen.classList.add('is-playing');
     note.textContent=FiezelI18n.t('quiz.memutar');
     const wave=$('quizAudioWave');
     if(wave)wave.classList.remove('hidden');
-    /* 2026-08-29 overhaul I14 (O3 §7 "listening"): Pau ikut menyimak selama audio berbunyi —
-       listening-start (P1, tahan lama; tak bisa diinterupsi hover P0) lalu listening-stop di
-       finally. Netral, tidak membocorkan verdict → sah dalam MEASURE; pawReact = gerbang
-       kurangi-gerak yang satu (bingkai statis listening milik jalur .is-static slot). */
     pawReact('listening-start');
-    // m026-BUG3: audio.play() kini menyelesaikan diri dengan null ketika SELURUH tangga
-    // suara gagal, bukan menolak. Tanpa memeriksa hasilnya, catatan di bawah tombol akan
-    // berbunyi "Putar ulang bila perlu" untuk rekaman yang tidak pernah berbunyi.
-    // V6 (voice-v5-prefetch.md §3 baris 6): soal berikutnya dipilih adaptif saat murid
-    // menekan Lanjut, jadi yang bisa dihangatkan adalah KANDIDAT listening berikutnya dari
-    // kolam sisa - untuk placement/preserveOrder ia pasti, untuk pemilihan adaptif ia
-    // tebakan yang murah. Diajukan sesudah audio soal sekarang berangkat, bukan di draw(),
-    // supaya tidak pernah bersaing dengan rekaman yang sedang ditunggu murid.
     const nextListening=remaining.find(x=>x&&x.type==='listening'&&x.script&&x.script!==q.script);
-    try{const played=await audio.play(q.script,{contentType:'listening',suppressSubtitles:true,speed:currentListenSpeed,next:nextListening?nextListening.script:''});
-     // Fase 2 (B3 butir 6): replay dihitung hanya untuk pemutaran yang BERBUNYI - putaran
-     // pertama bukan replay, dan pemutaran gagal bukan bukti apa pun. Nilainya dibaca
-     // evidenceKappa (diskon jawaban benar berbekal banyak replay) dan riwayat listening.
-     if(played){q.__plays=(q.__plays||0)+1;q.__replayCount=Math.max(0,q.__plays-1)}
+    try{
+     const played=await audio.play(q.script,{speed:currentListenSpeed,contentType:'listening',next:nextListening?nextListening.script:'',nextContentType:'listening',suppressSubtitles:true});
+     if(played){q.__plays=(q.__plays||0)+1;q.__replayCount=Math.max(0,q.__plays-1);unlockedOnce=true}
      note.textContent=played?FiezelI18n.t('quiz.putar-ulang-bila-perlu'):FiezelI18n.t('quiz.suaranya-belum-berbunyi-perangkat-pilihan');
-     if(!played)showListeningFailureActions(q,cfg);
+     if(!played){try{audio.stop()}catch(_){}showListeningFailureActions(q,cfg)}
      unlock()}
-    catch(error){note.textContent=FiezelI18n.t('quiz.suara-tidak-berbunyi-pilihan-tetap',{error:String(error?.message||error)});showListeningFailureActions(q,cfg);unlock()}
+    catch(error){try{audio.stop()}catch(_){}note.textContent=FiezelI18n.t('quiz.suara-tidak-berbunyi-pilihan-tetap',{error:String(error?.message||error)});showListeningFailureActions(q,cfg);if(unlockedOnce||!q.script)unlock();else unlock()}
     finally{
      if(wave)wave.classList.add('hidden');
      listen.classList.remove('is-playing');
@@ -21457,6 +21454,7 @@ function quizLoop(cfg){
 
  /** Membuka jawaban dan seluruh penjelasannya. Jalur akhir untuk satu soal. */
  const reveal=(q,j,ok,{forced=false}={})=>{
+  if(q&&q.type==='listening'){try{audio.stop()}catch(_){}}
   try{if(self.FiezelMochiVoiceSos&&typeof self.FiezelMochiVoiceSos.onQuestionAnswered==='function'){self.FiezelMochiVoiceSos.onQuestionAnswered(ok,q)}}catch(_){}
   try{
     document.getElementById('tutorHintModalBackdrop')?.remove();

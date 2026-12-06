@@ -411,6 +411,7 @@ jobs:
           # Owner Command Center & EICAS 8-Engine Cockpit (CRM multi-pilih, Gem instan/massal, sakelar darurat)
           node tests/owner-command-center-test.js
           node tests/aegis-self-heal-and-d1-chunk-test.js
+          node tests/home-promo-and-owner-studio-test.js
 
   quality-shard-2:
     name: 'Meja 2 — Core UI, PWA & Braincore A'

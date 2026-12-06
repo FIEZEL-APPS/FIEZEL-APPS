@@ -6109,6 +6109,8 @@ export class FiezelMochi {
     if (!this.isTalking && !this._manualVisemeLock) {
       this.activeViseme = null;
       this._customTalkScript = null;
+      this._externalClockActive = false;
+      this._analyserEverHadSignal = false;
       this.talkDuration = 0;
       this.talkTimer = 0;
       // Do NOT snap renderCurvedFaceAndFx to closed here; let mouthRig.presence & open glide softly to rest!
@@ -6116,7 +6118,28 @@ export class FiezelMochi {
   }
 
   speakPhrase(text, lang = 'ja', totalDurationSec = 0) {
+    this._externalClockActive = false;
     this.setTalking(true, totalDurationSec, text, lang);
+  }
+
+  /**
+   * Lock Mochi's phonetic viseme clock 1:1 to a real HTMLAudioElement currentTime/duration.
+   * Prevents buffering drift, playbackRate drift (0.75x/0.8x/1.25x), and mouth movement while paused.
+   */
+  syncSpeechClock(currentTimeSec, durationSec) {
+    if (!this.isTalking || !this._customTalkScript || !this._customTalkScript.length) return;
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    this._externalClockActive = true;
+    this._externalClockLastAt = nowMs;
+    let totalDur = 0;
+    for (let i = 0; i < this._customTalkScript.length; i++) {
+      totalDur += this._customTalkScript[i].dur;
+    }
+    if (totalDur <= 0.02) return;
+    if (Number.isFinite(durationSec) && durationSec > 0.12 && Number.isFinite(currentTimeSec)) {
+      const ratio = Math.max(0, Math.min(0.998, currentTimeSec / durationSec));
+      this.talkTimer = ratio * totalDur;
+    }
   }
 
   /**
@@ -6129,6 +6152,11 @@ export class FiezelMochi {
   parseTextToPhoneticVisemes(rawText, lang = 'ja', totalDurationSec = 0) {
     if (!rawText || typeof rawText !== 'string') return [];
     const text = rawText
+      // Preserve Japanese furigana readings before bracket stripping: [漢字](かんじ) -> かんじ, 漢字[かんじ] -> かんじ
+      .replace(/\[([^\]]+)\]\(([\u3040-\u30FFー]+)\)/g, '$2')
+      .replace(/[\u4E00-\u9FAF々ヶ]+\[([\u3040-\u30FFー]+)\]/g, '$1')
+      // Convert dialogue speaker prefixes into natural turn pauses so labels are never mouthed
+      .replace(/(?:^|\n|\s)(?:女|男|先生|学生|店員|医者|係員|Woman|Man|Speaker\s*[A-Z0-9]|Nǚ|Nán|Nu|Nan)\s*[：:]/gi, ' . ')
       .replace(/<[^>]*>/g, ' ')
       .replace(/\[[^\]]*\]/g, ' ')
       .replace(/\([^)]*\)/g, ' ')
@@ -6165,7 +6193,11 @@ export class FiezelMochi {
     // Alphabetic planner (English / Indonesian / Romaji)
     // ---------------------------------------------------------------------
     const planAlphaWord = (rawWord, mode) => {
-      let w = rawWord.toLowerCase().replace(/[^a-z0-9']/g, '').replace(/'/g, '');
+      let normalizedWord = String(rawWord || '').replace(/[üǖǘǚǜÜǕǗǙǛ]/g, 'u');
+      if (typeof normalizedWord.normalize === 'function') {
+        try { normalizedWord = normalizedWord.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (_) {}
+      }
+      let w = normalizedWord.toLowerCase().replace(/[^a-z0-9']/g, '').replace(/'/g, '');
       if (!w) return;
       if (/^[0-9]+$/.test(w)) {
         for (let d = 0; d < Math.min(6, w.length); d++) { push('C', 0.3); push('K', 1.0); }
@@ -6555,7 +6587,11 @@ export class FiezelMochi {
     // -------------------------------------------------------------------------
     if (this.isTalking && (hasCustomScript || !hasLiveAnalyser)) {
       targetPresence = 1.0;
-      this.talkTimer = (this.talkTimer || 0) + dt;
+      const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const clockFresh = this._externalClockActive && (nowMs - (this._externalClockLastAt || 0)) < 450;
+      if (!clockFresh) {
+        this.talkTimer = (this.talkTimer || 0) + dt;
+      }
 
       const script = hasCustomScript
         ? this._customTalkScript
@@ -6646,18 +6682,44 @@ export class FiezelMochi {
       targetYaw = mix(prev.y || 0, curr.y || 0);
 
       // Synergistic Real-Time Audio Modulation:
-      // If an audio analyser is active, linear RMS envelope dynamically modulates jaw aperture!
+      // If an audio analyser is active, linear RMS + formant vowels lock mouth opening & silence pockets 1:1 to real sound!
       if (hasLiveAnalyser) {
-        const feat = this.wawaLipsync.extractFeatures();
-        const rawRms = feat ? (typeof feat.rms === 'number' && feat.rms > 0 ? feat.rms : Math.pow(Math.max(0, (feat.volume - 0.06) / 0.55), 2.0) * 0.25) : 0;
-        rig.peakRms = Math.max(0.06, Math.max(rawRms, (rig.peakRms || 0.12) * Math.max(0.85, 1.0 - dt * 1.2)));
-        const envRate = rawRms > (rig.audioEnv || 0) ? 45.0 : 20.0;
-        rig.audioEnv = (rig.audioEnv || 0) + (rawRms - (rig.audioEnv || 0)) * Math.min(1.0, dt * envRate);
-        const energyNorm = Math.min(1.0, Math.max(0, (rig.audioEnv - 0.006) / (rig.peakRms * 0.72)));
+        const liveViseme = this.wawaLipsync.processAudio();
+        const feat = this.wawaLipsync.features;
+        const rawRms = feat ? (typeof feat.rms === 'number' && feat.rms > 0 ? feat.rms : Math.pow(Math.max(0, ((feat.volume || 0) - 0.05) / 0.55), 2.0) * 0.25) : 0;
+        const rawVol = feat ? (feat.volume || 0) : 0;
+        if (rawRms > 0.008 || rawVol > 0.04) this._analyserEverHadSignal = true;
 
-        if (!isClosure && curr.open > 0.04) {
-          // Maintain vivid, expressive vowel aperture, dynamically boosted by real audio energy
-          targetOpen = Math.min(1.0, targetOpen * (0.78 + 0.32 * energyNorm));
+        rig.peakRms = Math.max(0.055, Math.max(rawRms, (rig.peakRms || 0.12) * Math.max(0.85, 1.0 - dt * 1.2)));
+        const envRate = rawRms > (rig.audioEnv || 0) ? 50.0 : 28.0;
+        rig.audioEnv = (rig.audioEnv || 0) + (rawRms - (rig.audioEnv || 0)) * Math.min(1.0, dt * envRate);
+        const energyNorm = Math.min(1.0, Math.max(0, (rig.audioEnv - 0.005) / (rig.peakRms * 0.70)));
+
+        if (this._analyserEverHadSignal && rawRms < 0.0045 && rawVol < 0.025) {
+          // Real silence / inter-speaker pause in audio: snap mouth 100% closed!
+          targetOpen = 0.00;
+          targetBilabial = 0.00;
+          targetSmile = 0.30;
+          targetRound = 0.00;
+          targetPucker = 0.00;
+        } else if (!isClosure && curr.open > 0.04) {
+          // Fuse live acoustic formant shape when strong vowel energy is detected
+          const mappedShapeKey = liveViseme ? WAWA_TO_SPEECH_SHAPE[liveViseme] : null;
+          const liveShape = (mappedShapeKey && MOCHI_SPEECH_SHAPES[mappedShapeKey]) ? MOCHI_SPEECH_SHAPES[mappedShapeKey] : null;
+          if (liveShape && mappedShapeKey === 'MBP') {
+            targetOpen = 0.00;
+            targetBilabial = 0.92;
+          } else {
+            if (liveShape && energyNorm > 0.22 && (mappedShapeKey === 'A' || mappedShapeKey === 'I' || mappedShapeKey === 'U' || mappedShapeKey === 'E' || mappedShapeKey === 'O')) {
+              targetOpen = targetOpen * 0.55 + liveShape.open * 0.45;
+              targetWidth = targetWidth * 0.50 + liveShape.w * 0.50;
+              targetSmile = (liveShape.rd > 0.2 || curr.rd > 0.2) ? 0.0 : (targetSmile * 0.45 + liveShape.sm * 0.55);
+              targetRound = (liveShape.sm > 0.3 || curr.sm > 0.3) ? 0.0 : (targetRound * 0.45 + liveShape.rd * 0.55);
+              targetPucker = (liveShape.sm > 0.3 || curr.sm > 0.3) ? 0.0 : (targetPucker * 0.45 + liveShape.pk * 0.55);
+            }
+            const gain = this._analyserEverHadSignal ? (0.42 + 0.68 * energyNorm) : (0.78 + 0.32 * energyNorm);
+            targetOpen = Math.min(0.96, targetOpen * gain);
+          }
         } else {
           // Consonant closure / word space in phonetic script stays 100% closed
           targetOpen = 0.00;

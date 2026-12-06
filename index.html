@@ -33,7 +33,7 @@
   <meta name="theme-color" content="#1B1418">
   <!-- Mode gelap dihapus: color-scheme dipaku light agar kontrol form/scrollbar selalu terang. -->
   <meta name="color-scheme" content="light">
-  <meta name="fz-build" content="m025-828">
+  <meta name="fz-build" content="m025-829">
   <meta name="description" content="FIEZEL adalah aplikasi belajar bahasa adaptif: kursus Bahasa Inggris (CEFR A1–C2) dan Bahasa Jepang (JLPT N5–N4), dengan vocabulary, grammar, reading, dan AI Tutor. Gratis dan bisa dipakai offline.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1240,6 +1240,32 @@ html.fz-booting #globalSky {
           <span id="topKelasKuCodeLabel">Pilih Kelas ▾</span>
         </button>
       </div>
+      <!-- Monolithic Seamless 3D Porcelain Wave Topbar Surface (Zero Divider Line, Raised Above Mochi Stage) -->
+      <div class="fz-topbar-wave-apron" aria-hidden="true">
+        <svg class="fz-topbar-wave-svg" viewBox="0 0 1216 54" preserveAspectRatio="none" focusable="false">
+          <defs>
+            <linearGradient id="fzTopbar3dUnderGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#EEDDC0"/>
+              <stop offset="100%" stop-color="#DEC292"/>
+            </linearGradient>
+            <linearGradient id="fzTopbar3dFaceGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FFFDF8"/>
+              <stop offset="68%" stop-color="#FFF9ED"/>
+              <stop offset="100%" stop-color="#F8EEDC"/>
+            </linearGradient>
+            <pattern id="fzTopbarWaveLipPat" width="76" height="54" patternUnits="userSpaceOnUse">
+              <!-- Continuous Topbar Body + 3D Champagne Under-Extrusion Lip -->
+              <path d="M0,0 H76 V43.2 C61,43.2 53,51.6 38,51.6 C23,51.6 15,43.2 0,43.2 Z" fill="url(#fzTopbar3dUnderGrad)"/>
+              <!-- Continuous Monolithic Porcelain Topbar Face Merging Directly Into 3D Wave -->
+              <path d="M0,0 H76 V40.4 C61,40.4 53,48.8 38,48.8 C23,48.8 15,40.4 0,40.4 Z" fill="url(#fzTopbar3dFaceGrad)"/>
+              <!-- Delicate Topographic Champagne Whisper Inside Topbar + Pale-Vanilla Specular Rim -->
+              <path d="M0,40.4 C15,40.4 23,48.8 38,48.8 C53,48.8 61,40.4 76,40.4" fill="none" stroke="#FFFDF7" stroke-width="1.35"/>
+              <path d="M0,43.2 C15,43.2 23,51.6 38,51.6 C53,51.6 61,43.2 76,43.2" fill="none" stroke="#D7BA88" stroke-width="0.75" stroke-opacity="0.72"/>
+            </pattern>
+          </defs>
+          <rect x="0" y="0" width="1216" height="54" fill="url(#fzTopbarWaveLipPat)"/>
+        </svg>
+      </div>
     </header>
     <!-- D16 (D5 T3): aria-live dicabut dari #app - live region seluruh layar membuat pembaca
          layar mencoba mengumumkan SETIAP render penuh. Pengumuman status pindah ke #liveStatus
@@ -1497,12 +1523,30 @@ html.fz-booting #globalSky {
        tepat ke sana untuk menjelaskan pengatur kecepatan suara. -->
   <nav class="bottomnav" aria-label="Navigasi utama" data-i18n-aria-label="nav.main-aria">
     <div class="bottomnav-island-bg" aria-hidden="true">
-      <span class="bn-wing bn-wing-l"></span>
-      <svg class="bn-notch-svg" viewBox="0 0 92 64" preserveAspectRatio="none">
-        <path d="M0,0 L9,0 C22,0 26,22 46,22 C66,22 70,0 83,0 L92,0 L92,64 L0,64 Z" fill="#161619"/>
-        <path d="M0,0.7 L9,0.7 C22,0.7 26,22.7 46,22.7 C66,22.7 70,0.7 83,0.7 L92,0.7" fill="none" stroke="rgba(255,255,255,0.13)" stroke-width="1.2"/>
+      <svg class="bn-cobalt-liquid-svg" id="bnCobaltLiquidSvg" viewBox="0 0 374 82" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="bnCobaltPaneGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#222026"/>
+            <stop offset="36%" stop-color="#18161A"/>
+            <stop offset="100%" stop-color="#121114"/>
+          </linearGradient>
+          <radialGradient id="bnCobaltSwellGlow" cx="12%" cy="22%" r="36%">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.14)"/>
+            <stop offset="55%" stop-color="rgba(245,184,65,0.06)"/>
+            <stop offset="100%" stop-color="rgba(24,22,25,0)"/>
+          </radialGradient>
+          <linearGradient id="bnCobaltRimGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="rgba(255,255,255,0)"/>
+            <stop offset="6%" stop-color="rgba(255,255,255,0.15)"/>
+            <stop offset="50%" stop-color="rgba(255,255,255,0.22)"/>
+            <stop offset="94%" stop-color="rgba(255,255,255,0.15)"/>
+            <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+          </linearGradient>
+        </defs>
+        <path id="bnCobaltBodyPath" d="M22,26 C30,26 37,14.5 48,14.5 C59,14.5 66,26 82,26 L146,26 C162,26 169,8 187,8 C205,8 212,26 228,26 L352,26 A22,22 0 0 1 374,48 L374,60 A22,22 0 0 1 352,82 L22,82 A22,22 0 0 1 0,60 L0,48 A22,22 0 0 1 22,26 Z" fill="url(#bnCobaltPaneGrad)"/>
+        <path id="bnCobaltGlowPath" d="M22,26 C30,26 37,14.5 48,14.5 C59,14.5 66,26 82,26 L146,26 C162,26 169,8 187,8 C205,8 212,26 228,26 L352,26 A22,22 0 0 1 374,48 L374,60 A22,22 0 0 1 352,82 L22,82 A22,22 0 0 1 0,60 L0,48 A22,22 0 0 1 22,26 Z" fill="url(#bnCobaltSwellGlow)"/>
+        <path id="bnCobaltRimPath" d="M22,26.55 C30,26.55 37,15.05 48,15.05 C59,15.05 66,26.55 82,26.55 L146,26.55 C162,26.55 169,8.55 187,8.55 C205,8.55 212,26.55 228,26.55 L352,26.55" fill="none" stroke="url(#bnCobaltRimGrad)" stroke-width="1.15" stroke-linecap="round"/>
       </svg>
-      <span class="bn-wing bn-wing-r"></span>
     </div>
     <div class="nav-active-pill" id="navActivePill" aria-hidden="true"></div>
     <button type="button" class="nav active" data-view="home" data-testid="nav-home" onclick="go('home')" aria-label="Hari ini" data-i18n-aria-label="nav.home-primary-aria"><i class="fz-i" data-fz-icon="home" aria-hidden="true"></i><span data-i18n="nav.home-primary">Hari ini</span></button>
@@ -1935,6 +1979,8 @@ html.fz-booting #globalSky {
   <script defer src="./features/pte/fiezel-pte-engine.js"></script>
   <script defer src="./features/pte/fiezel-pte-ui.js"></script>
   <script defer src="./features/scholarship-radar/fiezel-scholarship-radar.js"></script>
+  <script defer src="./features/ui/fiezel-organic-pattern.js"></script>
+  <script defer src="./features/promo/fiezel-home-promo.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./features/skills-evidence/fiezel-skills-evidence.js"></script>
   <script defer src="./features/academic-readiness/fiezel-academic-readiness.js"></script>

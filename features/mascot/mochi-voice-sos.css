@@ -130,12 +130,16 @@ body.fz-stage-quiz .quiz-stage,
 /* Mode Mengintip (Peeking): Mochi duduk pas di atas kotak hitam, dagu bawah sedikit di balik kotak hitam */
 .quiz-stage:not(.is-teaching) .fz-paw-above,
 .quiz-stage:not(.is-teaching) .fz-paw-slot {
-  margin: 0 auto -20px auto !important;
+  margin: 0 auto 4px auto !important;
   position: relative !important;
   z-index: 2 !important;
+  width: 100% !important;
   display: flex !important;
+  flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
+  gap: 2px !important;
+  height: auto !important;
   overflow: visible !important;
   transition: margin 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
@@ -149,21 +153,22 @@ body.fz-stage-quiz .quiz-stage,
 
 .quiz-stage.is-teaching {
   gap: 0px !important;
-  margin-bottom: 16px !important;
+  margin-bottom: 8px !important;
 }
 
-/* Mode Mengajar (Teaching): Mochi melayang bangkit ke atas kotak hitam */
+/* Mode Mengajar (Teaching): Mochi + Minimal Soundwave bertumpuk vertikal rapi tanpa menggeser soal keluar layar */
 .quiz-stage.is-teaching .fz-paw-above,
 .quiz-stage.is-teaching .fz-paw-slot {
-  margin: 0 auto 22px auto !important;
-  transform: translateY(-8px) !important;
+  margin: 0 auto 6px auto !important;
+  transform: none !important;
   position: relative !important;
   z-index: 6 !important;
   display: flex !important;
+  flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
   overflow: visible !important;
-  transition: margin 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  transition: margin 0.25s ease, transform 0.25s ease !important;
 }
 
 .quiz-stage .quiz-bubble::before,
@@ -210,8 +215,9 @@ body.fz-stage-quiz .quiz-stage,
 }
 
 .fz-paw-above .fz-mochi-voice-under {
-  margin-top: -2px !important;
-  margin-bottom: 4px !important;
+  width: 100% !important;
+  max-width: 286px !important;
+  margin: -2px auto 6px auto !important;
 }
 
 .fz-paw-side .fz-mochi-voice-under,
@@ -220,33 +226,35 @@ body.fz-stage-quiz .quiz-stage,
   left: auto !important;
   bottom: auto !important;
   transform: none !important;
-  margin: 6px auto 2px !important;
+  margin: 4px auto 4px !important;
   width: 100% !important;
-  max-width: 244px !important;
+  max-width: 248px !important;
 }
 
 .fz-mochi-voice-under:hover {
-  transform: scale(1.03) !important;
+  transform: none !important;
 }
 
 .fz-mochi-voice-under:active {
-  transform: scale(0.97) !important;
+  transform: scale(0.985) !important;
 }
 
-/* Duplex Capsule Pill: Left (Mochi) | Divider | Right (User) */
+/* Flowing Across Audio Visualizer Strip Beneath Mochi (Zero Box/Pill Border)
+   - OFF (.is-off): Dark Gray (#3E4352)
+   - ON  (.is-live / .is-speaking / .is-user-speaking): Butter Yellow (#FEF08A -> #FDE047 -> #FACC15) */
 .fz-mochi-voice-under .fz-sw-pill {
-  display: inline-flex !important;
+  display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 8px !important;
-  min-height: 28px !important;
-  padding: 4px 11px !important;
-  background: rgba(255, 255, 255, 0.96) !important;
-  border: 1.5px solid rgba(24, 24, 27, 0.16) !important;
-  border-radius: 999px !important;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+  gap: 4.5px !important;
+  width: 100% !important;
+  min-height: 20px !important;
+  padding: 2px 4px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
   box-sizing: border-box !important;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease !important;
 }
 
 .fz-mochi-voice-under .fz-sw-chan {
@@ -255,168 +263,95 @@ body.fz-stage-quiz .quiz-stage,
   gap: 4.5px !important;
 }
 
-.fz-mochi-voice-under .fz-sw-tag {
-  font-size: 9.5px !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.05em !important;
-  color: #52525B !important;
-  line-height: 1 !important;
-  transition: color 0.16s ease !important;
+/* Hide verbose text labels, arcs, & box divider visually while keeping DOM nodes intact for contracts */
+.fz-mochi-voice-under .fz-sw-tag,
+.fz-mochi-voice-under .fz-sw-status,
+.fz-mochi-voice-under .fz-sw-arc,
+.fz-mochi-voice-under .fz-sw-divider {
+  display: none !important;
 }
 
 .fz-mochi-voice-under .fz-sw-bars {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 2.2px !important;
-  height: 15px !important;
+  gap: 4.5px !important;
+  height: 18px !important;
 }
 
-.fz-mochi-voice-under .fz-sw-divider {
-  width: 1px !important;
-  height: 13px !important;
-  background: rgba(24, 24, 27, 0.14) !important;
-  flex-shrink: 0 !important;
-}
-
-.fz-mochi-voice-under .fz-sw-status {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 2px 8px !important;
-  border-radius: 999px !important;
-  font-size: 10.5px !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.01em !important;
-  line-height: 1.2 !important;
-  color: #52525B !important;
-  background: rgba(24, 24, 27, 0.045) !important;
-  transition: color 0.16s ease, background 0.16s ease !important;
-}
-
-/* Radiating Acoustic Soundwave Arcs (( )) */
-.fz-mochi-voice-under .fz-sw-arc {
-  width: 11px !important;
-  height: 16px !important;
-  color: #71717A !important;
-  flex-shrink: 0 !important;
-  overflow: visible !important;
-  pointer-events: none !important;
-}
-
-.fz-mochi-voice-under .fz-sw-arc .sw-wave-in {
-  opacity: 0.42;
-  transform-origin: center;
-  transition: opacity 0.18s ease;
-}
-
-.fz-mochi-voice-under .fz-sw-arc .sw-wave-out {
-  opacity: 0.24;
-  transform-origin: center;
-  transition: opacity 0.18s ease;
-}
-
-/* 8 Duplex Soundwave Bars (4 Mochi + 4 User) */
+/* 28 Flowing Soundwave Bars Across Seam */
 .fz-mochi-voice-under .sw-bar {
   display: inline-block !important;
-  width: 2.5px !important;
+  width: 3px !important;
+  height: var(--h, 12px) !important;
   border-radius: 999px !important;
-  background: #94A3B8 !important;
+  background: #3E4352 !important;
+  box-shadow: none !important;
+  opacity: 0.86 !important;
+  transform: scaleY(0.54) !important;
   transform-origin: center !important;
-  animation: fzSoundwaveListening 1.1s ease-in-out infinite !important;
-  transition: background 0.15s ease, transform 0.12s ease !important;
+  animation: none !important;
+  transition: background 0.22s ease, box-shadow 0.22s ease, opacity 0.22s ease, transform 0.22s ease !important;
 }
 
-.fz-mochi-voice-under .sw-bar.b-1 { height: 5px !important; animation-delay: 0.0s; }
-.fz-mochi-voice-under .sw-bar.b-2 { height: 9px !important; animation-delay: 0.14s; }
-.fz-mochi-voice-under .sw-bar.b-3 { height: 12px !important; animation-delay: 0.28s; }
-.fz-mochi-voice-under .sw-bar.b-4 { height: 7px !important; animation-delay: 0.18s; }
-.fz-mochi-voice-under .sw-bar.b-5 { height: 7px !important; animation-delay: 0.10s; }
-.fz-mochi-voice-under .sw-bar.b-6 { height: 12px !important; animation-delay: 0.24s; }
-.fz-mochi-voice-under .sw-bar.b-7 { height: 9px !important; animation-delay: 0.36s; }
-.fz-mochi-voice-under .sw-bar.b-8 { height: 5px !important; animation-delay: 0.06s; }
-
-/* Saat Mochi Bersuara (.is-speaking): Kanal Kiri MOCHI menyala keemasan hangat! */
-.fz-mochi-voice-under.is-speaking .fz-sw-pill {
-  border-color: #F59E0B !important;
-  box-shadow:
-    0 4px 14px rgba(234, 88, 12, 0.22),
-    0 0 0 2px rgba(251, 191, 36, 0.20) !important;
+/* Saat Mati (.is-off): Abu-Abu Gelap tenang */
+.fz-mochi-voice-under.is-off .sw-bar {
+  background: #3E4352 !important;
+  box-shadow: none !important;
+  opacity: 0.84 !important;
+  transform: scaleY(0.52) !important;
+  animation: none !important;
 }
 
-.fz-mochi-voice-under.is-speaking .fz-sw-chan-mochi .fz-sw-tag {
-  color: #B45309 !important;
+/* Saat Hidup (.is-live): Butter Yellow mengalir lembut (flows across) */
+.fz-mochi-voice-under.is-live .sw-bar,
+.fz-mochi-voice-under.is-speaking .sw-bar,
+.fz-mochi-voice-under.is-user-speaking .sw-bar {
+  background: linear-gradient(180deg, #FEF3C7 0%, #FDE047 52%, #FACC15 100%) !important;
+  box-shadow: 0 0 7px rgba(250, 204, 21, 0.48), 0 1px 2px rgba(202, 138, 4, 0.28) !important;
+  opacity: 1 !important;
+  animation: fzButterFlowAcross 1.28s ease-in-out infinite !important;
+  animation-delay: calc(var(--i, 0) * -0.055s) !important;
 }
 
-.fz-mochi-voice-under.is-speaking .fz-sw-status {
-  color: #9A3412 !important;
-  background: #FEF3C7 !important;
-}
-
-.fz-mochi-voice-under.is-speaking .sw-bar.m-bar {
-  background: linear-gradient(180deg, #FBBF24 0%, #F97316 55%, #EA580C 100%) !important;
-  animation: fzSoundwaveSpeaking 0.32s ease-in-out infinite alternate !important;
-}
-
-.fz-mochi-voice-under.is-speaking .fz-sw-arc-l {
-  color: #EA580C !important;
-  filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.45)) !important;
-}
-
-.fz-mochi-voice-under.is-speaking .fz-sw-arc-l .sw-wave-in {
-  animation: fzEchoWaveLeftIn 0.58s cubic-bezier(0.16, 1, 0.3, 1) infinite !important;
-}
-
-.fz-mochi-voice-under.is-speaking .fz-sw-arc-l .sw-wave-out {
-  animation: fzEchoWaveLeftOut 0.58s cubic-bezier(0.16, 1, 0.3, 1) infinite 0.12s !important;
-}
-
-/* Saat User Berbicara / Menyela (.is-user-speaking): Kanal Kanan KAMU menyala Coral-Rose Vibran! */
+/* Saat Mochi atau User Aktif Bicara: Gelombang Butter Yellow berdenyut lebih ekspresif */
+.fz-mochi-voice-under.is-speaking .fz-sw-pill,
 .fz-mochi-voice-under.is-user-speaking .fz-sw-pill,
-.fz-mochi-voice-under.is-speaking.is-user-speaking .fz-sw-pill {
-  border-color: #E11D48 !important;
-  box-shadow:
-    0 4px 16px rgba(225, 29, 72, 0.24),
-    0 0 0 2px rgba(251, 113, 133, 0.22) !important;
+.fz-mochi-voice-under.is-speaking.is-user-speaking .fz-sw-pill,
+.fz-mochi-voice-under.is-noise-filtered .fz-sw-pill {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  background: transparent !important;
 }
 
-.fz-mochi-voice-under.is-user-speaking .fz-sw-chan-user .fz-sw-tag {
-  color: #BE123C !important;
-}
-
-.fz-mochi-voice-under.is-user-speaking .fz-sw-status {
-  color: #9F1239 !important;
-  background: #FFE4E6 !important;
+.fz-mochi-voice-under.is-speaking .sw-bar.m-bar,
+.fz-mochi-voice-under.is-speaking .sw-bar {
+  background: linear-gradient(180deg, #FEF9C3 0%, #FDE047 48%, #EAB308 100%) !important;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.62), 0 1px 2px rgba(161, 98, 7, 0.30) !important;
+  animation: fzButterFlowSpeaking 0.64s ease-in-out infinite !important;
+  animation-delay: calc(var(--i, 0) * -0.045s) !important;
 }
 
 .fz-mochi-voice-under.is-user-speaking .sw-bar.u-bar,
 .fz-mochi-voice-under.is-speaking.is-user-speaking .sw-bar.u-bar {
-  background: linear-gradient(180deg, #FF4D6D 0%, #E11D48 55%, #9F1239 100%) !important;
-  animation: fzSoundwaveUserSpeaking 0.24s ease-in-out infinite alternate !important;
-  box-shadow: 0 0 6px rgba(225, 29, 72, 0.38) !important;
+  background: linear-gradient(180deg, #FEF9C3 0%, #FDE047 48%, #EAB308 100%) !important;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.62), 0 1px 2px rgba(161, 98, 7, 0.30) !important;
+  animation: fzButterFlowUserSpeaking 0.56s ease-in-out infinite !important;
+  animation-delay: calc(var(--i, 0) * -0.04s) !important;
 }
 
-.fz-mochi-voice-under.is-user-speaking .fz-sw-arc-r,
-.fz-mochi-voice-under.is-speaking.is-user-speaking .fz-sw-arc-r {
-  color: #E11D48 !important;
-  filter: drop-shadow(0 0 3px rgba(225, 29, 72, 0.45)) !important;
+@keyframes fzButterFlowAcross {
+  0%, 100% { transform: scaleY(0.46); }
+  50% { transform: scaleY(1.04); }
 }
 
-.fz-mochi-voice-under.is-user-speaking .fz-sw-arc-r .sw-wave-in {
-  animation: fzEchoWaveRightIn 0.52s cubic-bezier(0.16, 1, 0.3, 1) infinite !important;
+@keyframes fzButterFlowSpeaking {
+  0%, 100% { transform: scaleY(0.42); }
+  50% { transform: scaleY(1.36); }
 }
 
-.fz-mochi-voice-under.is-user-speaking .fz-sw-arc-r .sw-wave-out {
-  animation: fzEchoWaveRightOut 0.52s cubic-bezier(0.16, 1, 0.3, 1) infinite 0.12s !important;
-}
-
-/* Saat Bising Kendaraan / Klakson / Angin Diredam (.is-noise-filtered): Shield Biru-Toska Tenang */
-.fz-mochi-voice-under.is-noise-filtered .fz-sw-pill {
-  border-color: #0284C7 !important;
-}
-
-.fz-mochi-voice-under.is-noise-filtered .fz-sw-status {
-  color: #0369A1 !important;
-  background: #E0F2FE !important;
+@keyframes fzButterFlowUserSpeaking {
+  0%, 100% { transform: scaleY(0.44); }
+  50% { transform: scaleY(calc(1.28 * var(--user-lvl, 1))); }
 }
 
 @keyframes fzVoiceBarPopIn {
@@ -860,22 +795,23 @@ html body #app .quiz-shell {
 
 .quiz-shell .quiz-stage .fz-paw-above {
   display: flex !important;
+  flex-direction: column !important;
   visibility: visible !important;
   opacity: 1 !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 132px !important;
-  height: 116px !important;
-  margin: 0 auto -16px auto !important;
+  width: 100% !important;
+  height: auto !important;
+  margin: 0 auto 4px auto !important;
   position: relative !important;
-  z-index: 4 !important;
+  z-index: 8 !important;
   overflow: visible !important;
 }
 
 .quiz-shell .quiz-stage .fz-paw-above fiezel-mascot {
   display: block !important;
-  width: 100% !important;
-  height: 100% !important;
+  width: 120px !important;
+  height: 102px !important;
   overflow: visible !important;
 }
 
@@ -1227,7 +1163,23 @@ html body #app .quiz-shell {
 }
 
 .quiz-shell > .card:not(.card-reading):has(#fzMochiCardToggle) {
-  padding-top: 48px !important;
+  padding-top: 38px !important;
+}
+
+@media (max-width: 767px) {
+  .quiz-shell > .card:not(.card-reading):has(#fzMochiCardToggle) {
+    padding-top: 34px !important;
+    padding-bottom: 14px !important;
+  }
+  .quiz-shell .question,
+  .quiz-shell #quizStem {
+    margin-bottom: 10px !important;
+  }
+  .quiz-stage .fz-paw-above fiezel-mascot,
+  .quiz-stage .fz-paw-slot fiezel-mascot {
+    width: 96px !important;
+    height: 96px !important;
+  }
 }
 
 #fzMochiCardToggle,

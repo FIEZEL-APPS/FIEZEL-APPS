@@ -53,6 +53,10 @@
     '.quiz-mascot',
     '.jlpt-mascot-slot',
     '.jlpt-mobile-card',
+    '.zh-ls-mochi',
+    '.zh-ls-stage',
+    '.zh-ls-stage-card',
+    '.zh-ls-shell',
     '.fz-vissol-mascot-wrap'
   ];
 
@@ -126,6 +130,10 @@
           host.closest('.fsl-mascot-slot') ||
           host.closest('#listeningPanelModal') ||
           host.closest('.fsl-player') ||
+          host.closest('.zh-ls-stage') ||
+          host.closest('.zh-ls-stage-card') ||
+          host.closest('.zh-ls-shell') ||
+          host.classList.contains('zh-ls-mochi') ||
           (typeof global.__getFiezelState === 'function' && global.__getFiezelState()?.view === 'listening')) {
         return 'listening';
       }
@@ -415,7 +423,7 @@
     var origReact = typeof host.react === 'function' ? host.react.bind(host) : null;
     host.react = function (evt, detail) {
       var ret = true;
-      var isCustom3dEvent = (evt === 'question-shown' || evt === 'listening-start' || evt === 'listening-stop' || evt === 'hover-answer' || evt === 'hover-leave' || evt === 'answer-picked' || evt === 'idle');
+      var isCustom3dEvent = (evt === 'question-shown' || evt === 'listening-start' || evt === 'listening-stop' || evt === 'speak-start' || evt === 'speak-end' || evt === 'hover-answer' || evt === 'hover-leave' || evt === 'answer-picked' || evt === 'idle');
       // A host that shows the 2D rig again (Mochi moved to a newer host) gets every event.
       if (origReact && (!isCustom3dEvent || !host.__mochiInstance)) {
         try { ret = origReact(evt, detail); } catch (_) {}
@@ -486,23 +494,30 @@
           m.setBadge(null);
           m.setAccessory('headset');
           m.setAura('blue');
-          if (typeof m.setTalking === 'function') m.setTalking(true);
-          m.triggerHandGesture('wave', 1.2);
-          if (typeof m.triggerEarWiggle === 'function') m.triggerEarWiggle(1.3);
+          // Do NOT force generic talking here before real audio frames play;
+          // real speech lip-sync is driven by syncAudioElement / startSpeechSync!
+          if (typeof m.triggerEarWiggle === 'function') m.triggerEarWiggle(1.2);
           break;
         case 'listening-stop':
           m.setMood('dots');
           m.setBadge(null);
+          stopSpeechSync();
           if (typeof m.setTalking === 'function') m.setTalking(false);
           m.retractHands();
           applySessionAccessories(m, host);
           break;
+        case 'speak-start':
         case 'speaking':
         case 'talk':
-          if (typeof m.setTalking === 'function') m.setTalking(true, (detail && detail.duration) ? detail.duration : 0);
+          if (!_speechSyncState.active && typeof m.setTalking === 'function') {
+            m.setTalking(true, (detail && detail.duration) ? detail.duration : 0);
+          }
           break;
+        case 'speak-end':
         case 'speaking-stop':
-          if (typeof m.setTalking === 'function') m.setTalking(false);
+          if (!_speechSyncState.active && typeof m.setTalking === 'function') {
+            m.setTalking(false);
+          }
           break;
         case 'think':
         case 'thinking':
@@ -721,6 +736,22 @@
       return ret;
     };
 
+    var origSetViseme = typeof host.setViseme === 'function' ? host.setViseme.bind(host) : null;
+    host.setViseme = function (shape) {
+      var ret = true;
+      if (origSetViseme) {
+        try { ret = origSetViseme(shape); } catch (_) {}
+      }
+      if (!host.__mochiInstance || _speechSyncState.active) return ret;
+      var m = host.__mochiInstance;
+      if (typeof m.setViseme === 'function') {
+        var map = { rest: null, small: 'E', open: 'A', wide: 'I', round: 'O' };
+        var mapped = Object.prototype.hasOwnProperty.call(map, shape) ? map[shape] : shape;
+        m.setViseme(mapped, 0.9);
+      }
+      return ret;
+    };
+
   }
 
   function releaseHost(host) {
@@ -760,7 +791,7 @@
     if (!isHomeHost) {
       host.style.display = 'block';
     }
-    if (host.closest('.fsl-mascot-slot') || host.closest('.jlpt-mascot-slot') || host.classList.contains('jlpt-mascot')) {
+    if (host.closest('.fsl-mascot-slot') || host.closest('.jlpt-mascot-slot') || host.classList.contains('jlpt-mascot') || host.classList.contains('zh-ls-mochi') || host.closest('.zh-ls-stage')) {
       host.style.width = '100%';
       host.style.height = '100%';
     }
@@ -886,6 +917,10 @@
       el.closest('.fsl-mascot-slot') ||
       el.closest('.jlpt-mascot-slot') ||
       el.closest('#listeningPanelModal') ||
+      el.closest('.zh-ls-stage') ||
+      el.closest('.zh-ls-stage-card') ||
+      el.closest('.zh-ls-shell') ||
+      (el.classList && el.classList.contains('zh-ls-mochi')) ||
       el.closest('.writing-stage') ||
       el.closest('.lesson-stage-paw') ||
       el.closest('.lesson-mascot') ||
@@ -1025,9 +1060,17 @@
 
   function isSplashActive() {
     if (global.__fiezelBootSplashDismissed) return false;
+    try {
+      var docEl = global.document.documentElement;
+      if (docEl && docEl.classList && (docEl.classList.contains('fz-app-open') || !docEl.classList.contains('fz-booting'))) {
+        return false;
+      }
+    } catch (_) {}
     var sp = global.document.getElementById('fiezelBootSplash') ||
              global.document.querySelector('[data-fiezel-boot-splash]:not([data-fiezel-boot-claimed="disposed"])');
-    return !!(sp && sp.parentNode && !sp.classList.contains('is-leaving'));
+    if (!sp || !sp.parentNode || sp.classList.contains('is-leaving')) return false;
+    try { if (sp.getClientRects && sp.getClientRects().length === 0) return false; } catch (_) {}
+    return true;
   }
 
   function init() {
@@ -1095,12 +1138,257 @@
     init();
   }
 
-  // Real-time Audio / Speech Watcher: Drives Mochi mouth animation during voice playback
+  // =========================================================================
+  // Universal Real-Time Audio + Vowel Phonetic Lip-Sync Engine (EN / JA / ZH)
+  // Synchronizes 3D Mochi's mouth 1:1 to HTMLAudioElement currentTime + WebAudio
+  // formant/RMS energy + phonetic vowel sequences, snapping closed on pause/silence.
+  // =========================================================================
+  var _audioMediaSourceMap = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  var _speechSyncState = {
+    active: false,
+    text: '',
+    lang: 'en',
+    audioEl: null,
+    turns: null,
+    activeTurnIdx: -2,
+    rafId: 0
+  };
+
+  function getSafeSharedAudioContext() {
+    try {
+      var Ctx = global.AudioContext || global.webkitAudioContext;
+      if (!Ctx) return null;
+      var ctx = global.__fiezelSharedAudioContext;
+      if (!ctx || ctx.state === 'closed') {
+        ctx = new Ctx();
+        global.__fiezelSharedAudioContext = ctx;
+      }
+      if (ctx.state === 'suspended') {
+        try { ctx.resume(); } catch (_) {}
+      }
+      return ctx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function isSafeSameOriginOrBlobAudio(audioEl) {
+    try {
+      if (!audioEl) return false;
+      var src = String(audioEl.currentSrc || audioEl.src || '').trim();
+      if (!src) return false;
+      if (src.indexOf('blob:') === 0 || src.indexOf('data:') === 0) return true;
+      var u = new URL(src, global.location ? global.location.href : 'http://localhost/');
+      return !!(global.location && u.origin === global.location.origin);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function tryAttachElementAnalyser(audioEl) {
+    try {
+      if (!pool.mochi || typeof pool.mochi.attachAudioAnalyser !== 'function' || !_audioMediaSourceMap) return false;
+      if (!isSafeSameOriginOrBlobAudio(audioEl)) return false;
+      var ctx = getSafeSharedAudioContext();
+      if (!ctx || ctx.state !== 'running') return false;
+      var entry = _audioMediaSourceMap.get(audioEl);
+      if (!entry) {
+        var sourceNode = ctx.createMediaElementSource(audioEl);
+        var analyser = ctx.createAnalyser();
+        analyser.fftSize = 1024;
+        analyser.smoothingTimeConstant = 0.45;
+        sourceNode.connect(analyser);
+        analyser.connect(ctx.destination);
+        entry = { ctx: ctx, sourceNode: sourceNode, analyser: analyser };
+        _audioMediaSourceMap.set(audioEl, entry);
+      }
+      pool.mochi.attachAudioAnalyser(entry.analyser, entry.ctx.sampleRate || 24000);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function normalizeLipSyncLang(raw, sampleText) {
+    var v = String(raw || '').toLowerCase();
+    if (v.indexOf('ja') === 0) return 'ja';
+    if (v.indexOf('zh') === 0 || v.indexOf('cmn') === 0) return 'zh';
+    if (v.indexOf('en') === 0) return 'en';
+    var s = String(sampleText || '');
+    if (/[\u3040-\u30FF]/.test(s)) return 'ja';
+    if (/[\u4E00-\u9FAF]/.test(s)) return 'zh';
+    return 'en';
+  }
+
+  function cancelSpeechRaf() {
+    if (_speechSyncState.rafId && typeof global.cancelAnimationFrame === 'function') {
+      try { global.cancelAnimationFrame(_speechSyncState.rafId); } catch (_) {}
+    }
+    _speechSyncState.rafId = 0;
+  }
+
+  function stopSpeechSync() {
+    cancelSpeechRaf();
+    var sosActive = false;
+    try {
+      sosActive = !!(global.FiezelMochiVoiceSos && typeof global.FiezelMochiVoiceSos.isCallActive === 'function' && global.FiezelMochiVoiceSos.isCallActive());
+    } catch (_) {}
+    _speechSyncState.active = false;
+    _speechSyncState.text = '';
+    _speechSyncState.audioEl = null;
+    _speechSyncState.turns = null;
+    _speechSyncState.activeTurnIdx = -2;
+    if (pool.mochi && !sosActive) {
+      try {
+        if (typeof pool.mochi.detachAudioAnalyser === 'function') pool.mochi.detachAudioAnalyser();
+        if (typeof pool.mochi.setTalking === 'function') pool.mochi.setTalking(false);
+        if (typeof pool.mochi.setViseme === 'function') pool.mochi.setViseme(null);
+      } catch (_) {}
+    }
+  }
+
+  function startSpeechSync(scriptText, lang, durationSec, turnTimeline, deferUntilAudio) {
+    var clean = String(scriptText || '').trim();
+    if (!clean) return;
+    scanAndAttach();
+    var normLang = normalizeLipSyncLang(lang, clean);
+    _speechSyncState.active = true;
+    _speechSyncState.text = clean;
+    _speechSyncState.lang = normLang;
+    _speechSyncState.turns = Array.isArray(turnTimeline) && turnTimeline.length > 0 ? turnTimeline : null;
+    _speechSyncState.activeTurnIdx = -2;
+    if (pool.mochi && typeof pool.mochi.speakPhrase === 'function') {
+      if (deferUntilAudio) {
+        if (typeof pool.mochi.setTalking === 'function') pool.mochi.setTalking(false);
+      } else if (!_speechSyncState.turns) {
+        pool.mochi.speakPhrase(clean, normLang, Number(durationSec) > 0 ? Number(durationSec) : 0);
+      }
+    }
+  }
+
+  function updateSpeechProgress(currentTimeSec, durationSec) {
+    if (!_speechSyncState.active || !pool.mochi) return;
+    var m = pool.mochi;
+    var cur = Number(currentTimeSec) || 0;
+    var dur = Number(durationSec) || 0;
+
+    // Multi-turn timestamp precision (e.g. JLPT Chokai multi-character dialogue with silence gaps)
+    if (_speechSyncState.turns && _speechSyncState.turns.length > 0) {
+      var matchedIdx = -1;
+      var matchedTurn = null;
+      for (var i = 0; i < _speechSyncState.turns.length; i++) {
+        var t = _speechSyncState.turns[i];
+        if (t && cur >= (Number(t.start) || 0) && cur <= (Number(t.end) || 0)) {
+          matchedIdx = i;
+          matchedTurn = t;
+          break;
+        }
+      }
+      if (matchedIdx === -1 || !matchedTurn) {
+        // Inter-turn pause / thinking pocket: Mochi closes lips completely!
+        if (_speechSyncState.activeTurnIdx !== -1) {
+          _speechSyncState.activeTurnIdx = -1;
+          if (typeof m.setTalking === 'function') m.setTalking(false);
+        }
+        return;
+      }
+      var rate = (_speechSyncState.audioEl && _speechSyncState.audioEl.playbackRate > 0) ? _speechSyncState.audioEl.playbackRate : 1.0;
+      var turnSpan = Math.max(0.15, ((Number(matchedTurn.end) || 0) - (Number(matchedTurn.start) || 0)) / rate);
+      if (_speechSyncState.activeTurnIdx !== matchedIdx) {
+        _speechSyncState.activeTurnIdx = matchedIdx;
+        if (typeof m.speakPhrase === 'function') {
+          m.speakPhrase(String(matchedTurn.text || _speechSyncState.text), _speechSyncState.lang, turnSpan);
+        }
+      }
+      if (typeof m.syncSpeechClock === 'function') {
+        m.syncSpeechClock((cur - (Number(matchedTurn.start) || 0)) / rate, turnSpan);
+      }
+      return;
+    }
+
+    if (!m.isTalking && _speechSyncState.text && typeof m.speakPhrase === 'function') {
+      var effRate = (_speechSyncState.audioEl && _speechSyncState.audioEl.playbackRate > 0) ? _speechSyncState.audioEl.playbackRate : 1.0;
+      var effDur = dur > 0.15 ? (dur / effRate) : 0;
+      m.speakPhrase(_speechSyncState.text, _speechSyncState.lang, effDur);
+    }
+    if (dur > 0.15 && typeof m.syncSpeechClock === 'function') {
+      m.syncSpeechClock(cur, dur);
+    }
+  }
+
+  function stepAudioSyncFrame() {
+    _speechSyncState.rafId = 0;
+    var el = _speechSyncState.audioEl;
+    if (!_speechSyncState.active || !el) return;
+    if (el.ended || el.error) {
+      stopSpeechSync();
+      return;
+    }
+    if (el.paused) {
+      if (pool.mochi && pool.mochi.isTalking && typeof pool.mochi.setTalking === 'function') {
+        pool.mochi.setTalking(false);
+      }
+    } else if ((el.currentTime || 0) > 0.005 || el.readyState >= 3) {
+      updateSpeechProgress(el.currentTime || 0, el.duration || 0);
+    }
+    if (typeof global.requestAnimationFrame === 'function') {
+      _speechSyncState.rafId = global.requestAnimationFrame(stepAudioSyncFrame);
+    }
+  }
+
+  function bindPlaybackAudio(audioEl) {
+    if (!audioEl || typeof audioEl.addEventListener !== 'function') return;
+    _speechSyncState.audioEl = audioEl;
+    var startLoop = function () {
+      if (!_speechSyncState.active && _speechSyncState.text) {
+        _speechSyncState.active = true;
+      }
+      if (!_speechSyncState.active) return;
+      tryAttachElementAnalyser(audioEl);
+      var rate = audioEl.playbackRate > 0 ? audioEl.playbackRate : 1.0;
+      var dur = (Number.isFinite(audioEl.duration) && audioEl.duration > 0.15) ? (audioEl.duration / rate) : 0;
+      if (pool.mochi && !_speechSyncState.turns && _speechSyncState.text && typeof pool.mochi.speakPhrase === 'function') {
+        pool.mochi.speakPhrase(_speechSyncState.text, _speechSyncState.lang, dur);
+      }
+      cancelSpeechRaf();
+      if (typeof global.requestAnimationFrame === 'function') {
+        _speechSyncState.rafId = global.requestAnimationFrame(stepAudioSyncFrame);
+      }
+    };
+    var onPause = function () {
+      if (_speechSyncState.audioEl !== audioEl) return;
+      if (audioEl.ended) {
+        stopSpeechSync();
+      } else if (pool.mochi && typeof pool.mochi.setTalking === 'function') {
+        pool.mochi.setTalking(false);
+      }
+    };
+    var onDone = function () {
+      if (_speechSyncState.audioEl === audioEl) stopSpeechSync();
+    };
+    audioEl.addEventListener('playing', startLoop);
+    audioEl.addEventListener('loadedmetadata', function () {
+      if (!audioEl.paused && _speechSyncState.audioEl === audioEl) startLoop();
+    });
+    audioEl.addEventListener('pause', onPause);
+    audioEl.addEventListener('ended', onDone);
+    audioEl.addEventListener('error', onDone);
+    if (!audioEl.paused && audioEl.readyState >= 2) startLoop();
+  }
+
+  function syncAudioElement(audioEl, scriptText, lang, turnTimeline) {
+    startSpeechSync(scriptText, lang, 0, turnTimeline, true);
+    bindPlaybackAudio(audioEl);
+  }
+
+  // Real-time Audio / Speech Watcher: Fallback ONLY when no explicit speech-sync or SOS call is active
   if (typeof global.setInterval !== 'undefined') {
     global.setInterval(function () {
       try {
         if (pool._manuallyPaused || !pool.mochi || !pool.host || pool.mochi._paused) return;
         if (global.document && global.document.hidden) return;
+        if (_speechSyncState.active) return;
+        if (global.FiezelMochiVoiceSos && typeof global.FiezelMochiVoiceSos.isCallActive === 'function' && global.FiezelMochiVoiceSos.isCallActive()) return;
         var isSpeaking = false;
         if (typeof global.voiceIsSpeaking === 'function') isSpeaking = global.voiceIsSpeaking();
         else if (global.FiezelSpeechBridge && global.FiezelSpeechBridge.speaking && global.FiezelSpeechBridge.speaking()) isSpeaking = true;
@@ -1141,6 +1429,11 @@
     setAccessory: function (acc) { if (pool.mochi && typeof pool.mochi.setAccessory === 'function') pool.mochi.setAccessory(acc); },
     setThinking: function (th) { if (pool.mochi && typeof pool.mochi.setThinking === 'function') pool.mochi.setThinking(th); },
     setTalking: function (tk, dur) { if (pool.mochi && typeof pool.mochi.setTalking === 'function') pool.mochi.setTalking(tk, dur); },
+    startSpeechSync: startSpeechSync,
+    updateSpeechProgress: updateSpeechProgress,
+    stopSpeechSync: stopSpeechSync,
+    bindPlaybackAudio: bindPlaybackAudio,
+    syncAudioElement: syncAudioElement,
     interact: function (idx) { return interactTouch(pool.mochi, idx); },
     getVoiceSequence: function () { return TOUCH_VOICE_STEPS; },
     getCurrentStepIndex: function () { return touchStepIndex; }

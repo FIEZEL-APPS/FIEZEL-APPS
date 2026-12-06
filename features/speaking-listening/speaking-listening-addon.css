@@ -316,7 +316,7 @@ body.fz-stage-sl.fsl-session-active .fsl-card-listening .fsl-player {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  margin: 2px 0 6px 0 !important;
+  margin: 10px 0 8px 0 !important;
   padding: 0 !important;
   background: transparent !important;
   border: none !important;
@@ -332,9 +332,9 @@ body.fz-stage-sl.fsl-session-active .fsl-card-listening .fsl-mascot-slot {
   align-items: center !important;
   justify-content: center !important;
   width: 100% !important;
-  height: 100% !important;
-  min-height: 110px !important;
-  max-height: 135px !important;
+  height: 108px !important;
+  min-height: 108px !important;
+  max-height: 124px !important;
   background: transparent !important;
   border: none !important;
   border-radius: 0 !important;
@@ -349,8 +349,9 @@ body.fz-stage-sl.fsl-session-active .fsl-card-listening .fsl-mascot-slot {
   display: block !important;
   visibility: visible !important;
   opacity: 1 !important;
-  width: 100% !important;
-  height: 100% !important;
+  width: 136px !important;
+  height: 108px !important;
+  min-height: 104px !important;
   max-width: 220px !important;
   position: relative !important;
   overflow: visible !important;
@@ -871,16 +872,48 @@ button[data-next]:active {
   display: none !important;
 }
 
-/* Speaking & Dictation Studio Controls */
+/* Speaking & Dictation Studio Controls — Zero Box-Ception on Listening */
 .fsl-question-surface {
-  background: #FAF8F4 !important;
-  border: 1.5px solid #EAE2D6 !important;
-  border-radius: 20px !important;
-  padding: 20px 22px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 2px 0 4px !important;
+  box-shadow: none !important;
   display: flex !important;
   flex-direction: column !important;
   justify-content: center !important;
-  gap: 14px !important;
+  gap: 8px !important;
+}
+/* Remove extra pseudo-banner box before disabled options — Play button + dimmed options is self-evident */
+fieldset.fsl-work[disabled]::before,
+.fsl-card-listening .fsl-work[disabled]::before {
+  display: none !important;
+  content: none !important;
+}
+/* Clean open Mochi + wave stage without redundant speech bubble box */
+.fsl-card-listening .fsl-player .fsl-bubble {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 4px !important;
+}
+/* Quiet single-line Gem + Translate footer without multi-line essay clutter */
+.fsl-card-listening .fsl-gem-footer {
+  border-top: 1px solid rgba(15, 23, 42, 0.06) !important;
+  padding-top: 8px !important;
+  margin-top: 4px !important;
+}
+.fsl-card-listening .fsl-gem-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  flex-wrap: nowrap !important;
+}
+.fsl-card-listening .fsl-gem-bar small,
+.fsl-card-listening .fsl-gem-toggle small,
+.fsl-card-listening .fsl-gem-chip small {
+  display: none !important;
 }
 html body #app .fsl-card .fsl-question-surface h2,
 html body #app .fsl-session-shell .fsl-card h2,
@@ -974,14 +1007,14 @@ html body #app .fsl-card-speaking .fsl-prompt,
 html body:has(.fsl-session-shell) main.app,
 body.fz-stage-sl.fsl-session-active .app,
 body.fsl-session-active .app {
-  min-height: 100dvh !important;
+  min-height: 0 !important;
   display: flex !important;
   flex-direction: column !important;
-  justify-content: center !important;
-  padding-top: 80px !important;
+  justify-content: flex-start !important;
+  padding-top: 58px !important;
   padding-left: 14px !important;
   padding-right: 14px !important;
-  padding-bottom: max(18px, env(safe-area-inset-bottom, 18px)) !important;
+  padding-bottom: max(10px, env(safe-area-inset-bottom, 10px)) !important;
   box-sizing: border-box !important;
 }
 body.fz-stage-sl.fsl-session-active #app,
@@ -1014,6 +1047,11 @@ body.fsl-session-active .fsl-shell {
 }
 
 @media (max-width: 767px) {
+  .fsl-session-topbar {
+    height: 52px !important;
+    min-height: 52px !important;
+    padding: 0 12px !important;
+  }
   .fsl-session-topbar .fsl-topbar-gems {
     display: none !important;
   }
@@ -1026,7 +1064,21 @@ body.fsl-session-active .fsl-shell {
     width: 100% !important;
   }
   body.fz-stage-sl.fsl-session-active .fsl-card-listening,
-  body.fsl-session-active .fsl-card-listening,
+  body.fsl-session-active .fsl-card-listening {
+    flex: 0 1 auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    padding: 4px 2px 8px !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    margin-bottom: 0 !important;
+  }
   body.fz-stage-sl.fsl-session-active .fsl-card-speaking,
   body.fsl-session-active .fsl-card-speaking {
     flex: 0 1 auto !important;
@@ -1034,17 +1086,19 @@ body.fsl-session-active .fsl-shell {
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
-    gap: 14px !important;
-    padding: 20px 18px !important;
+    gap: 12px !important;
+    padding: 14px 14px !important;
     background: #FFFFFF !important;
     border: 1.5px solid #EAE2D6 !important;
-    border-radius: 24px !important;
-    box-shadow: 0 10px 28px rgba(22, 22, 24, 0.05) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 6px 18px rgba(22, 22, 24, 0.04) !important;
     box-sizing: border-box !important;
     margin-bottom: 0 !important;
   }
   .fsl-session-shell .fsl-card h2 {
     padding-right: 0 !important;
+    font-size: 1.15rem !important;
+    line-height: 1.32 !important;
   }
 }
 
@@ -1114,9 +1168,9 @@ body.fsl-session-active .fsl-card:has(.fsl-feedback) {
     margin: 0 !important;
   }
   .fsl-question-surface {
-    padding: clamp(26px, 3vw, 36px) clamp(26px, 3.2vw, 38px) !important;
-    border-radius: 22px !important;
-    gap: 16px !important;
+    padding: 0 0 4px !important;
+    border-radius: 0 !important;
+    gap: 10px !important;
   }
   .fsl-card-speaking .fsl-question-surface {
     flex: 1 1 auto !important;
@@ -1273,16 +1327,16 @@ body.fz-stage-sl.fsl-session-active .fz-coach-bubble {
 @media (max-height: 820px), (max-width: 480px) {
   .fsl-card-listening .fsl-player,
   body.fz-stage-sl.fsl-session-active .fsl-card-listening .fsl-player {
-    height: 72px !important;
-    min-height: 60px !important;
-    max-height: 76px !important;
-    margin: 0 0 4px 0 !important;
+    height: 98px !important;
+    min-height: 94px !important;
+    max-height: 104px !important;
+    margin: 8px 0 6px 0 !important;
   }
   .fsl-card-listening .fsl-mascot-slot,
   body.fz-stage-sl.fsl-session-active .fsl-card-listening .fsl-mascot-slot {
-    min-height: 96px !important;
-    max-height: 130px !important;
-    height: 110px !important;
+    min-height: 94px !important;
+    max-height: 104px !important;
+    height: 98px !important;
   }
   .fsl-card-listening .fsl-mascot-slot .fsl-mascot,
   .fsl-card-listening .fsl-mascot-slot fiezel-mascot {

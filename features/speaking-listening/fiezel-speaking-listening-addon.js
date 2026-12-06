@@ -86,7 +86,7 @@
   /* Sembilan batang: cukup untuk terbaca sebagai equalizer di 320px, masih cukup jarang
      untuk tidak jadi bubur di 188px. --i dipakai CSS sebagai jeda animasi per batang. */
   const EQ_BARS=Array.from({length:9},(_,i)=>'<i style="--i:'+i+'"></i>').join('');
-  function slPawReady(){try{return !!global.FiezelPaw?.ready?.()}catch(_){return false}}
+  function slPawReady(){try{return !!(global.FiezelMochiCompanion||global.FiezelMochi||global.FiezelPaw?.ready?.())}catch(_){return false}}
   /* PANGGUNG DENGAR (permintaan OWNER 2026-08-31, rujukan bahasa visual Duolingo).
      Sebelum ini maskotnya 48px, dipotong bulat, dan berdiri sebaris dengan gelombang -
      jadi ia terbaca sebagai IKON di samping status, bukan sebagai tokoh. Duolingo menaruh
@@ -783,7 +783,7 @@
        Dijaga pemeriksaan document + try/catch: gerbang Node (gems-test, voice-fallback)
        menjalankan renderSession tanpa DOM dan itu bukan kesalahan. */
     setSessionStage(on){try{const doc=typeof document!=='undefined'?document:(hostScope().document||null);if(doc&&doc.body&&doc.body.classList)doc.body.classList.toggle('fsl-session-active',!!on)}catch(_){}return !!on}
-    renderSession(){if(!this.root)return;const item=this.current();if(!item){this.renderComplete();return}this.setSessionStage(true);this.startedAt=now();this.replays=0;this.ephemeralTranscript='';this.noAudio=false;const progress=Math.round(this.index/Math.max(1,this.items.length)*100);if(this.domain==='listening_exam')this.renderListeningExam(item,progress);else if(this.domain==='listening')this.renderListening(item,progress);else if(this.domain==='speaking_exam')this.renderSpeakingExam(item,progress);else this.renderSpeaking(item,progress)}
+    renderSession(){if(!this.root)return;const item=this.current();if(!item){this.renderComplete();return}this.setSessionStage(true);this.startedAt=now();this.replays=0;this.ephemeralTranscript='';this.noAudio=false;const progress=Math.round(this.index/Math.max(1,this.items.length)*100);if(this.domain==='listening_exam')this.renderListeningExam(item,progress);else if(this.domain==='listening')this.renderListening(item,progress);else if(this.domain==='speaking_exam')this.renderSpeakingExam(item,progress);else this.renderSpeaking(item,progress);try{global.FiezelMochiCompanion?.scan?.();if(typeof setTimeout==='function')setTimeout(()=>{try{global.FiezelMochiCompanion?.scan?.()}catch(_){}},40)}catch(_){}}
     /* I9 2026-08-28 (O5 §5.3, O1-002): urutan baca sesi dengar = soal › pemutar › jawaban.
        2026-08-31 (permintaan OWNER): kicker "Listening · A1 · inference" DIHAPUS dari kartu.
        Ia mengulang apa yang sudah diketahui murid (ia baru saja menekan Listening) dan
@@ -800,11 +800,13 @@
        yang pindah, dan ia tetap satu baris sumber dengan kicker karena tests/gems-test.js G8
        menjangkarkan keduanya pada baris yang sama. */
     renderListening(item,progress){try{if(this.tts&&typeof this.tts.prefetch==='function'&&item?.script)this.tts.prefetch(item.script,{voice:item.voice,rate:this.config.ttsRate});}catch(_){}const isDict=item.mode==='dictation';const optLetters=['A','B','C','D','E','F'];this.root.innerHTML=`<section class="fsl-shell fsl-session-shell">${slSessionTopbarMarkup(this.index,this.items.length,progress,item.level||this.activeLevel||'',this.gemsBalance(),'listening')}<div class="fsl-session-grid"><article class="fsl-card fsl-card-listening"><button type="button" class="fsl-exit-btn" data-exit aria-label="${T('fsl.exit-btn', 'Keluar')}" title="${T('fsl.exit-btn', 'Keluar')}">✕</button><div class="fsl-question-surface"><h2>${esc(item.question)}</h2></div>${slPlayerMarkup()}<div class="fsl-actions fsl-audio-actions"><button type="button" class="fsl-primary fsl-play-hero" data-play><span class="fsl-play-icon" aria-hidden="true">▶</span><span class="fsl-play-label">${T('fsl.play-btn', 'Dengarkan')}</span><span class="fsl-hero-eq fsl-eq" aria-hidden="true">${EQ_BARS}</span><span class="fsl-hero-replays" data-replays>${T('fsl.replays-count',{count:this.replays})}</span></button></div><fieldset class="fsl-work" data-work disabled>${isDict?`<input class="fsl-input" data-dictation autocomplete="off" spellcheck="false" placeholder="${T('fsl.dictation-placeholder', 'Ketik yang kamu dengar…')}"><div class="fsl-actions"><button class="fsl-primary" data-submit>${T('fsl.submit-btn', 'Nilai jawaban')}</button></div>`:`<div class="fsl-options">${item.options.map((o,i)=>`<button type="button" class="fsl-option" data-choice="${i}" aria-label="${optLetters[i]||(i+1)}: ${esc(o)}"><span class="fsl-option-badge">${optLetters[i]||(i+1)}</span><span class="fsl-option-text">${esc(o)}</span></button>`).join('')}</div>`}</fieldset><div data-feedback role="alert" aria-live="assertive"></div><div class="fsl-gem-footer">${this.gemBarMarkup()}</div></article>${slSideStageMarkup()}</div></section>`;
+      let unlockedOnce=false;
       this.root.querySelector('[data-play]').addEventListener('click',async event=>{
         const limit=Number(item.maxReplays||this.config.maxListeningReplays);
         if(this.replays>=limit){this.setFeedback(T('skillslab.replay-limit'));return}
         const button=event.currentTarget;
-        button.disabled=true;this.replays++;
+        const work=this.root.querySelector('[data-work]');
+        button.disabled=true;if(work)work.disabled=true;this.replays++;
         const stage=this.root.querySelector('.fsl-player'),sideStage=this.root.querySelector('.fsl-side-stage');
         if(stage&&stage.classList&&stage.classList.add)stage.classList.add('is-playing');
         if(sideStage&&sideStage.classList&&sideStage.classList.add)sideStage.classList.add('is-playing');
@@ -812,17 +814,21 @@
         try{
           const playing=this.tts.play(item.script,{voice:item.voice,rate:this.config.ttsRate,suppressSubtitles:true});
           this.prefetchNextScript();
-          const timeoutPromise=new Promise((_,reject)=>{ttsTimer=setTimeout(()=>reject(new Error('tts_timeout')),TTS_TIMEOUT_MS)});
+          const budgetMs=Math.max(TTS_TIMEOUT_MS,String(item.script||'').length*180);
+          const timeoutPromise=new Promise((_,reject)=>{ttsTimer=setTimeout(()=>reject(new Error('tts_timeout')),budgetMs)});
           const result=await Promise.race([playing,timeoutPromise]);
           clearTimeout(ttsTimer);
           if(result===false||result==null)throw new Error('tts_silent');
           this.noAudio=false;
+          unlockedOnce=true;
           this.root.querySelector('[data-work]').disabled=false;
           this.store.noteCapability('tts',String(result?.provider||'ok'));
           const chip=this.root.querySelector('[data-replays]');if(chip)chip.textContent=T('fsl.replays-count',{count:this.replays});this.root.querySelectorAll?.('[data-replays]').forEach?.(c=>{c.textContent=T('fsl.replays-count',{count:this.replays});});
           this.setFeedback(T('fsl.replay-status',{current:this.replays,limit:limit}));
         }catch(_){
           clearTimeout(ttsTimer);
+          this.tts.stop();
+          if(work&&unlockedOnce)work.disabled=false;
           /* m026-BUG1 (cf-b4 §5.2, CF-MIGRATION §Ringkasan). Kegagalan pemutaran BUKAN
              pemakaian replay. Sebelum baris ini, this.replays++ dijalankan di luar try dan
              tidak pernah dikembalikan: DUA kegagalan TTS berturut-turut membuat
@@ -841,7 +847,7 @@
         }finally{button.disabled=false;if(stage&&stage.classList&&stage.classList.remove)stage.classList.remove('is-playing');if(sideStage&&sideStage.classList&&sideStage.classList.remove)sideStage.classList.remove('is-playing')}});
       this.root.querySelector('[data-exit]').addEventListener('click',()=>this.confirmExit());
       this.root.querySelector('[data-topbar-exit]')?.addEventListener('click',()=>this.confirmExit());
-      if(isDict)this.root.querySelector('[data-submit]').addEventListener('click',()=>{const input=this.root.querySelector('[data-dictation]'),value=input.value;const result=scoreListening(item,value);input.value='';this.finishItem(item,result)});else this.root.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',()=>{this.root.querySelectorAll('[data-choice]').forEach(btn=>{btn.disabled=true;btn.setAttribute('aria-disabled','true');});this.finishItem(item,scoreListening(item,Number(b.getAttribute('data-choice'))))}));
+      if(isDict)this.root.querySelector('[data-submit]').addEventListener('click',()=>{this.tts.stop();const input=this.root.querySelector('[data-dictation]'),value=input.value;const result=scoreListening(item,value);input.value='';this.finishItem(item,result)});else this.root.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',()=>{this.tts.stop();this.root.querySelectorAll('[data-choice]').forEach(btn=>{btn.disabled=true;btn.setAttribute('aria-disabled','true');});this.finishItem(item,scoreListening(item,Number(b.getAttribute('data-choice'))))}));
       this.bindGemBar(item);
     }
 
@@ -1000,6 +1006,7 @@
       });
 
       this.root.querySelector('[data-submit]').addEventListener('click',()=>{
+        this.tts.stop();
         const result=scoreListeningExamSet(set,responses);
         const detail=`${T('skillslab.from-right-this-skor-practice',{correct:result.correct,total:result.total})}`;
         questions.forEach((question,index)=>{

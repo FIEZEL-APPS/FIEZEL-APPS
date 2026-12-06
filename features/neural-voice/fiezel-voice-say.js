@@ -240,6 +240,16 @@
     try {
       var d = { phase: phase, layer: layer };
       if (extra) { for (var k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) d[k] = extra[k]; } }
+      var mc = root.FiezelMochiCompanion;
+      if (mc) {
+        if (phase === 'progress' && typeof mc.updateSpeechProgress === 'function') {
+          mc.updateSpeechProgress(d.currentTime || 0, d.duration || 0);
+        } else if (phase === 'start' && layer === 3 && typeof mc.startSpeechSync === 'function' && d.text) {
+          mc.startSpeechSync(d.text, d.lang || 'en-US', d.duration || 0, null, false);
+        } else if ((phase === 'end' || phase === 'interrupt' || phase === 'silent') && typeof mc.stopSpeechSync === 'function') {
+          mc.stopSpeechSync();
+        }
+      }
       (root.document || root).dispatchEvent(new CustomEvent('fiezel-speech', { detail: d }));
     } catch (_) { /* jembatan absen/gagal bukan urusan tangga suara */ }
   }
@@ -285,6 +295,11 @@
      * akan membuat mulut maskot berkedip tutup-buka di setiap kalimat. */
     silenceLayers();
     var opts = turnOptions(options, generation);
+    try {
+      if (root.FiezelMochiCompanion && typeof root.FiezelMochiCompanion.startSpeechSync === 'function') {
+        root.FiezelMochiCompanion.startSpeechSync(english, opts.locale || 'en-US', 0, null, true);
+      }
+    } catch (_) {}
     var band_ = subtitles();
 
     // Subtitle diminta lebih dulu tetapi tidak ditunggu; lihat catatan kepala berkas.
@@ -475,9 +490,11 @@
     try { credit = typeof voice.creditStatus === 'function' ? voice.creditStatus() : null; } catch (_) { credit = null; }
     if (credit && credit.outOfCredit) return speakWithLocal(english, opts, band_);
 
+    var targetLangCode = opts.locale === 'zh-CN' ? 'cmn-CN' : (opts.locale === 'ja-JP' ? 'ja-JP' : undefined);
     return voice.speak(english, {
       speed: opts.speed,
       voice: opts.voice,
+      lang: targetLangCode,
       onProgress: function (currentTime, duration) {
         if (band_ && opts._turnGeneration === turnGeneration) band_.update(currentTime, duration);
         emitSpeech('progress', 2, { currentTime: currentTime, duration: duration, generation: opts._turnGeneration }); // FASE 11: jam audio L2
@@ -520,7 +537,7 @@
     // Penjaga 152 MB TIDAK dilonggarkan: localEngine() tetap mengembalikan null selama aset
     // belum prepared, jadi mesin neural tetap tidak bisa dinyalakan dari jalur gagal.
     if (!local) return silent();
-    emitSpeech('start', 3, { duration: english.length / (14.5 * (Number(opts.speed) > 0 ? Number(opts.speed) : 1)), generation: opts._turnGeneration }); // FASE 11: L3 tanpa onProgress — durasi taksiran 14 §1.3
+    emitSpeech('start', 3, { text: english, lang: opts.locale || 'en-US', duration: english.length / (14.5 * (Number(opts.speed) > 0 ? Number(opts.speed) : 1)), generation: opts._turnGeneration }); // FASE 11: L3 tanpa onProgress — durasi taksiran 14 §1.3
     return local.speak(english, {
       speed: opts.speed,
       voice: opts.voice
