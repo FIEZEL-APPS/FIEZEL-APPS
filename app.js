@@ -21073,7 +21073,7 @@ function quizLoop(cfg){
     pawReact('listening-start');
     const nextListening=remaining.find(x=>x&&x.type==='listening'&&x.script&&x.script!==q.script);
     try{
-     const played=await audio.play(q.script,{speed:currentListenSpeed,contentType:'listening',next:nextListening?nextListening.script:'',nextContentType:'listening',suppressSubtitles:true});
+     const played=await audio.play(q.script,{contentType:'listening',suppressSubtitles:true,speed:currentListenSpeed,next:nextListening?nextListening.script:'',nextContentType:'listening'});
      if(played){q.__plays=(q.__plays||0)+1;q.__replayCount=Math.max(0,q.__plays-1);unlockedOnce=true}
      note.textContent=played?FiezelI18n.t('quiz.putar-ulang-bila-perlu'):FiezelI18n.t('quiz.suaranya-belum-berbunyi-perangkat-pilihan');
      if(!played){try{audio.stop()}catch(_){}showListeningFailureActions(q,cfg)}

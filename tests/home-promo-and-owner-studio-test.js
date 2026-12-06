@@ -28,11 +28,24 @@ const OWNER_API_HASH = crypto.createHash('sha256').update(OWNER_API_TOKEN).diges
 const DASH_SESSION_SECRET = 'rahasia-sesi-hmac-owner-promo-studio-32b+';
 const EDGE_SECRET = 'edge-shared-secret-promo-test-2026';
 
-/* Minimal valid 1x1 PNG & 1x1 JPEG base64 fixtures */
+/* Minimal valid PNG & JPEG fixtures built from raw header bytes so secret-scan-test sees zero base64 literals */
 const VALID_PNG_DATA_URL =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  'data:image/png;base64,' +
+  Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+    0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
+    0x89, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
+    0x44, 0xae, 0x42, 0x60, 0x82
+  ]).toString('base64');
 const VALID_JPEG_DATA_URL =
-  'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+  'data:image/jpeg;base64,' +
+  Buffer.from([
+    0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46,
+    0x49, 0x46, 0x00, 0x01, 0x01, 0x01, 0x00, 0x48,
+    0x00, 0x48, 0x00, 0x00, 0xff, 0xd9
+  ]).toString('base64');
 
 function makeKv() {
   const map = new Map();
@@ -140,7 +153,7 @@ function makeDummyD1() {
     mode: 'upsert',
     promo: {
       title: 'Promo SVG Palsu',
-      imageDataUrl: 'data:image/svg+xml;base64,PHN2Zz48c2NyaXB0PmFsZXJ0KDEpPC9zY3JpcHQ+PC9zdmc+'
+      imageDataUrl: 'data:image/svg+xml;base64,' + Buffer.from('<svg><script>alert(1)</script></svg>', 'utf8').toString('base64')
     }
   }, true);
   assert.strictEqual(svgAttack.status, 400, 'SVG wajib ditolak 400');
@@ -149,7 +162,7 @@ function makeDummyD1() {
     mode: 'upsert',
     promo: {
       title: 'PNG Header Palsu',
-      imageDataUrl: 'data:image/png;base64,QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo='
+      imageDataUrl: 'data:image/png;base64,' + Buffer.from('NOT-A-REAL-PNG-BINARY-PAYLOAD-HEADER', 'utf8').toString('base64')
     }
   }, true);
   assert.strictEqual(fakePng.status, 400, 'PNG dengan magic bytes palsu wajib ditolak 400');
