@@ -293,40 +293,22 @@ html body.has-home-today .bottomnav,
   overflow: visible !important;
 }
 
+/* Liquid Bulge + Dynamic Meniscus Fillets — Obsidian Black Pane (Mobile Hardware Dock) */
 .bottomnav-island-bg {
   position: absolute !important;
-  inset: 0 !important;
-  display: flex !important;
-  align-items: stretch !important;
+  inset: -26px 0 0 0 !important;
+  display: block !important;
   pointer-events: none !important;
   z-index: 0 !important;
-  filter: drop-shadow(0 8px 20px rgba(18, 14, 16, 0.22)) !important;
+  overflow: visible !important;
+  filter: drop-shadow(0 8px 20px rgba(18, 14, 16, 0.26)) !important;
 }
 
-.bottomnav-island-bg .bn-wing {
-  flex: 1 1 0 !important;
-  background: #181619 !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
-}
-
-.bottomnav-island-bg .bn-wing-l {
-  border-left: 1px solid rgba(255, 255, 255, 0.09) !important;
-  border-radius: 22px 0 0 22px !important;
-}
-
-.bottomnav-island-bg .bn-wing-r {
-  border-right: 1px solid rgba(255, 255, 255, 0.09) !important;
-  border-radius: 0 22px 22px 0 !important;
-}
-
-.bottomnav-island-bg .bn-notch-svg {
-  flex: 0 0 86px !important;
-  width: 86px !important;
-  height: 56px !important;
+.bottomnav-island-bg .bn-cobalt-liquid-svg {
+  width: 100% !important;
+  height: 82px !important;
   display: block !important;
-  margin: 0 -0.6px !important;
+  overflow: visible !important;
 }
 
 @media (max-width: 767px) {
@@ -342,20 +324,26 @@ html body.has-home-today .bottomnav,
   mix-blend-mode: normal !important;
 }
 
-/* Sliding Obsidian Capsule Indicator */
+@media (min-width: 768px) {
+  .bottomnav-island-bg {
+    display: none !important;
+  }
+}
+
+/* Soft Obsidian-Glow Aura Inside Liquid Bulge (Zero Rectangular Box) */
 .nav-active-pill,
 #navActivePill {
   position: absolute !important;
-  top: 5px !important;
-  height: 46px !important;
-  border-radius: 15px !important;
-  background: rgba(255, 255, 255, 0.085) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  top: 2px !important;
+  height: 50px !important;
+  border-radius: 22px !important;
+  background: radial-gradient(ellipse at 50% 14%, rgba(255, 255, 255, 0.12) 0%, rgba(245, 184, 65, 0.06) 58%, rgba(24, 22, 25, 0) 100%) !important;
+  border: none !important;
   box-shadow: none !important;
   pointer-events: none !important;
   z-index: 1 !important;
   box-sizing: border-box !important;
-  transition: transform 0.26s cubic-bezier(0.23, 1, 0.32, 1), width 0.24s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.18s ease !important;
+  transition: transform 0.28s cubic-bezier(0.22, 1.18, 0.36, 1), width 0.24s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.18s ease !important;
   will-change: transform, width !important;
   left: 0;
   width: 0;
@@ -442,7 +430,7 @@ html body .bottomnav .nav:not(.nav-kaiwa-crown) .fz-i,
   --fz-i-line: #A19E96 !important;
   opacity: 1 !important;
   filter: none !important;
-  transition: transform 0.15s ease, opacity 0.16s ease !important;
+  transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.16s ease !important;
 }
 
 html body nav.bottomnav .nav:not(.nav-kaiwa-crown) svg,
@@ -506,10 +494,18 @@ html body.fz-course-zh .bottomnav .nav.active:not(.nav-kaiwa-crown),
 html body nav.bottomnav .nav.active:not(.nav-kaiwa-crown) .fz-i,
 html body .bottomnav .nav.active:not(.nav-kaiwa-crown) .fz-i,
 .bottomnav .nav.active:not(.nav-kaiwa-crown) .fz-i {
-  --fz-i-fill: rgba(245, 184, 65, 0.22) !important;
+  --fz-i-fill: rgba(245, 184, 65, 0.24) !important;
   --fz-i-line: #F5B841 !important;
   opacity: 1 !important;
   filter: none !important;
+}
+
+@media (max-width: 767px) {
+  html body nav.bottomnav .nav.active:not(.nav-kaiwa-crown) .fz-i,
+  html body .bottomnav .nav.active:not(.nav-kaiwa-crown) .fz-i,
+  .bottomnav .nav.active:not(.nav-kaiwa-crown) .fz-i {
+    transform: translateY(-4px) scale(1.08) !important;
+  }
 }
 
 html body nav.bottomnav .nav.active:not(.nav-kaiwa-crown) svg,
@@ -563,6 +559,16 @@ html body nav.bottomnav .nav.nav-kaiwa-crown .kaiwa-crown-well,
   justify-content: center !important;
   overflow: visible !important;
   box-sizing: border-box !important;
+}
+
+@media (max-width: 767px) {
+  /* Seamless SVG Dynamic Meniscus Integration: Zero inner circle seam on Kawan Bicara shoulders */
+  html body nav.bottomnav .nav.nav-kaiwa-crown .kaiwa-crown-well,
+  .nav-kaiwa-crown .kaiwa-crown-well {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
 }
 
 html body nav.bottomnav .nav.nav-kaiwa-crown .kaiwa-crown-dome,
@@ -865,7 +871,7 @@ html body nav.bottomnav .nav.nav-kaiwa-crown .kaiwa-crown-label {
 
 /* 11. LUXURY TACTILE CLAY WELCOME BAR */
 .fz-welcome-header.tactile-welcome-bar {
-  margin: 6px 0 16px 0 !important;
+  margin: 0 !important;
   width: 100% !important;
   box-sizing: border-box !important;
 }
@@ -6519,19 +6525,19 @@ body.fz-auth-open { background-color: #1B1418 !important; }
    and clean docked header with tactile help dot for Skills Lab.
    ========================================================================== */
 
-/* Hero In-Quiz Listening Card */
+/* Hero In-Quiz Listening Card — Clean Single-Row Minimal Bar (Zero Nested Box Clutter) */
 .quiz-listen-hero {
-  background: #FFFFFF !important;
-  border: 2px solid #E2E8F0 !important;
-  border-radius: 24px !important;
-  box-shadow: 0 5px 0 #CBD5E1, 0 12px 24px rgba(15, 23, 42, 0.05) !important;
-  padding: 22px 18px 18px !important;
-  margin: 10px 0 16px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 4px 0 6px !important;
+  margin: 4px 0 8px !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 12px !important;
+  gap: 6px !important;
   box-sizing: border-box !important;
 }
 
@@ -9275,17 +9281,27 @@ body.fz-view-chat {
    MULTI-DEVICE RESPONSIVE FIT-TO-SCREEN (MOBILE, TABLET, & DESKTOP)
    ========================================================================== */
 
-/* Mobile (< 768px): Wide Edge-to-Edge Cards & Low Dock Clearance */
+/* Mobile (< 768px): Wide Edge-to-Edge Cards & Tight Zero-Void Vertical Rhythm */
 @media (max-width: 767px) {
   html body.fz-stage-home header.topbar {
     padding-left: 10px !important;
     padding-right: 10px !important;
   }
+  html body.fz-stage-home main.app {
+    padding-top: 54px !important;
+    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px)) !important;
+    min-height: 0 !important;
+  }
   html body.fz-stage-home #app,
   html body #app > section.home-page.home-today,
   html body #app .home-today {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
     padding-left: 0 !important;
     padding-right: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    min-height: 0 !important;
     max-width: 100% !important;
     width: 100% !important;
   }
@@ -9293,39 +9309,46 @@ body.fz-view-chat {
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
-    gap: 11px !important;
+    flex: 0 0 auto !important;
+    gap: 5px !important;
     min-height: 0 !important;
     max-width: 100% !important;
     width: 100% !important;
-    padding: 6px 8px calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 4px 8px 4px 8px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
   }
   html body #app .today-home-cockpit .fz-vissol-mascot-wrap {
-    flex: 0 0 132px !important;
-    width: 132px !important;
-    height: 110px !important;
-    min-width: 132px !important;
-    min-height: 110px !important;
+    flex: 0 0 124px !important;
+    width: 124px !important;
+    height: 100px !important;
+    min-width: 124px !important;
+    min-height: 100px !important;
     margin: -6px -4px -6px 0 !important;
     align-self: center !important;
   }
   html body #app .today-home-cockpit .fz-vissol-mascot-img {
-    width: 120px !important;
-    height: 120px !important;
+    width: 112px !important;
+    height: 112px !important;
   }
   html body #app .today-home-cockpit > .fz-welcome-header {
     order: 1 !important;
-    padding: 15px 15px 15px 16px !important;
+    margin: 0 !important;
+    padding: 11px 13px 11px 15px !important;
   }
-  html body #app .today-home-cockpit > #heroCard { order: 2 !important; padding: 13px 14px 13px 15px !important; }
-  html body #app .today-home-cockpit > .fz-kawan-card { order: 3 !important; padding: 15px 15px !important; gap: 12px !important; }
-  html body #app .today-home-cockpit > .quick-practice-section { order: 4 !important; gap: 9px !important; }
-  html body #app .today-home-cockpit .fz-arah2-srs-wide { min-height: 66px !important; padding: 16px 15px 16px 18px !important; }
-  html body #app .today-home-cockpit .fz-arah2-srs-wide h3.fz-vissol-tile-title { font-size: 16px !important; }
-  html body #app .today-home-cockpit .fz-arah2-synth-key { min-height: 98px !important; padding: 15px 15px !important; justify-content: flex-end !important; }
-  html body #app .today-home-cockpit .fz-arah2-synth-key h3.fz-vissol-tile-title { font-size: 15.5px !important; }
-  html body #app .today-home-cockpit > .fz-vissol-progress-section { order: 5 !important; }
-  html body #app .today-home-cockpit .fz-arah2-mini-bento { min-height: 66px !important; padding: 16px 15px 16px 18px !important; }
-  html body #app .today-home-cockpit .fz-arah2-mini-bento .fz-arah2-mb-copy b { font-size: 15.5px !important; }
+  html body #app .today-home-cockpit > #heroCard { order: 2 !important; margin: 0 !important; padding: 7px 10px !important; }
+  html body #app .today-home-cockpit > .fz-kawan-card { order: 3 !important; margin: 0 !important; padding: 11px 13px !important; gap: 8px !important; }
+  html body #app .today-home-cockpit > .quick-practice-section { order: 4 !important; margin: 0 !important; gap: 5px !important; }
+  html body #app .today-home-cockpit .fz-arah2-skill-grid { gap: 5px !important; margin: 0 !important; }
+  html body #app .today-home-cockpit .fz-arah2-srs-wide { min-height: 52px !important; padding: 11px 13px 11px 15px !important; margin: 0 !important; }
+  html body #app .today-home-cockpit .fz-arah2-srs-wide h3.fz-vissol-tile-title { font-size: 15px !important; }
+  html body #app .today-home-cockpit .fz-arah2-synth-key { min-height: 84px !important; padding: 11px 12px !important; justify-content: flex-end !important; margin: 0 !important; }
+  html body #app .today-home-cockpit .fz-arah2-synth-key h3.fz-vissol-tile-title { font-size: 14.5px !important; }
+  html body #app .today-home-cockpit > .fz-vissol-progress-section { order: 5 !important; margin: 0 !important; padding: 0 !important; }
+  html body #app .today-home-cockpit .fz-arah2-bottom-bento { gap: 5px !important; margin: 0 !important; }
+  html body #app .today-home-cockpit .fz-arah2-mini-bento { min-height: 52px !important; padding: 11px 13px 11px 15px !important; margin: 0 !important; }
+  html body #app .today-home-cockpit .fz-arah2-mini-bento .fz-arah2-mb-copy b { font-size: 14.5px !important; }
+  html body #app .today-home-cockpit > #fzHomePromoSlot { order: 6 !important; margin: 0 !important; }
 }
 
 /* Tablet (768px - 1099px): Balanced 2-Column Bento next to 88px Rail */
@@ -15610,4 +15633,780 @@ button.fz-uname-chip:focus-visible {
 @keyframes fzBoardSkelPulse {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
+}
+
+/* ==========================================================================
+   FIEZEL SIGNATURE ORGANIC LANGUAGE PATTERN (WARM IVORY + TOPOGRAPHY + DOODLES)
+   Palette: Base #FFF9ED · Cream #F8F0DF · Champagne Lines #EBD8B3 · Highlight #FFFDF7
+   ========================================================================== */
+:root {
+  --fz-organic-base: #FFF9ED;
+  --fz-organic-cream: #F8F0DF;
+  --fz-organic-line: #EBD8B3;
+  --fz-organic-vanilla: #FFFDF7;
+  --fz-topbar-wave-fill: #FFF9ED;
+}
+
+/* Proportional Application: Main App / Home Canvas, Welcome Hero, Onboarding, & Conversation Stages */
+html.fz-has-organic-pattern:not(.fz-booting),
+html.fz-has-organic-pattern:not(.fz-booting) body:not(.fz-teacher-mode),
+html.fz-has-organic-pattern body.has-home-today,
+html.fz-has-organic-pattern body #app .home-page.home-today,
+html.fz-has-organic-pattern body #app .home-today,
+html.fz-has-organic-pattern .fz-organic-surface {
+  background-color: #FFF9ED !important;
+  background-image:
+    radial-gradient(ellipse 88% 54% at 16% 8%, rgba(255, 253, 247, 0.88) 0%, rgba(255, 249, 237, 0) 70%),
+    radial-gradient(ellipse 76% 52% at 86% 82%, rgba(248, 240, 223, 0.62) 0%, rgba(255, 249, 237, 0) 72%),
+    var(--fz-organic-doodle-bg),
+    var(--fz-organic-topo-bg) !important;
+  background-size:
+    100% 100%,
+    100% 100%,
+    420px 420px,
+    620px 620px !important;
+  background-position:
+    0 0,
+    0 0,
+    12px 18px,
+    0 0 !important;
+  background-repeat: no-repeat, no-repeat, repeat, repeat !important;
+}
+
+@media (min-width: 768px) {
+  html.fz-has-organic-pattern:not(.fz-booting),
+  html.fz-has-organic-pattern:not(.fz-booting) body:not(.fz-teacher-mode),
+  html.fz-has-organic-pattern body.has-home-today {
+    background-size:
+      100% 100%,
+      100% 100%,
+      480px 480px,
+      720px 720px !important;
+  }
+}
+
+/* Keep inner home containers transparent so seamless canvas pattern never restarts abruptly */
+html.fz-has-organic-pattern body #app > section.home-page.home-today,
+html.fz-has-organic-pattern body #app .home-today {
+  background: transparent !important;
+}
+
+/* Dashboard Hero Greeting Card: Subtle Pale-Vanilla & Champagne Topographic + Doodle Layer */
+html.fz-has-organic-pattern body #app .today-home-cockpit > .fz-welcome-header.fz-arah2-welcome {
+  background-color: #FFFDF7 !important;
+  background-image:
+    linear-gradient(125deg, rgba(255, 253, 247, 0.94) 0%, rgba(255, 249, 237, 0.78) 52%, rgba(248, 240, 223, 0.72) 100%),
+    var(--fz-organic-doodle-bg),
+    var(--fz-organic-topo-bg) !important;
+  background-size: 100% 100%, 360px 360px, 520px 520px !important;
+  background-position: 0 0, right -14px top -18px, center center !important;
+  border: 1px solid rgba(235, 216, 179, 0.62) !important;
+  box-shadow: 0 2px 0 rgba(219, 198, 156, 0.34), 0 8px 20px -8px rgba(43, 25, 31, 0.06) !important;
+}
+
+/* Welcome / Onboarding & Listening / Conversation Ambient Backdrops */
+html.fz-has-organic-pattern .fiezel-ob,
+html.fz-has-organic-pattern .ob-onboarding-layer,
+html.fz-has-organic-pattern .fsl-shell,
+html.fz-has-organic-pattern .jlpt-ls-view,
+html.fz-has-organic-pattern .zh-ls-shell,
+html.fz-has-organic-pattern .ic-chat-shell {
+  background-color: #FFF9ED !important;
+  background-image:
+    radial-gradient(circle at 20% 12%, rgba(255, 253, 247, 0.86) 0%, rgba(255, 249, 237, 0) 68%),
+    var(--fz-organic-doodle-bg),
+    var(--fz-organic-topo-bg) !important;
+  background-size: 100% 100%, 420px 420px, 620px 620px !important;
+  background-repeat: no-repeat, repeat, repeat !important;
+}
+
+/* ==========================================================================
+   EXCLUSIVE MONOLITHIC 3D PORCELAIN WAVE TOPBAR & COMPACT ACTION PILLS
+   ========================================================================== */
+html:not(.fz-booting) body:not(.fz-teacher-mode) header.topbar {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  z-index: 950 !important;
+  padding-bottom: 5px !important;
+}
+
+html:not(.fz-booting) body:not(.fz-teacher-mode) header.topbar::before,
+html:not(.fz-booting) body:not(.fz-teacher-mode) header.topbar::after {
+  content: none !important;
+  display: none !important;
+}
+
+header.topbar > :not(.fz-topbar-wave-apron) {
+  position: relative !important;
+  z-index: 2 !important;
+}
+
+header.topbar .fz-topbar-wave-apron {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  height: 49px !important;
+  width: 100% !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  overflow: visible !important;
+  filter: drop-shadow(0 4px 9px rgba(43, 25, 31, 0.065)) !important;
+}
+
+@media (min-width: 641px) {
+  header.topbar .fz-topbar-wave-apron {
+    height: 55px !important;
+  }
+}
+
+header.topbar.is-scrolled .fz-topbar-wave-apron {
+  filter: drop-shadow(0 6px 14px rgba(43, 25, 31, 0.12)) !important;
+}
+
+header.topbar .fz-topbar-wave-svg {
+  display: block !important;
+  width: 100% !important;
+  height: 49px !important;
+}
+
+@media (min-width: 641px) {
+  header.topbar .fz-topbar-wave-svg {
+    height: 55px !important;
+  }
+}
+
+body.fz-teacher-mode header.topbar .fz-topbar-wave-apron {
+  display: none !important;
+}
+
+/* Compact Jewel-Scale Topbar Action Buttons (Course, Streak, Bell, Avatar) */
+html body header.topbar #topGamifyCluster {
+  gap: 4.5px !important;
+}
+
+html body header.topbar #fzCourseSwitchBtn,
+html body .topbar .btn-course-selector {
+  height: 29px !important;
+  min-height: 29px !important;
+  max-height: 29px !important;
+  min-width: 74px !important;
+  padding: 0 5px 0 8.5px !important;
+  border-radius: 9.5px !important;
+  font-size: 11px !important;
+  gap: 4.5px !important;
+}
+
+html body header.topbar #fzCourseSwitchBtn .course-switch-label {
+  font-size: 11px !important;
+  gap: 4.5px !important;
+}
+
+html body header.topbar #fzCourseSwitchBtn .fz-course-chev-chip {
+  width: 15px !important;
+  height: 15px !important;
+  border-radius: 5px !important;
+}
+
+html body header.topbar #fzCourseSwitchBtn .fz-course-chev-chip svg.fz-course-switch-chevron,
+html body header.topbar #fzCourseSwitchBtn .fz-course-switch-chevron {
+  width: 8.5px !important;
+  height: 8.5px !important;
+}
+
+html body header.topbar #fzTopProgressBtn.topbar-rhythm-pill,
+header.topbar .topbar-rhythm-pill {
+  height: 29px !important;
+  min-height: 29px !important;
+  max-height: 29px !important;
+  padding: 0 7px 0 5.5px !important;
+  border-radius: 9.5px !important;
+  font-size: 11px !important;
+  gap: 3.5px !important;
+}
+
+header.topbar .topbar-rhythm-pill .fz-i,
+header.topbar .topbar-rhythm-pill svg {
+  width: 12.5px !important;
+  height: 12.5px !important;
+}
+
+html body header.topbar #fzNotifBtn,
+html body header.topbar #topSettingsBtn,
+html body header.topbar #topProfileFriendBtn {
+  width: 29px !important;
+  height: 29px !important;
+  min-width: 29px !important;
+  min-height: 29px !important;
+  max-height: 29px !important;
+  border-radius: 9.5px !important;
+}
+
+html body header.topbar #fzNotifBtn svg {
+  width: 13.5px !important;
+  height: 13.5px !important;
+}
+
+html body header.topbar #topSettingsBtn svg,
+html body header.topbar #topProfileFriendBtn svg {
+  width: 13.5px !important;
+  height: 13.5px !important;
+}
+
+html body header.topbar #fzNotifBadge,
+html body header.topbar #topProfileFriendBadge {
+  min-width: 14px !important;
+  height: 14px !important;
+  padding: 0 3px !important;
+  font-size: 9px !important;
+  top: -4px !important;
+  right: -4px !important;
+}
+
+html body header.topbar #fzTopAvatarBtn.topbar-avatar-medallion,
+header.topbar .topbar-avatar-medallion {
+  width: 29px !important;
+  height: 29px !important;
+  min-width: 29px !important;
+  min-height: 29px !important;
+  max-height: 29px !important;
+  padding: 1.5px !important;
+  border-radius: 9.5px !important;
+}
+
+html body header.topbar #fzTopAvatarBtn.topbar-avatar-medallion span,
+header.topbar .topbar-avatar-medallion span {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+  border-radius: 8px !important;
+  font-size: 9.5px !important;
+}
+
+/* ==========================================================================
+   LIQUID GLASS SHEEN & HYDRO-CAUSTIC WATER TOUCH ("Yuk Latihan ->")
+   ========================================================================== */
+html body #app .today-home-cockpit #heroCard.fz-arah2-cmd-card {
+  background: rgba(255, 253, 247, 0.88) !important;
+  border: 1px solid rgba(235, 216, 179, 0.62) !important;
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 0 rgba(219, 198, 156, 0.32), 0 8px 18px -8px rgba(27, 20, 24, 0.06) !important;
+}
+
+html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-adaptive-ready,
+html body #app #heroCard.is-done button.fz-arah2-cmd-key.is-adaptive-ready[data-done="1"] {
+  position: relative !important;
+  overflow: clip !important;
+  isolation: isolate !important;
+  --water-x: 50%;
+  --water-y: 50%;
+  background:
+    radial-gradient(130px circle at var(--water-x) var(--water-y), rgba(214, 255, 243, 0.34) 0%, rgba(44, 196, 156, 0.08) 48%, rgba(16, 98, 76, 0) 100%),
+    linear-gradient(172deg, rgba(46, 184, 146, 0.96) 0%, rgba(25, 136, 107, 0.97) 48%, rgba(16, 102, 79, 0.99) 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  border-radius: 15px !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.68),
+    inset 0 -3px 6px rgba(6, 52, 39, 0.42),
+    inset 0 0 16px rgba(190, 255, 236, 0.18),
+    0 3px 0 #0E5642,
+    0 10px 22px -6px rgba(18, 118, 91, 0.38) !important;
+  transform: translate3d(0, 0, 0) scale3d(1, 1, 1) !important;
+  transition:
+    transform 320ms cubic-bezier(0.22, 1.36, 0.36, 1),
+    box-shadow 240ms ease,
+    filter 220ms ease !important;
+}
+
+/* Specular Curved Liquid-Glass Meniscus + Gentle Caustic Sweep */
+html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-adaptive-ready::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: 1px 6px 52% 6px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.05) 100%) !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+
+html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-adaptive-ready::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  top: -30% !important;
+  bottom: -30% !important;
+  width: 38% !important;
+  left: -55% !important;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.28) 48%, rgba(224, 255, 246, 0.42) 52%, rgba(255, 255, 255, 0) 100%) !important;
+  transform: skewX(-20deg) !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+  animation: fzLiquidGlassCaustic 5.6s cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
+}
+
+html body #app .today-home-cockpit button.fz-arah2-cmd-key > span,
+html body #app .today-home-cockpit button.fz-arah2-cmd-key > i:not(.fz-water-ripple-ring) {
+  position: relative !important;
+  z-index: 3 !important;
+  text-shadow: 0 1px 2px rgba(8, 52, 40, 0.28) !important;
+}
+
+/* Surface-Tension Water Dip on Touch & Buoyant Rebound on Release */
+html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-water-pressed,
+html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-adaptive-ready:active {
+  transform: translate3d(0, 1.5px, 0) scale3d(0.984, 0.958, 1) !important;
+  box-shadow:
+    inset 0 2px 6px rgba(6, 52, 39, 0.35),
+    inset 0 0 24px rgba(214, 255, 244, 0.38),
+    0 1px 0 #0E5642,
+    0 5px 14px -4px rgba(18, 118, 91, 0.34) !important;
+  transition: transform 95ms cubic-bezier(0.2, 0.85, 0.35, 1), box-shadow 95ms ease !important;
+}
+
+html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-water-rebound {
+  animation: fzWaterBuoyancy 420ms cubic-bezier(0.22, 1.42, 0.36, 1) !important;
+}
+
+/* Concentric Hydro-Caustic Water Ripple Rings */
+.fz-water-ripple-ring {
+  position: absolute !important;
+  width: 22px !important;
+  height: 22px !important;
+  margin-left: -11px !important;
+  margin-top: -11px !important;
+  border-radius: 50% !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0%, rgba(196, 255, 238, 0.30) 42%, rgba(255, 255, 255, 0) 70%) !important;
+  border: 2.2px solid rgba(242, 255, 251, 0.94) !important;
+  box-shadow: 0 0 0 4px rgba(6, 58, 44, 0.22), 0 0 14px rgba(210, 255, 242, 0.78), inset 0 0 8px rgba(255, 255, 255, 0.68) !important;
+  transform: scale(0.32);
+  opacity: 0.98;
+  animation: fzWaterRippleWave 920ms cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+.fz-water-ripple-ring.is-secondary {
+  border-width: 1.5px !important;
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 0 0 0 3px rgba(8, 66, 50, 0.14) !important;
+  animation: fzWaterRippleWave 1060ms 85ms cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+.fz-water-ripple-ring.is-wake {
+  width: 14px !important;
+  height: 14px !important;
+  margin-left: -7px !important;
+  margin-top: -7px !important;
+  animation: fzWaterWakeWave 640ms cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+@keyframes fzLiquidGlassCaustic {
+  0%, 18% { left: -55%; opacity: 0; }
+  28% { opacity: 1; }
+  56% { left: 125%; opacity: 0.9; }
+  62%, 100% { left: 125%; opacity: 0; }
+}
+
+@keyframes fzWaterRippleWave {
+  0% { transform: scale(0.32); opacity: 0.98; }
+  55% { opacity: 0.68; }
+  100% { transform: scale(12.5); opacity: 0; }
+}
+
+@keyframes fzWaterWakeWave {
+  0% { transform: scale(0.3); opacity: 0.72; }
+  100% { transform: scale(7.5); opacity: 0; }
+}
+
+@keyframes fzWaterBuoyancy {
+  0% { transform: scale3d(0.984, 0.958, 1); }
+  48% { transform: scale3d(1.012, 1.028, 1); }
+  78% { transform: scale3d(0.997, 0.994, 1); }
+  100% { transform: scale3d(1, 1, 1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-adaptive-ready::after,
+  html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-water-rebound,
+  .fz-water-ripple-ring {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   OWNER-CONTROLLED HOME PROMO AREA (6 EXCLUSIVE CHEERFUL TEMPLATES + JPG/PNG)
+   ========================================================================== */
+.fz-home-promo-slot[hidden],
+.fz-home-promo-slot.is-empty {
+  display: none !important;
+}
+
+.fz-home-promo-slot.is-active {
+  display: block !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+@media (min-width: 768px) {
+  html body #app .today-home-cockpit > #fzHomePromoSlot.is-active {
+    grid-column: 1 / -1 !important;
+    order: 6 !important;
+  }
+}
+
+.fz-promo-card {
+  position: relative !important;
+  overflow: clip !important;
+  width: 100% !important;
+  min-height: 86px !important;
+  padding: 9px 12px 9px 14px !important;
+  margin: 0 !important;
+  border-radius: 20px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 140ms ease !important;
+}
+
+.fz-promo-card:active {
+  transform: translateY(1.5px) scale(0.992) !important;
+}
+
+/* 6 Cheerful & Exclusive Art-Directed Templates */
+.fz-promo-card[data-tpl="sunburst-fiesta"] {
+  background: linear-gradient(135deg, #FFFDF2 0%, #FFE896 54%, #FFD566 100%) !important;
+  color: #361910 !important;
+  border: 1px solid rgba(217, 119, 6, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2.5px 0 #DF9E26, 0 8px 20px -8px rgba(217, 119, 6, 0.24) !important;
+}
+
+.fz-promo-card[data-tpl="mint-carnival"] {
+  background: linear-gradient(135deg, #F2FDF9 0%, #C6F6E3 55%, #9AE9CC 100%) !important;
+  color: #0B3B2E !important;
+  border: 1px solid rgba(16, 185, 129, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2.5px 0 #31A886, 0 8px 20px -8px rgba(15, 110, 86, 0.20) !important;
+}
+
+.fz-promo-card[data-tpl="berry-pop"] {
+  background: linear-gradient(135deg, #FFF6F3 0%, #FFDCD4 55%, #FFC3B7 100%) !important;
+  color: #3D1320 !important;
+  border: 1px solid rgba(244, 63, 94, 0.24) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2.5px 0 #E07D6E, 0 8px 20px -8px rgba(190, 24, 93, 0.18) !important;
+}
+
+.fz-promo-card[data-tpl="royal-sky"] {
+  background: linear-gradient(135deg, #F4F9FF 0%, #D2E8FF 55%, #B2D6FF 100%) !important;
+  color: #0F294A !important;
+  border: 1px solid rgba(59, 130, 246, 0.25) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2.5px 0 #629FD8, 0 8px 20px -8px rgba(29, 78, 216, 0.18) !important;
+}
+
+.fz-promo-card[data-tpl="lavender-spark"] {
+  background: linear-gradient(135deg, #F9F6FF 0%, #E6DDFF 55%, #D2C3FF 100%) !important;
+  color: #28144F !important;
+  border: 1px solid rgba(139, 92, 246, 0.26) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2.5px 0 #8F74D8, 0 8px 20px -8px rgba(91, 33, 182, 0.18) !important;
+}
+
+.fz-promo-card[data-tpl="obsidian-gold-vip"] {
+  background: linear-gradient(135deg, #27222B 0%, #19161C 60%, #121015 100%) !important;
+  color: #FFFDF7 !important;
+  border: 1px solid rgba(250, 204, 21, 0.34) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2.5px 0 #09080B, 0 10px 22px -8px rgba(0, 0, 0, 0.36) !important;
+}
+
+.fz-promo-art-svg {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 116px !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+}
+
+.fz-promo-copy {
+  position: relative !important;
+  z-index: 2 !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 2.5px !important;
+}
+
+.fz-promo-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #24171C !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+}
+
+.fz-promo-card[data-tpl="obsidian-gold-vip"] .fz-promo-badge {
+  background: rgba(250, 204, 21, 0.18) !important;
+  color: #FDE047 !important;
+  border: 1px solid rgba(250, 204, 21, 0.38) !important;
+}
+
+:root body:not(.fz-teacher-mode) #app#app .today-home-cockpit .fz-promo-card h3.fz-promo-title,
+:root body #app .today-home-cockpit .fz-promo-card h3.fz-promo-title,
+.fz-promo-title {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  font-family: var(--font-sans) !important;
+  font-size: 14.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.015em !important;
+  color: inherit !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: clip !important;
+}
+
+:root body:not(.fz-teacher-mode) #app#app .today-home-cockpit .fz-promo-card p.fz-promo-sub,
+:root body #app .today-home-cockpit .fz-promo-card p.fz-promo-sub,
+.fz-promo-sub {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  color: inherit !important;
+  opacity: 0.84 !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 1 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: clip !important;
+}
+
+.fz-promo-cta {
+  margin-top: 3px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  background: #1B161A !important;
+  color: #FFFDF9 !important;
+  box-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.26) !important;
+}
+
+.fz-promo-cta i {
+  font-style: normal !important;
+}
+
+.fz-promo-card[data-tpl="obsidian-gold-vip"] .fz-promo-cta {
+  background: linear-gradient(180deg, #FEF08A 0%, #F59E0B 100%) !important;
+  color: #1A1416 !important;
+}
+
+/* 4 Photo Frame Treatments (.JPG / Transparent .PNG) */
+.fz-promo-visual {
+  position: relative !important;
+  z-index: 2 !important;
+  flex: 0 0 76px !important;
+  width: 76px !important;
+  height: 70px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.fz-promo-visual img {
+  max-width: 100% !important;
+  max-height: 70px !important;
+  object-fit: contain !important;
+  display: block !important;
+}
+
+.fz-promo-visual[data-frame="cutout-float"] img {
+  filter: drop-shadow(0 8px 12px rgba(22, 18, 24, 0.22)) !important;
+}
+
+.fz-promo-visual[data-frame="polaroid-tilt"] {
+  background: #FFFFFF !important;
+  padding: 3.5px 3.5px 7px !important;
+  border-radius: 10px !important;
+  transform: rotate(-4deg) !important;
+  box-shadow: 0 6px 14px rgba(22, 18, 24, 0.18) !important;
+}
+
+.fz-promo-visual[data-frame="polaroid-tilt"] img {
+  width: 100% !important;
+  height: 58px !important;
+  object-fit: cover !important;
+  border-radius: 6px !important;
+}
+
+.fz-promo-visual[data-frame="glass-medallion"] {
+  width: 68px !important;
+  height: 68px !important;
+  flex: 0 0 68px !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.62) !important;
+  border: 2.5px solid #FFFFFF !important;
+  box-shadow: 0 6px 14px rgba(22, 18, 24, 0.14) !important;
+  overflow: clip !important;
+}
+
+.fz-promo-visual[data-frame="glass-medallion"] img {
+  width: 100% !important;
+  height: 68px !important;
+  object-fit: cover !important;
+}
+
+.fz-promo-visual[data-frame="split-banner"] {
+  width: 84px !important;
+  height: 70px !important;
+  flex: 0 0 84px !important;
+  border-radius: 13px !important;
+  overflow: clip !important;
+  border: 2px solid rgba(255, 255, 255, 0.88) !important;
+  box-shadow: 0 6px 14px rgba(22, 18, 24, 0.15) !important;
+}
+
+.fz-promo-visual[data-frame="split-banner"] img {
+  width: 100% !important;
+  height: 70px !important;
+  object-fit: cover !important;
+}
+
+/* Promo Detail Poster Modal Sheet */
+.fz-promo-modal-scrim {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 12500 !important;
+  background: rgba(24, 18, 22, 0.62) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 18px !important;
+  box-sizing: border-box !important;
+}
+
+.fz-promo-modal-sheet {
+  position: relative !important;
+  width: 100% !important;
+  max-width: 380px !important;
+  background: #FFFDF7 !important;
+  border: 1px solid rgba(235, 216, 179, 0.75) !important;
+  border-radius: 26px !important;
+  padding: 20px 18px 18px !important;
+  box-shadow: 0 24px 54px -12px rgba(24, 18, 22, 0.34) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+  color: #24171C !important;
+  box-sizing: border-box !important;
+}
+
+.fz-promo-modal-close {
+  position: absolute !important;
+  top: 12px !important;
+  right: 12px !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(43, 25, 31, 0.1) !important;
+  background: #FFF9ED !important;
+  color: #3D2B30 !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  display: grid !important;
+  place-items: center !important;
+}
+
+.fz-promo-modal-hero {
+  width: 100% !important;
+  max-height: 190px !important;
+  border-radius: 18px !important;
+  background: #FFF9ED !important;
+  border: 1px solid rgba(235, 216, 179, 0.55) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  padding: 8px !important;
+  box-sizing: border-box !important;
+}
+
+.fz-promo-modal-hero img {
+  max-width: 100% !important;
+  max-height: 174px !important;
+  object-fit: contain !important;
+}
+
+.fz-promo-modal-title {
+  margin: 0 !important;
+  font-size: 19px !important;
+  font-weight: 800 !important;
+  line-height: 1.24 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.fz-promo-modal-lead {
+  margin: 0 !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: #5E4E4A !important;
+  line-height: 1.42 !important;
+}
+
+.fz-promo-modal-body {
+  width: 100% !important;
+  padding: 11px 13px !important;
+  border-radius: 14px !important;
+  background: #FFF9ED !important;
+  border: 1px solid rgba(235, 216, 179, 0.55) !important;
+  font-size: 12.5px !important;
+  line-height: 1.5 !important;
+  color: #3B2D2A !important;
+  white-space: pre-line !important;
+  box-sizing: border-box !important;
+}
+
+.fz-promo-modal-cta {
+  width: 100% !important;
+  height: 46px !important;
+  min-height: 46px !important;
+  border-radius: 14px !important;
+  border: none !important;
+  background: linear-gradient(180deg, #1E8A6E 0%, #146852 100%) !important;
+  color: #FFFFFF !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  box-shadow: 0 2.5px 0 #0D4B3B !important;
 }

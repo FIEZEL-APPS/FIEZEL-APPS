@@ -4042,6 +4042,301 @@ body.fz-cmd-body main {
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
 }
 .fz-toast.is-err { border-left-color: #ef4444; }
+
+/* --- Studio Promosi Beranda (Owner Visual Editor + 1:1 Mobile Preview) --- */
+.prm-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.95fr);
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 1024px) {
+  .prm-studio-grid { grid-template-columns: 1fr; }
+}
+.prm-tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 6px;
+}
+@media (max-width: 640px) {
+  .prm-tpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.prm-tpl-chip {
+  appearance: none;
+  border: 2px solid var(--card-border);
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 9px 10px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.prm-tpl-chip:hover { transform: translateY(-1px); border-color: #94a3b8; }
+.prm-tpl-chip.is-picked {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+}
+.prm-tpl-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}
+.prm-tpl-meta b { display: block; font-size: 12px; color: var(--text-main); line-height: 1.2; }
+.prm-tpl-meta small { display: block; font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+
+.prm-upload-drop {
+  border: 2px dashed var(--card-border-hover);
+  border-radius: 14px;
+  padding: 14px;
+  text-align: center;
+  background: var(--bg-subtle);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.prm-upload-drop:hover { border-color: #f59e0b; }
+
+.prm-phone-stage {
+  background: #F7F4EC;
+  border: 1px solid #E5DFD2;
+  border-radius: 24px;
+  padding: 16px 12px 18px;
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 10px 26px rgba(15, 23, 42, 0.08);
+}
+.prm-phone-mock-bento {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 6px;
+  opacity: 0.72;
+}
+.prm-phone-mock-pill {
+  background: #FFFFFF;
+  border: 1px solid rgba(43, 25, 31, 0.08);
+  border-radius: 15px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #2A171D;
+}
+.prm-phone-mock-dock {
+  margin-top: 10px;
+  height: 44px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #222026 0%, #141216 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #F6DC86;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* Shared 1:1 Exclusive Graphic Promo Card Preview inside Owner Studio */
+.prm-live-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  min-height: 98px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-sizing: border-box;
+  border: 1px solid rgba(43, 25, 31, 0.10);
+  box-shadow: 0 3px 0 rgba(43, 25, 31, 0.10), 0 10px 22px -8px rgba(27, 20, 24, 0.16);
+}
+.prm-live-card[data-tpl="sunburst-fiesta"] {
+  background: linear-gradient(135deg, #FFFDF2 0%, #FFE896 55%, #FFD466 100%);
+  color: #361910;
+  border-color: rgba(217, 119, 6, 0.28);
+  box-shadow: 0 3px 0 #E09F24, 0 10px 22px -8px rgba(217, 119, 6, 0.25);
+}
+.prm-live-card[data-tpl="mint-carnival"] {
+  background: linear-gradient(135deg, #F0FDF9 0%, #C4F5E2 56%, #95E8CB 100%);
+  color: #0B3B2E;
+  border-color: rgba(16, 185, 129, 0.28);
+  box-shadow: 0 3px 0 #2FA886, 0 10px 22px -8px rgba(15, 110, 86, 0.22);
+}
+.prm-live-card[data-tpl="berry-pop"] {
+  background: linear-gradient(135deg, #FFF5F2 0%, #FFDAD2 56%, #FFC0B4 100%);
+  color: #3D1320;
+  border-color: rgba(244, 63, 94, 0.24);
+  box-shadow: 0 3px 0 #E07A6B, 0 10px 22px -8px rgba(190, 24, 93, 0.18);
+}
+.prm-live-card[data-tpl="royal-sky"] {
+  background: linear-gradient(135deg, #F2F8FF 0%, #CFE6FF 56%, #AED4FF 100%);
+  color: #0F294A;
+  border-color: rgba(59, 130, 246, 0.26);
+  box-shadow: 0 3px 0 #5B9BD5, 0 10px 22px -8px rgba(29, 78, 216, 0.20);
+}
+.prm-live-card[data-tpl="lavender-spark"] {
+  background: linear-gradient(135deg, #F8F5FF 0%, #E4DAFF 56%, #CFC0FF 100%);
+  color: #28144F;
+  border-color: rgba(139, 92, 246, 0.26);
+  box-shadow: 0 3px 0 #8E72D6, 0 10px 22px -8px rgba(91, 33, 182, 0.20);
+}
+.prm-live-card[data-tpl="obsidian-gold-vip"] {
+  background: linear-gradient(135deg, #27222B 0%, #19161C 60%, #110F14 100%);
+  color: #FFFDF7;
+  border-color: rgba(250, 204, 21, 0.34);
+  box-shadow: 0 3px 0 #09080B, 0 12px 24px -8px rgba(0, 0, 0, 0.42);
+}
+.prm-live-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.prm-live-copy {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.prm-live-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.85);
+  color: #1E293B;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+}
+.prm-live-card[data-tpl="obsidian-gold-vip"] .prm-live-badge {
+  background: rgba(250, 204, 21, 0.2);
+  color: #FDE047;
+  border: 1px solid rgba(250, 204, 21, 0.4);
+}
+.prm-live-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+.prm-live-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.28;
+  opacity: 0.86;
+  margin: 0;
+}
+.prm-live-cta {
+  margin-top: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4.5px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: #19161A;
+  color: #FFFDF9;
+  box-shadow: 0 2px 0 rgba(0,0,0,0.28);
+}
+.prm-live-card[data-tpl="obsidian-gold-vip"] .prm-live-cta {
+  background: linear-gradient(180deg, #FEF08A 0%, #F59E0B 100%);
+  color: #181418;
+}
+.prm-live-visual {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 82px;
+  width: 82px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.prm-live-visual img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.prm-live-visual[data-frame="cutout-float"] img {
+  filter: drop-shadow(0 8px 12px rgba(15, 23, 42, 0.22));
+}
+.prm-live-visual[data-frame="polaroid-tilt"] {
+  background: #FFFFFF;
+  padding: 4px 4px 8px;
+  border-radius: 10px;
+  transform: rotate(-4deg);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18);
+}
+.prm-live-visual[data-frame="polaroid-tilt"] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.prm-live-visual[data-frame="glass-medallion"] {
+  width: 74px;
+  height: 74px;
+  flex: 0 0 74px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+}
+.prm-live-visual[data-frame="glass-medallion"] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.prm-live-visual[data-frame="split-banner"] {
+  width: 92px;
+  height: 78px;
+  flex: 0 0 92px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.82);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.15);
+}
+.prm-live-visual[data-frame="split-banner"] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.prm-saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.prm-saved-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: var(--bg-subtle);
+  flex-wrap: wrap;
+}
+.prm-saved-item.is-live-now {
+  border-color: #10b981;
+  background: var(--emerald-subtle);
+}
 `;
 
 const ICONS = {
@@ -4078,6 +4373,7 @@ const ICONS = {
   menu: '<svg class="ico" viewBox="0 0 24 24"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>',
   close: '<svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
   briefcase: '<svg class="ico" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
+  megaphone: '<svg class="ico" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>',
 };
 
 function esc(v) {
@@ -5988,7 +6284,14 @@ const CLIENT_COMMAND_SCRIPT = `
     pendingConfirm: null,
     gemModalMode: 'single',
     gemTargetSub: '',
-    gemTargetLabel: ''
+    gemTargetLabel: '',
+    promosMasterEnabled: true,
+    promoItems: [],
+    promoEditId: '',
+    promoTplId: 'sunburst-fiesta',
+    promoPhotoFrame: 'cutout-float',
+    promoImageDataUrl: '',
+    promoImageScale: 100
   };
 
   function qs(sel, root) { return (root || document).querySelector(sel); }
@@ -6046,7 +6349,7 @@ const CLIENT_COMMAND_SCRIPT = `
   }
 
   function switchPane(paneId, pushUrl) {
-    var valid = ['cockpit', 'users-crm', 'gems-hub', 'inbox-hub', 'kelasku-hub', 'analytics-hub', 'investor-hub'];
+    var valid = ['cockpit', 'users-crm', 'gems-hub', 'promo-hub', 'inbox-hub', 'kelasku-hub', 'analytics-hub', 'investor-hub'];
     if (valid.indexOf(paneId) < 0) paneId = 'cockpit';
     state.activePane = paneId;
     qsa('.fz-workspace-pane').forEach(function(el) {
@@ -6100,6 +6403,10 @@ const CLIENT_COMMAND_SCRIPT = `
       state.kpis = data.userKpis || null;
       state.gemSummary = data.gemSummary || null;
       state.gemGrants = Array.isArray(data.gemGrants) ? data.gemGrants : [];
+      if (data.promoStore && typeof data.promoStore === 'object') {
+        state.promosMasterEnabled = data.promoStore.masterEnabled !== false;
+        state.promoItems = Array.isArray(data.promoStore.items) ? data.promoStore.items : [];
+      }
       renderAllDynamic();
     }).catch(function() {
       var syncBtn3 = qs('#btnSyncNow');
@@ -6113,6 +6420,7 @@ const CLIENT_COMMAND_SCRIPT = `
     renderCockpitPane();
     renderUsersPane();
     renderGemsPane();
+    renderPromoStudioPane();
     renderInboxPane();
     syncBulkDock();
   }
@@ -7312,6 +7620,369 @@ const CLIENT_COMMAND_SCRIPT = `
     });
   }
 
+  // Studio Promosi Beranda — Live Vector Art, JPG/PNG Retina Optimizer, & Campaign Actions
+  function promoArtSvgJs(tplId) {
+    if (tplId === 'mint-carnival') {
+      return '<svg class="prm-live-art" viewBox="0 0 360 110" preserveAspectRatio="none"><circle cx="315" cy="18" r="58" fill="#6EE7B7" fill-opacity="0.45"/><path d="M0,88 C65,70 120,104 190,84 C260,64 310,92 360,76 L360,110 L0,110 Z" fill="#34D399" fill-opacity="0.28"/><polygon points="248,18 252,26 261,27 254,33 256,42 248,37 240,42 242,33 235,27 244,26" fill="#FBBF24"/><circle cx="222" cy="54" r="4" fill="#10B981" fill-opacity="0.5"/></svg>';
+    }
+    if (tplId === 'berry-pop') {
+      return '<svg class="prm-live-art" viewBox="0 0 360 110" preserveAspectRatio="none"><circle cx="322" cy="24" r="56" fill="#FDA4AF" fill-opacity="0.42"/><circle cx="268" cy="92" r="38" fill="#FDBA74" fill-opacity="0.42"/><rect x="234" y="14" width="12" height="12" rx="4" transform="rotate(22 240 20)" fill="#FB7185" fill-opacity="0.55"/><circle cx="215" cy="72" r="5" fill="#F43F5E" fill-opacity="0.38"/></svg>';
+    }
+    if (tplId === 'royal-sky') {
+      return '<svg class="prm-live-art" viewBox="0 0 360 110" preserveAspectRatio="none"><circle cx="326" cy="20" r="54" fill="#93C5FD" fill-opacity="0.52"/><path d="M210,96 C222,76 248,76 260,90 C272,72 304,74 316,92 C328,82 348,86 360,98 L360,110 L210,110 Z" fill="#FFFFFF" fill-opacity="0.62"/><polygon points="252,20 255,28 263,31 255,34 252,42 249,34 241,31 249,28" fill="#FACC15"/></svg>';
+    }
+    if (tplId === 'lavender-spark') {
+      return '<svg class="prm-live-art" viewBox="0 0 360 110" preserveAspectRatio="none"><circle cx="318" cy="52" r="56" fill="#C4B5FD" fill-opacity="0.45"/><ellipse cx="310" cy="54" rx="68" ry="26" transform="rotate(-18 310 54)" fill="none" stroke="#8B5CF6" stroke-opacity="0.28" stroke-width="2"/><polygon points="242,20 245,28 253,31 245,34 242,42 239,34 231,31 239,28" fill="#F59E0B"/></svg>';
+    }
+    if (tplId === 'obsidian-gold-vip') {
+      return '<svg class="prm-live-art" viewBox="0 0 360 110" preserveAspectRatio="none"><circle cx="320" cy="24" r="64" fill="#FACC15" fill-opacity="0.14"/><circle cx="320" cy="24" r="42" fill="none" stroke="#FDE047" stroke-opacity="0.25" stroke-width="1.5"/><path d="M190,110 C230,68 290,58 360,82 L360,110 Z" fill="#F59E0B" fill-opacity="0.16"/><polygon points="248,22 251,30 259,33 251,36 248,44 245,36 237,33 245,30" fill="#FDE047"/></svg>';
+    }
+    return '<svg class="prm-live-art" viewBox="0 0 360 110" preserveAspectRatio="none"><circle cx="318" cy="54" r="66" fill="#FDE047" fill-opacity="0.52"/><g stroke="#F59E0B" stroke-opacity="0.24" stroke-width="4" stroke-linecap="round"><line x1="318" y1="-8" x2="318" y2="14"/><line x1="262" y1="12" x2="276" y2="26"/><line x1="246" y1="54" x2="266" y2="54"/><line x1="262" y1="96" x2="276" y2="82"/></g><rect x="230" y="16" width="11" height="11" rx="3" transform="rotate(24 235 21)" fill="#FF5A4E" fill-opacity="0.72"/><circle cx="216" cy="82" r="4.5" fill="#10B981" fill-opacity="0.68"/></svg>';
+  }
+
+  function updatePromoLivePreview() {
+    var card = qs('#prmLivePreviewCard');
+    if (!card) return;
+    var badge = (qs('#prmInputBadge') && qs('#prmInputBadge').value.trim()) || 'PROMO CERIA';
+    var title = (qs('#prmInputTitle') && qs('#prmInputTitle').value.trim()) || 'Judul Promosi Eksklusif FIEZEL';
+    var sub = (qs('#prmInputSubtitle') && qs('#prmInputSubtitle').value.trim()) || 'Tulis ajakan singkat yang menarik perhatian murid di beranda.';
+    var cta = (qs('#prmInputCta') && qs('#prmInputCta').value.trim()) || 'Lihat Info';
+    var actType = (qs('#prmInputActionType') && qs('#prmInputActionType').value) || 'internal';
+    var scaleNum = Math.max(80, Math.min(135, Number((qs('#prmInputScale') && qs('#prmInputScale').value) || state.promoImageScale || 100)));
+    state.promoImageScale = scaleNum;
+    var scaleLbl = qs('#prmScaleValLabel');
+    if (scaleLbl) scaleLbl.textContent = scaleNum + '%';
+
+    qsa('.prm-tpl-chip').forEach(function(btn) {
+      btn.classList.toggle('is-picked', btn.getAttribute('data-prm-tpl') === state.promoTplId);
+    });
+
+    var rowInt = qs('#prmFieldInternalWrap');
+    var rowExt = qs('#prmFieldExternalWrap');
+    var rowMod = qs('#prmFieldModalWrap');
+    if (rowInt) rowInt.style.display = (actType === 'internal' || actType === 'modal') ? '' : 'none';
+    if (rowExt) rowExt.style.display = (actType === 'external' || actType === 'modal') ? '' : 'none';
+    if (rowMod) rowMod.style.display = (actType === 'modal') ? '' : 'none';
+
+    card.setAttribute('data-tpl', state.promoTplId);
+    var visualHtml = '';
+    if (state.promoImageDataUrl) {
+      visualHtml = '<div class="prm-live-visual" data-frame="' + escHtml(state.promoPhotoFrame) + '">' +
+        '<img src="' + escHtml(state.promoImageDataUrl) + '" alt="" style="transform:scale(' + (scaleNum / 100).toFixed(2) + ');">' +
+      '</div>';
+    } else {
+      visualHtml = '<div class="prm-live-visual" data-frame="cutout-float">' +
+        '<svg viewBox="0 0 80 80" width="68" height="68" fill="none"><circle cx="40" cy="40" r="32" fill="#FFFFFF" fill-opacity="0.72"/><path d="M40 16l6.2 14.3 15.5 1.5-11.7 10.3 3.4 15.2L40 49.4 26.6 57.3l3.4-15.2-11.7-10.3 15.5-1.5L40 16z" fill="#F59E0B" stroke="#B45309" stroke-width="2" stroke-linejoin="round"/></svg>' +
+      '</div>';
+    }
+
+    card.innerHTML = promoArtSvgJs(state.promoTplId) +
+      '<div class="prm-live-copy">' +
+        '<span class="prm-live-badge">' + escHtml(badge) + '</span>' +
+        '<h4 class="prm-live-title">' + escHtml(title) + '</h4>' +
+        (sub ? '<p class="prm-live-sub">' + escHtml(sub) + '</p>' : '') +
+        '<span class="prm-live-cta">' + escHtml(cta) + ' &rarr;</span>' +
+      '</div>' +
+      visualHtml;
+  }
+
+  function loadPromoIntoEditor(item) {
+    if (!item) {
+      state.promoEditId = '';
+      state.promoTplId = 'sunburst-fiesta';
+      state.promoPhotoFrame = 'cutout-float';
+      state.promoImageDataUrl = '';
+      state.promoImageScale = 100;
+      if (qs('#prmInputBadge')) qs('#prmInputBadge').value = 'SPESIAL MINGGU INI';
+      if (qs('#prmInputTitle')) qs('#prmInputTitle').value = '';
+      if (qs('#prmInputSubtitle')) qs('#prmInputSubtitle').value = '';
+      if (qs('#prmInputCta')) qs('#prmInputCta').value = 'Cek Sekarang';
+      if (qs('#prmInputFrame')) qs('#prmInputFrame').value = 'cutout-float';
+      if (qs('#prmInputScale')) qs('#prmInputScale').value = '100';
+      if (qs('#prmInputActionType')) qs('#prmInputActionType').value = 'internal';
+      if (qs('#prmInputInternalView')) qs('#prmInputInternalView').value = 'scholarships';
+      if (qs('#prmInputExternalUrl')) qs('#prmInputExternalUrl').value = '';
+      if (qs('#prmInputModalBody')) qs('#prmInputModalBody').value = '';
+      if (qs('#prmInputMakeActive')) qs('#prmInputMakeActive').checked = true;
+      var formLbl = qs('#prmEditorModeLabel');
+      if (formLbl) formLbl.textContent = 'Buat Kampanye Baru';
+      updatePromoLivePreview();
+      return;
+    }
+    state.promoEditId = item.id || '';
+    state.promoTplId = item.tplId || 'sunburst-fiesta';
+    state.promoPhotoFrame = item.photoFrame || 'cutout-float';
+    state.promoImageDataUrl = item.imageDataUrl || '';
+    state.promoImageScale = Number(item.imageScale) || 100;
+    if (qs('#prmInputBadge')) qs('#prmInputBadge').value = item.badge || '';
+    if (qs('#prmInputTitle')) qs('#prmInputTitle').value = item.title || '';
+    if (qs('#prmInputSubtitle')) qs('#prmInputSubtitle').value = item.subtitle || '';
+    if (qs('#prmInputCta')) qs('#prmInputCta').value = item.ctaLabel || 'Lihat Info';
+    if (qs('#prmInputFrame')) qs('#prmInputFrame').value = state.promoPhotoFrame;
+    if (qs('#prmInputScale')) qs('#prmInputScale').value = String(state.promoImageScale);
+    if (qs('#prmInputActionType')) qs('#prmInputActionType').value = item.actionType || 'internal';
+    if (qs('#prmInputInternalView')) qs('#prmInputInternalView').value = item.internalView || 'scholarships';
+    if (qs('#prmInputExternalUrl')) qs('#prmInputExternalUrl').value = item.externalUrl || '';
+    if (qs('#prmInputModalBody')) qs('#prmInputModalBody').value = item.modalBody || '';
+    if (qs('#prmInputMakeActive')) qs('#prmInputMakeActive').checked = item.active === true;
+    var formLbl2 = qs('#prmEditorModeLabel');
+    if (formLbl2) formLbl2.textContent = 'Mengedit: ' + (item.title || item.id);
+    updatePromoLivePreview();
+  }
+
+  function renderPromoStudioPane() {
+    var navBadge = qs('#navBadgePromo');
+    var activeItem = null;
+    for (var i = 0; i < state.promoItems.length; i++) {
+      if (state.promoItems[i] && state.promoItems[i].active && state.promosMasterEnabled) {
+        activeItem = state.promoItems[i];
+        break;
+      }
+    }
+    if (navBadge) {
+      navBadge.textContent = activeItem ? 'ON' : 'OFF';
+      navBadge.className = 'cmd-nav-badge' + (activeItem ? ' is-gold' : '');
+    }
+    var statusBanner = qs('#prmMasterStatusBanner');
+    if (statusBanner) {
+      if (activeItem) {
+        statusBanner.innerHTML = '<span style="color:#059669;font-weight:800;">● TAYANG AKTIF DI BERANDA MURID:</span> <b>' + escHtml(activeItem.title) + '</b> <small style="color:#64748b;">(Template: ' + escHtml(activeItem.tplId) + ')</small>';
+      } else {
+        statusBanner.innerHTML = '<span style="color:#64748b;font-weight:800;">○ PROMOSI MATI (OFF):</span> Area bawah beranda murid saat ini disembunyikan bersih tanpa kotak kosong.';
+      }
+    }
+    var listHost = qs('#prmSavedCampaignsHost');
+    if (listHost) {
+      if (!state.promoItems.length) {
+        listHost.innerHTML = '<div style="padding:18px;text-align:center;color:#64748b;font-size:13px;">Belum ada kampanye promosi tersimpan. Silakan rancang di formulir atas lalu klik <b>Simpan &amp; Terbitkan</b>.</div>';
+      } else {
+        listHost.innerHTML = state.promoItems.map(function(it) {
+          var isLive = Boolean(it.active && state.promosMasterEnabled);
+          return '<div class="prm-saved-item' + (isLive ? ' is-live-now' : '') + '">' +
+            '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+              (it.imageDataUrl
+                ? '<img src="' + escHtml(it.imageDataUrl) + '" alt="" style="width:42px;height:42px;object-fit:contain;border-radius:9px;background:#fff;border:1px solid #e2e8f0;padding:2px;">'
+                : '<span style="width:42px;height:42px;border-radius:9px;background:#fef3c7;display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:#b45309;font-size:11px;">SVG</span>') +
+              '<div style="min-width:0;">' +
+                '<div style="font-weight:800;font-size:13.5px;color:var(--text-main);">' + escHtml(it.title) + ' ' +
+                  (isLive ? '<span style="background:#10b981;color:#fff;font-size:10px;padding:2px 7px;border-radius:999px;margin-left:4px;">AKTIF</span>' : '<span style="background:#e2e8f0;color:#475569;font-size:10px;padding:2px 7px;border-radius:999px;margin-left:4px;">ARSIP</span>') +
+                '</div>' +
+                '<div style="font-size:11.5px;color:var(--text-muted);">Template: <code>' + escHtml(it.tplId) + '</code> · Aksi: <b>' + escHtml(it.actionType) + '</b></div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              '<button type="button" class="btn-soft" data-prm-act="edit" data-prm-id="' + escHtml(it.id) + '">Edit</button>' +
+              (isLive
+                ? '<button type="button" class="btn-soft" data-prm-act="deactivate" data-prm-id="' + escHtml(it.id) + '">Matikan</button>'
+                : '<button type="button" class="btn-soft" style="border-color:#10b981;color:#059669;" data-prm-act="activate" data-prm-id="' + escHtml(it.id) + '">Tayangkan</button>') +
+              '<button type="button" class="btn-soft" style="color:#dc2626;" data-prm-act="delete" data-prm-id="' + escHtml(it.id) + '">Hapus</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+    }
+    updatePromoLivePreview();
+  }
+
+  function compressPromoFileToDataUrl(file, cb) {
+    if (!file) return;
+    var fType = String(file.type || '').toLowerCase();
+    var fName = String(file.name || '').toLowerCase();
+    var isPng = fType.indexOf('image/png') >= 0 || fName.slice(-4) === '.png';
+    var isJpg = fType.indexOf('image/jp') >= 0 || fName.slice(-4) === '.jpg' || fName.slice(-5) === '.jpeg';
+    if (!isPng && !isJpg) {
+      showToast('Format foto harus .JPG atau .PNG', true);
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      var rawUrl = String((ev.target && ev.target.result) || '');
+      var img = new Image();
+      img.onload = function() {
+        var maxSide = isPng ? 420 : 520;
+        var w = img.naturalWidth || img.width || 320;
+        var h = img.naturalHeight || img.height || 320;
+        if (w > maxSide || h > maxSide) {
+          var ratio = Math.min(maxSide / w, maxSide / h);
+          w = Math.max(1, Math.round(w * ratio));
+          h = Math.max(1, Math.round(h * ratio));
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx2d = canvas.getContext('2d');
+        ctx2d.clearRect(0, 0, w, h);
+        ctx2d.drawImage(img, 0, 0, w, h);
+        var outUrl = isPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.86);
+        if (isPng && outUrl.length > 225000) {
+          var shrink = Math.sqrt(200000 / outUrl.length);
+          var w2 = Math.max(64, Math.round(w * shrink));
+          var h2 = Math.max(64, Math.round(h * shrink));
+          canvas.width = w2;
+          canvas.height = h2;
+          ctx2d = canvas.getContext('2d');
+          ctx2d.clearRect(0, 0, w2, h2);
+          ctx2d.drawImage(img, 0, 0, w2, h2);
+          outUrl = canvas.toDataURL('image/png');
+        }
+        cb(outUrl);
+      };
+      img.onerror = function() { showToast('Gagal memuat gambar', true); };
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  qsa('.prm-tpl-chip').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      state.promoTplId = btn.getAttribute('data-prm-tpl') || 'sunburst-fiesta';
+      updatePromoLivePreview();
+    });
+  });
+
+  ['#prmInputBadge', '#prmInputTitle', '#prmInputSubtitle', '#prmInputCta', '#prmInputActionType', '#prmInputScale'].forEach(function(sel) {
+    var el = qs(sel);
+    if (el) {
+      el.addEventListener('input', updatePromoLivePreview);
+      el.addEventListener('change', updatePromoLivePreview);
+    }
+  });
+
+  var prmFrameSel = qs('#prmInputFrame');
+  if (prmFrameSel) {
+    prmFrameSel.addEventListener('change', function() {
+      state.promoPhotoFrame = prmFrameSel.value || 'cutout-float';
+      updatePromoLivePreview();
+    });
+  }
+
+  var prmFileIn = qs('#prmPhotoFileInput');
+  var prmDropZone = qs('#prmUploadDropZone');
+  if (prmDropZone && prmFileIn) {
+    prmDropZone.addEventListener('click', function() { prmFileIn.click(); });
+    prmDropZone.addEventListener('dragover', function(ev) { ev.preventDefault(); });
+    prmDropZone.addEventListener('drop', function(ev) {
+      ev.preventDefault();
+      var f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+      if (f) compressPromoFileToDataUrl(f, function(url) {
+        state.promoImageDataUrl = url;
+        showToast('Foto berhasil dimuat ke pratinjau!');
+        updatePromoLivePreview();
+      });
+    });
+    prmFileIn.addEventListener('change', function() {
+      var f = prmFileIn.files && prmFileIn.files[0];
+      if (f) compressPromoFileToDataUrl(f, function(url) {
+        state.promoImageDataUrl = url;
+        showToast('Foto siap ditampilkan!');
+        updatePromoLivePreview();
+      });
+    });
+  }
+
+  var btnClearPhoto = qs('#btnPrmClearPhoto');
+  if (btnClearPhoto) {
+    btnClearPhoto.addEventListener('click', function() {
+      state.promoImageDataUrl = '';
+      if (prmFileIn) prmFileIn.value = '';
+      updatePromoLivePreview();
+    });
+  }
+
+  var btnNewPromo = qs('#btnPrmResetNew');
+  if (btnNewPromo) {
+    btnNewPromo.addEventListener('click', function() { loadPromoIntoEditor(null); });
+  }
+
+  var btnAllOff = qs('#btnPrmAllOff');
+  if (btnAllOff) {
+    btnAllOff.addEventListener('click', function() {
+      postOwnerAction({ op: 'promo_toggle', mode: 'activate', id: '__all_off__', active: false }).then(function(r) {
+        if (r.ok) {
+          showToast('Semua promosi beranda dimatikan (OFF)');
+          loadCommandData(true);
+        } else {
+          showToast('Gagal mematikan promosi', true);
+        }
+      });
+    });
+  }
+
+  var prmEditorForm = qs('#prmStudioForm');
+  if (prmEditorForm) {
+    prmEditorForm.addEventListener('submit', function(ev) {
+      ev.preventDefault();
+      var titleVal = (qs('#prmInputTitle') && qs('#prmInputTitle').value.trim()) || '';
+      if (!titleVal) { showToast('Judul promosi wajib diisi', true); return; }
+      var actKind = (qs('#prmInputActionType') && qs('#prmInputActionType').value) || 'internal';
+      var extUrl = (qs('#prmInputExternalUrl') && qs('#prmInputExternalUrl').value.trim()) || '';
+      if (actKind === 'external' && extUrl.indexOf('https' + '://') !== 0) {
+        showToast('Link eksternal wajib diawali protokol aman HTTPS', true);
+        return;
+      }
+      var promoPayload = {
+        id: state.promoEditId || '',
+        tplId: state.promoTplId || 'sunburst-fiesta',
+        photoFrame: state.promoPhotoFrame || 'cutout-float',
+        badge: (qs('#prmInputBadge') && qs('#prmInputBadge').value.trim()) || 'PROMO CERIA',
+        title: titleVal,
+        subtitle: (qs('#prmInputSubtitle') && qs('#prmInputSubtitle').value.trim()) || '',
+        ctaLabel: (qs('#prmInputCta') && qs('#prmInputCta').value.trim()) || 'Lihat Info',
+        imageDataUrl: state.promoImageDataUrl || '',
+        imageScale: Number((qs('#prmInputScale') && qs('#prmInputScale').value) || 100),
+        actionType: actKind,
+        internalView: (qs('#prmInputInternalView') && qs('#prmInputInternalView').value) || 'scholarships',
+        externalUrl: extUrl,
+        modalBody: (qs('#prmInputModalBody') && qs('#prmInputModalBody').value.trim()) || '',
+        modalFollowType: extUrl ? 'external' : 'internal',
+        active: Boolean(qs('#prmInputMakeActive') && qs('#prmInputMakeActive').checked)
+      };
+      postOwnerAction({ op: 'promo_save', promo: promoPayload }).then(function(r) {
+        if (r.ok) {
+          state.promoEditId = (r.body && r.body.item && r.body.item.id) || state.promoEditId;
+          showToast(promoPayload.active ? 'Promosi berhasil diterbitkan ke Beranda Murid!' : 'Draf promosi tersimpan!');
+          loadCommandData(true);
+        } else {
+          showToast('Gagal menyimpan promosi: ' + ((r.body && r.body.error) || 'periksa input'), true);
+        }
+      });
+    });
+  }
+
+  var savedHostEl = qs('#prmSavedCampaignsHost');
+  if (savedHostEl) {
+    savedHostEl.addEventListener('click', function(ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('[data-prm-act]') : null;
+      if (!btn) return;
+      var act = btn.getAttribute('data-prm-act');
+      var pid = btn.getAttribute('data-prm-id') || '';
+      var found = null;
+      for (var j = 0; j < state.promoItems.length; j++) {
+        if (state.promoItems[j] && state.promoItems[j].id === pid) { found = state.promoItems[j]; break; }
+      }
+      if (act === 'edit' && found) {
+        loadPromoIntoEditor(found);
+        showToast('Kampanye dimuat ke editor');
+      } else if (act === 'activate' && pid) {
+        postOwnerAction({ op: 'promo_toggle', mode: 'activate', id: pid, active: true }).then(function(r) {
+          if (r.ok) { showToast('Promosi ditayangkan di Beranda!'); loadCommandData(true); }
+        });
+      } else if (act === 'deactivate' && pid) {
+        postOwnerAction({ op: 'promo_toggle', mode: 'activate', id: pid, active: false }).then(function(r) {
+          if (r.ok) { showToast('Promosi disembunyikan dari Beranda'); loadCommandData(true); }
+        });
+      } else if (act === 'delete' && pid) {
+        postOwnerAction({ op: 'promo_delete', id: pid }).then(function(r) {
+          if (r.ok) {
+            if (state.promoEditId === pid) loadPromoIntoEditor(null);
+            showToast('Kampanye promosi dihapus');
+            loadCommandData(true);
+          }
+        });
+      }
+    });
+  }
+
   // Keyboard shortcut '/' or Ctrl+K -> focus Omnibox
   document.addEventListener('keydown', function(ev) {
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
@@ -7330,7 +8001,7 @@ const CLIENT_COMMAND_SCRIPT = `
   var bootEl = document.body;
   var defaultPane = (bootEl && bootEl.getAttribute('data-initial-pane')) || 'cockpit';
   var urlFrag = (location.hash || '').replace(/^#/, '');
-  if (['cockpit', 'users-crm', 'gems-hub', 'inbox-hub', 'kelasku-hub', 'analytics-hub', 'investor-hub'].indexOf(urlFrag) >= 0) {
+  if (['cockpit', 'users-crm', 'gems-hub', 'promo-hub', 'inbox-hub', 'kelasku-hub', 'analytics-hub', 'investor-hub'].indexOf(urlFrag) >= 0) {
     defaultPane = urlFrag;
   }
   switchPane(defaultPane, false);
@@ -7425,6 +8096,10 @@ function renderDashboard(m, cspNonce) {
     <button type="button" class="cmd-tab-btn" data-go-pane="gems-hub">
       <span class="cmd-tab-btn-left">${ICONS.gem} <span>Pusat Gem &amp; Klaim</span></span>
       <span class="cmd-nav-badge is-gold" id="navBadgeGems">—</span>
+    </button>
+    <button type="button" class="cmd-tab-btn" data-go-pane="promo-hub">
+      <span class="cmd-tab-btn-left">${ICONS.megaphone} <span>Studio Promosi Beranda</span></span>
+      <span class="cmd-nav-badge" id="navBadgePromo">OFF</span>
     </button>
     <button type="button" class="cmd-tab-btn" data-go-pane="inbox-hub">
       <span class="cmd-tab-btn-left">${ICONS.inbox} <span>Kotak Masuk &amp; Bug</span></span>
@@ -7748,6 +8423,172 @@ function renderDashboard(m, cspNonce) {
               </thead>
               <tbody id="feedbackBugsTbody"></tbody>
             </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== WORKSPACE 4B: STUDIO PROMOSI BERANDA (6 TEMPLATE + JPG/PNG) ==================== -->
+      <div class="fz-workspace-pane" data-pane="promo-hub">
+        <div class="cmd-pane-head">
+          <div>
+            <h1 class="cmd-pane-title">Studio Promosi Beranda (1 Kartu Eksklusif di Bawah Progres &amp; KelasKu)</h1>
+            <p class="cmd-pane-sub">Kendalikan banner promosi di beranda murid secara instan: pilih 1 dari 6 desain grafis ceria, unggah foto JPG/PNG transparan, dan atur tujuan tombolnya.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-soft" id="btnPrmResetNew">${ICONS.plus} Buat Promo Baru</button>
+            <button type="button" class="btn-emergency" id="btnPrmAllOff">Matikan Semua Promo (OFF)</button>
+          </div>
+        </div>
+
+        <div class="cmd-card" style="padding:12px 16px;margin-bottom:16px;" id="prmMasterStatusBanner">
+          Memeriksa status tayangan promosi beranda...
+        </div>
+
+        <div class="prm-studio-grid">
+          <form class="cmd-card" id="prmStudioForm">
+            <h3 class="cmd-card-title"><span id="prmEditorModeLabel">Buat Kampanye Baru</span></h3>
+
+            <div style="margin-bottom:14px;">
+              <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">1. Pilih Template Desain Grafis Eksklusif &amp; Ceria</label>
+              <div class="prm-tpl-grid">
+                <button type="button" class="prm-tpl-chip is-picked" data-prm-tpl="sunburst-fiesta">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#FFF8D6,#FFD25A);"></span>
+                  <span class="prm-tpl-meta"><b>Mentari Fiesta</b><small>Kuning Ceria &amp; Konfeti</small></span>
+                </button>
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="mint-carnival">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#E6FAF3,#6EE7B7);"></span>
+                  <span class="prm-tpl-meta"><b>Toska Tropis</b><small>Segar &amp; Ombak 3D</small></span>
+                </button>
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="berry-pop">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#FFF1EE,#FDA4AF);"></span>
+                  <span class="prm-tpl-meta"><b>Sakura Koral</b><small>Hangat &amp; Ceria</small></span>
+                </button>
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="royal-sky">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#EAF4FF,#93C5FD);"></span>
+                  <span class="prm-tpl-meta"><b>Langit Awan 3D</b><small>Beasiswa &amp; Global</small></span>
+                </button>
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="lavender-spark">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#F5F0FF,#C4B5FD);"></span>
+                  <span class="prm-tpl-meta"><b>Ungu Kejora</b><small>Fitur AI &amp; Bintang</small></span>
+                </button>
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="obsidian-gold-vip">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#27222B,#FACC15);"></span>
+                  <span class="prm-tpl-meta"><b>Hitam Emas VIP</b><small>Kontras Mewah</small></span>
+                </button>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+              <div>
+                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Lencana Kecil Atas</label>
+                <input type="text" id="prmInputBadge" maxlength="36" value="SPESIAL MINGGU INI" placeholder="Mis: EVENT SERU / BEASISWA">
+              </div>
+              <div>
+                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Teks Tombol CTA</label>
+                <input type="text" id="prmInputCta" maxlength="28" value="Cek Sekarang" placeholder="Mis: Ikut Sekarang">
+              </div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Judul Utama Promosi (Wajib)</label>
+              <input type="text" id="prmInputTitle" maxlength="76" placeholder="Mis: Beasiswa SMA ke Jepang &amp; Amerika Dibuka!">
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Subjudul Singkat</label>
+              <input type="text" id="prmInputSubtitle" maxlength="120" placeholder="Mis: Latihan speaking 10 menit sehari bareng Coach AI.">
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">2. Foto Pendukung (.JPG atau .PNG Transparan)</label>
+              <div class="prm-upload-drop" id="prmUploadDropZone">
+                <input type="file" id="prmPhotoFileInput" accept="image/png,image/jpeg" style="display:none;">
+                <div style="font-weight:700;font-size:13px;color:var(--text-main);">Klik atau seret foto <code>.PNG</code> / <code>.JPG</code> ke sini</div>
+                <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">Mendukung PNG tanpa background (cutout) maupun foto penuh — otomatis tajam Retina.</div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:8px;">
+                <div>
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Gaya Bingkai Foto</label>
+                  <select id="prmInputFrame">
+                    <option value="cutout-float">Cutout Melayang 3D (PNG Transparan)</option>
+                    <option value="polaroid-tilt">Polaroid Putih Miring 3D</option>
+                    <option value="glass-medallion">Medali Kaca Lingkaran</option>
+                    <option value="split-banner">Kartu Foto Samping Penuh</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Ukuran Foto (<span id="prmScaleValLabel">100%</span>)</label>
+                  <input type="range" id="prmInputScale" min="80" max="135" value="100">
+                </div>
+                <button type="button" class="btn-soft" id="btnPrmClearPhoto">Hapus Foto</button>
+              </div>
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">3. Aksi Saat Kartu Diketuk Murid</label>
+              <select id="prmInputActionType" style="margin-bottom:8px;">
+                <option value="internal">Buka Fitur di Dalam Aplikasi FIEZEL</option>
+                <option value="external">Buka Link Eksternal (WhatsApp / Instagram / Website)</option>
+                <option value="modal">Buka Popup Poster Detail Penuh di Aplikasi</option>
+              </select>
+
+              <div id="prmFieldInternalWrap" style="margin-bottom:8px;">
+                <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Tujuan Halaman Aplikasi</label>
+                <select id="prmInputInternalView">
+                  <option value="scholarships">Radar Beasiswa Luar Negeri</option>
+                  <option value="chat">Kawan Bicara (AI Voice Studio)</option>
+                  <option value="classroom">KelasKu</option>
+                  <option value="latihan">Pusat Latihan</option>
+                  <option value="vocab">Kosakata (Vocabulary)</option>
+                  <option value="grammar">Tata Bahasa (Grammar)</option>
+                  <option value="listening">Listening</option>
+                  <option value="speaking">Speaking</option>
+                  <option value="reading">Reading</option>
+                  <option value="kana">Hiragana &amp; Katakana</option>
+                  <option value="pte">PTE Academic</option>
+                  <option value="progress">Peta Progres</option>
+                </select>
+              </div>
+
+              <div id="prmFieldExternalWrap" style="display:none;margin-bottom:8px;">
+                <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Alamat URL Tujuan (Protokol HTTPS)</label>
+                <input type="url" id="prmInputExternalUrl" placeholder="wa.me/628... atau fiezel.my.id/...">
+              </div>
+
+              <div id="prmFieldModalWrap" style="display:none;">
+                <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Rincian Informasi di Dalam Popup Poster</label>
+                <textarea id="prmInputModalBody" rows="3" maxlength="600" placeholder="Tuliskan syarat, jadwal event, atau penjelasan lengkap promosi di sini..."></textarea>
+              </div>
+            </div>
+
+            <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;margin-bottom:14px;cursor:pointer;">
+              <input type="checkbox" id="prmInputMakeActive" checked style="width:16px;height:16px;">
+              <span>Langsung tayangkan aktif di Beranda Murid (menggantikan promo aktif sebelumnya)</span>
+            </label>
+
+            <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:11px 16px;font-size:13.5px;">
+              Simpan &amp; Terbitkan Promosi
+            </button>
+          </form>
+
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="cmd-card">
+              <h3 class="cmd-card-title"><span>Pratinjau Langsung 1:1 di Layar Beranda HP Murid</span></h3>
+              <p class="cmd-card-desc">Posisi persis di bawah kartu <b>Progres | KelasKu</b> dan di atas navigasi hitam <b>Kawan Bicara</b>.</p>
+              <div class="prm-phone-stage">
+                <div class="prm-phone-mock-bento">
+                  <div class="prm-phone-mock-pill">Progres</div>
+                  <div class="prm-phone-mock-pill">KelasKu</div>
+                </div>
+                <div class="prm-live-card" id="prmLivePreviewCard" data-tpl="sunburst-fiesta"></div>
+                <div class="prm-phone-mock-dock">● Navigasi Bawah FIEZEL ●</div>
+              </div>
+            </div>
+
+            <div class="cmd-card">
+              <h3 class="cmd-card-title"><span>Pustaka Kampanye Promosi Tersimpan</span></h3>
+              <div class="prm-saved-list" id="prmSavedCampaignsHost"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -9210,10 +10051,11 @@ async function handle(request, env, ctx, nowMs) {
     const usrQs = new URLSearchParams({ filter: filterParam, sort: sortParam, limit: '250' });
     if (qParam) usrQs.set('q', qParam);
 
-    const [cockpitRes, usersRes, gemsRes] = await Promise.all([
+    const [cockpitRes, usersRes, gemsRes, promosRes] = await Promise.all([
       ownerApiFetch(env, '/api/owner/system-cockpit', fetchImpl),
       ownerApiFetch(env, '/api/owner/users?' + usrQs.toString(), fetchImpl),
       ownerApiFetch(env, '/api/owner/gem-grants?excludeSystem=1&limit=100', fetchImpl),
+      ownerApiFetch(env, '/api/owner/promos', fetchImpl),
     ]);
 
     const rawUsers = (usersRes.state === 'ok' && usersRes.body && Array.isArray(usersRes.body.users))
@@ -9294,6 +10136,13 @@ async function handle(request, env, ctx, nowMs) {
       userKpis,
       gemSummary: (gemsRes.state === 'ok' && gemsRes.body && gemsRes.body.summary) || null,
       gemGrants: mappedGrants,
+      promoStore: (promosRes.state === 'ok' && promosRes.body && promosRes.body.ok)
+        ? {
+            masterEnabled: promosRes.body.masterEnabled !== false,
+            activePromoId: promosRes.body.activePromoId || null,
+            items: Array.isArray(promosRes.body.items) ? promosRes.body.items : []
+          }
+        : { masterEnabled: true, activePromoId: null, items: [] },
     }), {
       status: 200,
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'set-cookie': refreshed }
@@ -9443,6 +10292,44 @@ async function handle(request, env, ctx, nowMs) {
     if (op === 'wake_curriculum') {
       const seedRes = await triggerMasterSeed(env, fetchImpl);
       return json({ ok: seedRes.ok !== false, message: seedRes.message || 'Sinkronisasi kurikulum selesai' }, 200);
+    }
+
+    if (op === 'promo_save') {
+      const pRes = await ownerApiFetch(env, '/api/owner/promos', fetchImpl, {
+        method: 'POST',
+        body: { mode: 'upsert', promo: body.promo || {} }
+      });
+      if (pRes.state !== 'ok' || !pRes.body || !pRes.body.ok) {
+        return json({ ok: false, error: (pRes.body && (pRes.body.reason || pRes.body.error)) || pRes.state }, pRes.status || 400);
+      }
+      return json(pRes.body, 200);
+    }
+
+    if (op === 'promo_toggle') {
+      const pRes = await ownerApiFetch(env, '/api/owner/promos', fetchImpl, {
+        method: 'POST',
+        body: {
+          mode: body.mode === 'master_toggle' ? 'master_toggle' : 'activate',
+          id: body.id || '',
+          active: Boolean(body.active),
+          enabled: Boolean(body.enabled)
+        }
+      });
+      if (pRes.state !== 'ok' || !pRes.body || !pRes.body.ok) {
+        return json({ ok: false, error: (pRes.body && (pRes.body.reason || pRes.body.error)) || pRes.state }, pRes.status || 400);
+      }
+      return json(pRes.body, 200);
+    }
+
+    if (op === 'promo_delete') {
+      const pRes = await ownerApiFetch(env, '/api/owner/promos', fetchImpl, {
+        method: 'POST',
+        body: { mode: 'delete', id: body.id || '' }
+      });
+      if (pRes.state !== 'ok' || !pRes.body || !pRes.body.ok) {
+        return json({ ok: false, error: (pRes.body && (pRes.body.reason || pRes.body.error)) || pRes.state }, pRes.status || 400);
+      }
+      return json(pRes.body, 200);
     }
 
     return json({ ok: false, error: 'unknown_op' }, 400);

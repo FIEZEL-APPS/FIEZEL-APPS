@@ -304,6 +304,11 @@
       if (rate > 0) audio.playbackRate = Math.min(1.6, Math.max(0.6, rate));
 
       current = { audio: audio, token: mine, objectUrl: objectUrl };
+      try {
+        if (root.FiezelMochiCompanion && typeof root.FiezelMochiCompanion.bindPlaybackAudio === 'function') {
+          root.FiezelMochiCompanion.bindPlaybackAudio(audio);
+        }
+      } catch (_) {}
 
       function cleanup() {
         try { URL.revokeObjectURL(objectUrl); } catch (_) {}
@@ -408,7 +413,7 @@
 
     var settings = {
       engine: opts.engine || ENGINE,
-      lang: opts.lang || LANG,
+      lang: opts.lang || opts.language || LANG,
       voice: opts.voice || opts.voiceId || '',
       speed: opts.speed || opts.rate || 1
     };

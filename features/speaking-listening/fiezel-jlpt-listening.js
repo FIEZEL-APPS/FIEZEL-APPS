@@ -16,6 +16,7 @@
   var audioObj = null;
   var activeAudioSource = null; // 'primary' | 'jees' | 'speech'
   var selectedChoice = null;
+  var currentAudioUnlocked = true;
   var replayCount = 0;
   var curSheetTab = 'script';
   var sheetOpen = false;
@@ -927,6 +928,7 @@
     }
     curIndex = 0;
     selectedChoice = null;
+    currentAudioUnlocked = false;
     replayCount = 0;
     sheetOpen = false;
     closeJlptDetailSheet();
@@ -966,6 +968,7 @@
 
     curIndex = 0;
     selectedChoice = null;
+    currentAudioUnlocked = false;
     closeJlptDetailSheet();
     stopJlptAudio();
     renderListeningQuestion();
@@ -980,9 +983,47 @@
 
     curIndex = 0;
     selectedChoice = null;
+    currentAudioUnlocked = false;
     closeJlptDetailSheet();
     stopJlptAudio();
     renderListeningQuestion();
+  }
+
+  function syncJlptChoiceLockUi() {
+    if (selectedChoice !== null) return;
+    var shouldLock = !currentAudioUnlocked || audioPlaying;
+    var btns = document.querySelectorAll('.jlpt-opt-btn');
+    btns.forEach(function (btn) {
+      btn.disabled = shouldLock;
+      if (shouldLock) {
+        btn.classList.add('is-audio-locked');
+        btn.setAttribute('aria-disabled', 'true');
+      } else {
+        btn.classList.remove('is-audio-locked');
+        btn.removeAttribute('aria-disabled');
+      }
+    });
+  }
+
+  function buildJlptMochiTurnTimeline(q, fallbackScript) {
+    var rawScript = (q && (q.furigana || q.scriptJapanese || q.script)) || fallbackScript || '';
+    var lines = String(rawScript).split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    var ts = (q && Array.isArray(q.turnTimestamps)) ? q.turnTimestamps : null;
+    if (!ts || ts.length === 0 || lines.length === 0) {
+      return { text: rawScript, turns: null };
+    }
+    var turns = [];
+    for (var i = 0; i < lines.length; i++) {
+      var start = Number(ts[i]);
+      if (!isFinite(start)) continue;
+      var cleanLine = lines[i].replace(/^[^:：]{1,15}[:：]\s*/, '').trim();
+      if (!cleanLine) continue;
+      var nextStart = (i + 1 < ts.length && isFinite(Number(ts[i + 1]))) ? Number(ts[i + 1]) : (start + Math.max(1.4, cleanLine.length * 0.16));
+      // Leave natural 380ms inter-turn breath gap closed between speakers!
+      var estDur = Math.max(0.45, Math.min(nextStart - start - 0.35, Math.max(0.9, cleanLine.length * 0.17)));
+      turns.push({ start: start, end: start + estDur, text: cleanLine });
+    }
+    return { text: rawScript, turns: turns.length > 0 ? turns : null };
   }
 
   function updateAudioUi() {
@@ -1041,6 +1082,7 @@
         replayPill.classList.remove('visible');
       }
     }
+    syncJlptChoiceLockUi();
   }
 
   function cycleAudioPlaybackRate() {
@@ -1114,6 +1156,7 @@
     stopExamTimer();
     stopJlptAudio();
     selectedChoice = null;
+    currentAudioUnlocked = false;
     replayCount = 0;
     closeJlptDetailSheet();
 
@@ -1288,6 +1331,14 @@
       audioObj = new Audio(url);
       audioObj.playbackRate = audioPlaybackRate;
       activeAudioSource = source;
+      try {
+        var qsSync = getFilteredQuestions();
+        var qSync = (qsSync && qsSync[curIndex]) ? qsSync[curIndex] : null;
+        var lipPlan = buildJlptMochiTurnTimeline(qSync, fallbackScript);
+        if (window.FiezelMochiCompanion && typeof window.FiezelMochiCompanion.syncAudioElement === 'function') {
+          window.FiezelMochiCompanion.syncAudioElement(audioObj, lipPlan.text, 'ja', lipPlan.turns);
+        }
+      } catch (_) {}
 
       var onMetadataReady = function () {
         if (typeof initialSec === 'number' && initialSec > 0) {
@@ -1306,6 +1357,7 @@
       audioObj.onended = function () {
         audioPlaying = false;
         activeAudioSource = null;
+        currentAudioUnlocked = true;
         currentSpeakingTurnIdx = -1;
         highlightTurn(-1);
         stopAudioRafSync();
@@ -1319,6 +1371,7 @@
         audioPlaying = false;
         activeAudioSource = null;
         stopAudioRafSync();
+        if (!fallbackScript) currentAudioUnlocked = true;
         updateAudioUi();
         if (fallbackScript) playJlptSpeech(fallbackScript, source, hasTurn);
       };
@@ -1340,8 +1393,10 @@
           audioPlaying = false;
           activeAudioSource = null;
           stopAudioRafSync();
+          if (!fallbackScript) currentAudioUnlocked = true;
           updateAudioUi();
           safeNotifyMascot('listening-stop');
+          if (fallbackScript) playJlptSpeech(fallbackScript, source, hasTurn);
         });
       }
     } catch (err) {
@@ -1398,25 +1453,31 @@
         replayCount++;
         updateAudioUi();
         safeNotifyMascot('listening-start');
-        window.FiezelVoiceSay.say(text, { speed: audioPlaybackRate, suppressSubtitles: true })
+        window.FiezelVoiceSay.say(text, { locale: 'ja-JP', speed: audioPlaybackRate, suppressSubtitles: true })
           .then(function () {
             audioPlaying = false;
             activeAudioSource = null;
+            currentAudioUnlocked = true;
             updateAudioUi();
             safeNotifyMascot('listening-stop');
           })
           .catch(function () {
             audioPlaying = false;
             activeAudioSource = null;
+            currentAudioUnlocked = true;
             updateAudioUi();
             safeNotifyMascot('listening-stop');
           });
       } catch (_) {
         audioPlaying = false;
         activeAudioSource = null;
+        currentAudioUnlocked = true;
         updateAudioUi();
         safeNotifyMascot('listening-stop');
       }
+    } else {
+      currentAudioUnlocked = true;
+      updateAudioUi();
     }
   }
 
@@ -1752,6 +1813,7 @@
 
   function submitAnswer(optId, correctOptId) {
     if (selectedChoice !== null) return;
+    if (optId !== -1 && (audioPlaying || !currentAudioUnlocked)) return;
     selectedChoice = optId;
 
     stopJlptAudio();
@@ -2783,6 +2845,7 @@
     if (curIndex > 0) {
       curIndex--;
       selectedChoice = null;
+      currentAudioUnlocked = false;
       replayCount = 0;
       currentSpeakingTurnIdx = -1;
       closeJlptDetailSheet();
@@ -2796,6 +2859,7 @@
     if (curIndex < qs.length - 1) {
       curIndex++;
       selectedChoice = null;
+      currentAudioUnlocked = false;
       replayCount = 0;
       currentSpeakingTurnIdx = -1;
       closeJlptDetailSheet();
@@ -2868,7 +2932,9 @@
         }
       }
 
-      var disabledAttr = isAnswered ? ' disabled aria-disabled="true"' : '';
+      var isAudioLocked = !isAnswered && (!currentAudioUnlocked || audioPlaying);
+      if (isAudioLocked) cls += ' is-audio-locked';
+      var disabledAttr = (isAnswered || isAudioLocked) ? ' disabled aria-disabled="true"' : '';
       return '<button type="button" class="' + cls + '" data-opt-id="' + optId + '"' + disabledAttr + ' aria-label="' + escapeHtml(ariaLabel) + '" onclick="selectJlptChoice(' + optId + ', ' + correctOptId + ')">' +
         '<span class="jlpt-opt-badge">' + optId + '</span>' +
         '<div class="jlpt-opt-texts">' +

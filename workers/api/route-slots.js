@@ -156,6 +156,8 @@ import { ROUTES as OWNER_USERS_ROUTES } from './route-owner-users.js';
 import { ROUTES as OWNER_COCKPIT_ROUTES } from './route-owner-cockpit.js';
 /* --- SLOT 20: REGISTRI GLOBAL NAMA PENGGUNA & HANDLE UNIK (route-username.js) — /api/username/check, /api/username/claim [TERPASANG] */
 import { ROUTES as USERNAME_REGISTRY_ROUTES } from './route-username.js';
+/* --- SLOT 21: STUDIO & AREA PROMOSI BERANDA OWNER (route-promos.js) — /api/promos/active, /api/owner/promos [TERPASANG] */
+import { ROUTES as PROMO_STUDIO_ROUTES } from './route-promos.js';
 
 export const EXTRA_ROUTES = [
   ...buildExtraRoutes(),  /* SLOT 1-4 */
@@ -178,4 +180,5 @@ export const EXTRA_ROUTES = [
   ...OWNER_USERS_ROUTES,      /* SLOT 19 */
   ...OWNER_COCKPIT_ROUTES,    /* SLOT 19 */
   ...USERNAME_REGISTRY_ROUTES,     /* SLOT 20 */
+  ...PROMO_STUDIO_ROUTES,          /* SLOT 21 */
 ];

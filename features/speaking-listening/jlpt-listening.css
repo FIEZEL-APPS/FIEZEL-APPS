@@ -3162,3 +3162,85 @@
   background: #F1F5F9 !important;
   border-color: #94A3B8 !important;
 }
+
+/* =========================================================================
+   CLEAN MINIMAL SINGLE-SCREEN CHOKAI POLISH (ZERO BOX-CEPTION & AUDIO LOCK)
+   ========================================================================= */
+.jlpt-opt-btn.is-audio-locked,
+.jlpt-opt-btn:disabled:not(.correct):not(.wrong) {
+  opacity: 0.54 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+@media (max-width: 767px) {
+  #listeningPanelModal .listening-topbar {
+    padding: 8px 12px !important;
+    min-height: 46px !important;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+  }
+  #listeningPanelModal .jlpt-controls-bar {
+    padding: 4px 12px 6px !important;
+    background: transparent !important;
+    border-bottom: none !important;
+    gap: 6px !important;
+  }
+  #listeningPanelModal .jlpt-mobile-card {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 2px 4px 6px !important;
+    gap: 8px !important;
+  }
+  #listeningPanelModal .jlpt-stage-panel {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    gap: 6px !important;
+  }
+  #listeningPanelModal .jlpt-mascot-slot {
+    height: 92px !important;
+    min-height: 88px !important;
+    max-height: 96px !important;
+  }
+  #listeningPanelModal .jlpt-situation-chip {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 2px !important;
+    font-size: 12px !important;
+    color: #475569 !important;
+  }
+  #listeningPanelModal .jlpt-sheet-triggers {
+    margin-top: 0 !important;
+  }
+  #listeningPanelModal .jlpt-sheet-trigger-btn {
+    height: 28px !important;
+    min-height: 28px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    font-size: 11.5px !important;
+    color: #64748B !important;
+    text-decoration: underline !important;
+    text-underline-offset: 3px !important;
+    padding: 0 6px !important;
+  }
+  #listeningPanelModal .jlpt-work-panel {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    gap: 8px !important;
+  }
+  #listeningPanelModal .jlpt-opt-btn {
+    min-height: 45px !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 6px 12px !important;
+    box-shadow: 0 2px 0 #E2E8F0 !important;
+  }
+}

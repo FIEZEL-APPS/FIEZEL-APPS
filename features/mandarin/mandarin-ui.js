@@ -1385,7 +1385,7 @@
     { hsk: 6, tag: '商务签约 · Kontrak Dagang', mission: pickM('Express readiness for long-term mutually beneficial cooperation.', 'Ungkapkan kesiapan menjalin kemitraan jangka panjang yang saling menguntungkan.', 'แสดงความพร้อมในการร่วมมือระยะยาวที่เอื้อประโยชน์ร่วมกัน'), hz: '期待双方携手合作，实现互利共赢的长远发展。', py: 'Qīdài shuāngfāng xiéshǒu hézuò, shíxiàn hùlì gòngyíng de chángyuǎn fāzhǎn.', tr: 'Kami menantikan kerja sama erat kedua pihak demi mewujudkan kemajuan jangka panjang yang saling menguntungkan.', keys: ['期待', '合作', '互利', '发展'] }
   ];
 
-  var _zhListeningState = { hsk: 0, idx: 0, replays: 0, unlocked: false, picked: null, rate: 0.88, startedAt: 0 };
+  var _zhListeningState = { hsk: 0, idx: 0, replays: 0, unlocked: true, playing: false, playToken: 0, activeAudio: null, picked: null, rate: 0.88, startedAt: 0 };
   var _zhSpeakingState = { hsk: 0, idx: 0, status: '', transcript: '', score: null, passed: null, recording: false, audioUrl: '', startedAt: 0 };
   var _zhMediaRecorder = null;
   var _zhAudioChunks = [];
@@ -1422,24 +1422,53 @@
     }, 40);
   }
 
+  function stopZhListeningAudio() {
+    _zhListeningState.playToken = (_zhListeningState.playToken || 0) + 1;
+    _zhListeningState.playing = false;
+    if (_zhListeningState.activeAudio) {
+      try {
+        _zhListeningState.activeAudio.pause();
+        _zhListeningState.activeAudio.src = '';
+      } catch (_) {}
+      _zhListeningState.activeAudio = null;
+    }
+    try {
+      if (window.FiezelVoiceSay && typeof window.FiezelVoiceSay.stop === 'function') {
+        window.FiezelVoiceSay.stop();
+      }
+    } catch (_) {}
+    try {
+      if (window.FiezelMochiCompanion && typeof window.FiezelMochiCompanion.stopSpeechSync === 'function') {
+        window.FiezelMochiCompanion.stopSpeechSync();
+      }
+    } catch (_) {}
+  }
+
+  function closeZhStudioModal() {
+    stopZhListeningAudio();
+    if (typeof window.closeModal === 'function') window.closeModal();
+  }
+
   function buildZhLsTopbarHtml(mode, hsk, curIdx, total) {
     var levels = [0, 1, 2, 3, 4, 5, 6];
     var pyOn = zhPinyinEnabled();
     var fnFilter = mode === 'listening' ? 'FiezelMandarinUI.setZhListeningLevel' : 'FiezelMandarinUI.setZhSpeakingLevel';
     var fnTogglePy = mode === 'listening' ? 'FiezelMandarinUI.toggleZhStudioPinyin(\'listening\')' : 'FiezelMandarinUI.toggleZhStudioPinyin(\'speaking\')';
-    var titleBadge = mode === 'listening' ? '听力 TĪNGLÌ' : '口语 KǑUYǓ';
+    var titleBadge = mode === 'listening' ? '听力' : '口语';
     return '<div class="zh-ls-topbar">'
       + '<div class="zh-ls-topbar-left">'
-      + '<button type="button" class="zh-ls-close-btn fz-plain" onclick="closeModal()" aria-label="' + esc(mt('common.tutup', 'Close')) + '"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'
+      + '<button type="button" class="zh-ls-close-btn fz-plain" onclick="FiezelMandarinUI.closeZhStudioModal()" aria-label="' + esc(mt('common.tutup', 'Close')) + '"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'
       + '<span class="zh-ls-brand-pill">' + titleBadge + '</span>'
       + '<span class="zh-ls-counter">' + (curIdx + 1) + ' / ' + Math.max(1, total) + '</span>'
       + '</div>'
-      + '<div class="zh-ls-level-strip" role="tablist">'
+      + '<div class="zh-ls-topbar-right">'
+      + '<select class="zh-ls-lvl-select" aria-label="HSK Level" onchange="' + fnFilter + '(Number(this.value))">'
       + levels.map(function (lv) {
           var on = Number(hsk || 0) === lv;
-          var lbl = lv === 0 ? pickM('All', 'Semua', 'ทั้งหมด') : ('HSK ' + lv);
-          return '<button type="button" class="zh-ls-lvl-chip fz-plain' + (on ? ' is-on' : '') + '" onclick="' + fnFilter + '(' + lv + ')">' + esc(lbl) + '</button>';
+          var lbl = lv === 0 ? pickM('All HSK', 'Semua HSK', 'HSK ทั้งหมด') : ('HSK ' + lv);
+          return '<option value="' + lv + '"' + (on ? ' selected' : '') + '>' + esc(lbl) + '</option>';
         }).join('')
+      + '</select>'
       + '<button type="button" class="zh-ls-py-chip fz-plain' + (pyOn ? ' is-on' : '') + '" onclick="' + fnTogglePy + '">拼音 ' + (pyOn ? 'ON' : 'OFF') + '</button>'
       + '</div>'
       + '</div>';
@@ -1463,7 +1492,8 @@
         if (oi === item.ans) cls += ' is-correct';
         else if (oi === _zhListeningState.picked) cls += ' is-wrong';
       }
-      var dis = (!_zhListeningState.unlocked || isAnswered) ? ' disabled' : '';
+      var isLocked = !_zhListeningState.unlocked || _zhListeningState.playing || isAnswered;
+      var dis = isLocked ? ' disabled aria-disabled="true"' : '';
       return '<button type="button" class="' + cls + '"' + dis + ' onclick="FiezelMandarinUI.answerZhListening(' + oi + ')">'
         + '<span class="zh-ls-opt-badge">' + letters[oi] + '</span>'
         + '<span class="zh-ls-opt-copy">'
@@ -1490,24 +1520,24 @@
         + '</div>';
     }
 
+    var playLabel = _zhListeningState.playing
+      ? pickM('Playing…', 'Memutar…', 'กำลังเล่น…')
+      : pickM('Play Dialogue', 'Putar Dialog', 'ฟังบทสนทนา');
     var html = '<div class="zh-ls-studio-shell" data-testid="zh-tingli-studio">'
       + buildZhLsTopbarHtml('listening', _zhListeningState.hsk, _zhListeningState.idx, rows.length)
       + '<div class="zh-ls-studio-grid">'
-      + '<aside class="zh-ls-stage-card" id="zhLsStageCard">'
-      + '<div class="zh-ls-mochi-slot fsl-mascot-slot"><fiezel-mascot class="fsl-mascot"></fiezel-mascot></div>'
-      + '<div class="zh-ls-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>'
+      + '<aside class="zh-ls-stage-card' + (_zhListeningState.playing ? ' is-playing' : '') + '" id="zhLsStageCard">'
+      + '<div class="zh-ls-mochi-slot fsl-mascot-slot"><fiezel-mascot class="fsl-mascot zh-ls-mochi"></fiezel-mascot></div>'
+      + '<div class="zh-ls-hero-controls">'
       + '<div class="zh-ls-ctx-pill">HSK ' + item.hsk + ' · ' + esc(item.ctx) + '</div>'
       + '<div class="zh-ls-audio-bar">'
-      + '<button type="button" class="zh-ls-play-hero fz-plain" onclick="FiezelMandarinUI.playZhListeningCurrent()"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>' + esc(pickM('Play Dialogue', 'Dengarkan Dialog', 'ฟังบทสนทนา')) + '</span><small>' + _zhListeningState.replays + '×</small></button>'
+      + '<button type="button" class="zh-ls-play-hero fz-plain' + (_zhListeningState.playing ? ' is-playing' : '') + '" onclick="FiezelMandarinUI.playZhListeningCurrent()"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">' + (_zhListeningState.playing ? '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>' : '<polygon points="6 4 20 12 6 20 6 4"/>') + '</svg><span>' + esc(playLabel) + '</span><span class="zh-ls-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>' + (_zhListeningState.replays > 0 ? '<small>' + _zhListeningState.replays + '×</small>' : '') + '</button>'
       + '<button type="button" class="zh-ls-speed-btn fz-plain" onclick="FiezelMandarinUI.cycleZhListeningRate()">' + (_zhListeningState.rate < 0.95 ? '0.88×' : '1.0×') + '</button>'
+      + '</div>'
       + '</div>'
       + '</aside>'
       + '<div class="zh-ls-work-card">'
-      + '<div class="zh-ls-question-box">'
-      + '<span class="zh-ls-kicker">' + esc(pickM('LISTENING COMPREHENSION', 'PERTANYAAN MENYIMAK', 'คำถามการฟัง')) + '</span>'
       + '<h3 class="zh-ls-question">' + esc(qPrompt) + '</h3>'
-      + (!_zhListeningState.unlocked ? '<p class="zh-ls-lock-hint">' + esc(pickM('Tap "Play Dialogue" first to unlock the choices.', 'Ketuk "Dengarkan Dialog" terlebih dahulu untuk membuka pilihan jawaban.', 'กดฟังบทสนทนาก่อนเพื่อปลดล็อกตัวเลือก')) + '</p>' : '')
-      + '</div>'
       + '<div class="zh-ls-opts-grid">' + optsHtml + '</div>'
       + fbHtml
       + '</div>'
@@ -1524,6 +1554,7 @@
   }
 
   function openListeningModal(initialHsk) {
+    stopZhListeningAudio();
     _zhListeningState.hsk = Number(initialHsk) || 0;
     _zhListeningState.idx = 0;
     _zhListeningState.replays = 0;
@@ -1534,6 +1565,7 @@
   }
 
   function setZhListeningLevel(lv) {
+    stopZhListeningAudio();
     _zhListeningState.hsk = Number(lv) || 0;
     _zhListeningState.idx = 0;
     _zhListeningState.replays = 0;
@@ -1545,33 +1577,80 @@
 
   function cycleZhListeningRate() {
     _zhListeningState.rate = _zhListeningState.rate < 0.95 ? 1.0 : 0.88;
+    if (_zhListeningState.activeAudio) {
+      try { _zhListeningState.activeAudio.playbackRate = _zhListeningState.rate; } catch (_) {}
+    }
     renderZhListeningModal();
+  }
+
+  function syncZhOptionsDomState() {
+    if (typeof document === 'undefined') return;
+    var stage = document.getElementById('zhLsStageCard');
+    if (stage && stage.classList) stage.classList.toggle('is-playing', !!_zhListeningState.playing);
+    var isAnswered = typeof _zhListeningState.picked === 'number';
+    var isLocked = !_zhListeningState.unlocked || _zhListeningState.playing || isAnswered;
+    var btns = document.querySelectorAll('.zh-ls-opt-btn');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].disabled = isLocked;
+      if (isLocked) btns[i].setAttribute('aria-disabled', 'true');
+      else btns[i].removeAttribute('aria-disabled');
+    }
   }
 
   function playZhListeningCurrent() {
+    if (_zhListeningState.playing) {
+      stopZhListeningAudio();
+      renderZhListeningModal();
+      return;
+    }
     var rows = zhFilteredBank(ZH_TINGLI_BANK, _zhListeningState.hsk);
     var item = rows[_zhListeningState.idx] || rows[0];
     if (!item) return;
+
+    stopZhListeningAudio();
+    var myToken = _zhListeningState.playToken;
+    _zhListeningState.playing = true;
     _zhListeningState.replays += 1;
-    _zhListeningState.unlocked = true;
     renderZhListeningModal();
-    var stage = typeof document !== 'undefined' && document.getElementById('zhLsStageCard');
-    if (stage && stage.classList) stage.classList.add('is-playing');
+
     var spoken = String(item.script || '').replace(/^[男女][:：]\s*/gm, '').replace(/\n+/g, '。 ');
+    var pinyinLipScript = String(item.py || spoken);
+
+    var finishPlayback = function () {
+      if (_zhListeningState.playToken !== myToken) return;
+      _zhListeningState.playing = false;
+      _zhListeningState.unlocked = true;
+      _zhListeningState.activeAudio = null;
+      try {
+        if (window.FiezelMochiCompanion && typeof window.FiezelMochiCompanion.stopSpeechSync === 'function') {
+          window.FiezelMochiCompanion.stopSpeechSync();
+        }
+      } catch (_) {}
+      renderZhListeningModal();
+    };
+
     try {
       if (window.FiezelVoiceSay && typeof window.FiezelVoiceSay.say === 'function') {
         Promise.resolve(window.FiezelVoiceSay.say(spoken, { locale: 'zh-CN', speed: _zhListeningState.rate, suppressSubtitles: true }))
-          .catch(function () {})
-          .finally(function () { if (stage && stage.classList) stage.classList.remove('is-playing'); });
+          .then(function () {
+            // Re-anchor Mochi vowel sync with Pinyin if FiezelVoiceSay overwrite occurred
+            finishPlayback();
+          })
+          .catch(function () { finishPlayback(); });
+        try {
+          if (window.FiezelMochiCompanion && typeof window.FiezelMochiCompanion.startSpeechSync === 'function') {
+            window.FiezelMochiCompanion.startSpeechSync(pinyinLipScript, 'zh', 0, null, true);
+          }
+        } catch (_) {}
         return;
       }
-      playZhSpeech(spoken);
     } catch (_) {}
-    setTimeout(function () { if (stage && stage.classList) stage.classList.remove('is-playing'); }, 2200);
+    finishPlayback();
   }
 
   function answerZhListening(oi) {
-    if (!_zhListeningState.unlocked || typeof _zhListeningState.picked === 'number') return;
+    if (!_zhListeningState.unlocked || _zhListeningState.playing || typeof _zhListeningState.picked === 'number') return;
+    stopZhListeningAudio();
     var rows = zhFilteredBank(ZH_TINGLI_BANK, _zhListeningState.hsk);
     var item = rows[_zhListeningState.idx] || rows[0];
     if (!item) return;
@@ -1587,6 +1666,7 @@
   }
 
   function nextZhListening() {
+    stopZhListeningAudio();
     var rows = zhFilteredBank(ZH_TINGLI_BANK, _zhListeningState.hsk);
     _zhListeningState.idx = (_zhListeningState.idx + 1) % Math.max(1, rows.length);
     _zhListeningState.replays = 0;
@@ -1991,6 +2071,8 @@
     playSandhiDemo: playSandhiDemo,
     openCanDoModal: openCanDoModal,
     openListeningModal: openListeningModal,
+    closeZhStudioModal: closeZhStudioModal,
+    stopZhListeningAudio: stopZhListeningAudio,
     setZhListeningLevel: setZhListeningLevel,
     cycleZhListeningRate: cycleZhListeningRate,
     playZhListeningCurrent: playZhListeningCurrent,

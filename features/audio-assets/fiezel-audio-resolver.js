@@ -334,6 +334,11 @@
       try { el.crossOrigin = 'anonymous'; } catch (_) {}
       if (typeof opts.speed === 'number' && opts.speed > 0) el.playbackRate = opts.speed;
       el.src = src;
+      try {
+        if (root.FiezelMochiCompanion && typeof root.FiezelMochiCompanion.bindPlaybackAudio === 'function') {
+          root.FiezelMochiCompanion.bindPlaybackAudio(el);
+        }
+      } catch (_) {}
       var started = null;
       try { started = el.play(); } catch (_) { finish(false); return; }
       if (started && typeof started.catch === 'function') started.catch(function () { finish(false); });
