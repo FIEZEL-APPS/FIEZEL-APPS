@@ -1385,7 +1385,7 @@
     { hsk: 6, tag: '商务签约 · Kontrak Dagang', mission: pickM('Express readiness for long-term mutually beneficial cooperation.', 'Ungkapkan kesiapan menjalin kemitraan jangka panjang yang saling menguntungkan.', 'แสดงความพร้อมในการร่วมมือระยะยาวที่เอื้อประโยชน์ร่วมกัน'), hz: '期待双方携手合作，实现互利共赢的长远发展。', py: 'Qīdài shuāngfāng xiéshǒu hézuò, shíxiàn hùlì gòngyíng de chángyuǎn fāzhǎn.', tr: 'Kami menantikan kerja sama erat kedua pihak demi mewujudkan kemajuan jangka panjang yang saling menguntungkan.', keys: ['期待', '合作', '互利', '发展'] }
   ];
 
-  var _zhListeningState = { hsk: 0, idx: 0, replays: 0, unlocked: false, playing: false, playToken: 0, activeAudio: null, picked: null, rate: 0.88, startedAt: 0 };
+  var _zhListeningState = { hsk: 0, idx: 0, replays: 0, unlocked: true, playing: false, playToken: 0, activeAudio: null, picked: null, rate: 0.88, startedAt: 0 };
   var _zhSpeakingState = { hsk: 0, idx: 0, status: '', transcript: '', score: null, passed: null, recording: false, audioUrl: '', startedAt: 0 };
   var _zhMediaRecorder = null;
   var _zhAudioChunks = [];

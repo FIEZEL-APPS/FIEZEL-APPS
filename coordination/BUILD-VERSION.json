@@ -1,7 +1,7 @@
 {
   "version": "m025-829",
   "claimedBy": "branch fix/listening-mochi-sos-9b14",
-  "claimedAt": "2026-12-06T13:52:16.689Z",
+  "claimedAt": "2026-12-06T14:01:33.933Z",
   "reason": "feat(ui,owner,listening): organic pattern, owner promo studio, 3D wave topbar, water glass CTA, listening & mochi SOS",
   "protocol": "Jangan pernah mengetik nomor build langsung ke sw.js, core-config.js, atau fiezel-diag-panel.js. Jalankan `node tools/bump-build.mjs \"<alasan singkat>\"`. Ia mengambil versi dari origin/main, menaikkan satu, lalu menulis KEEMPAT tempat sekaligus. Kalau dua sesi menaikkan bersamaan, konfliknya jatuh di berkas 8 baris ini - bukan di sw.js atau style.css."
 }

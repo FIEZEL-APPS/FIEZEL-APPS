@@ -16,7 +16,7 @@
   var audioObj = null;
   var activeAudioSource = null; // 'primary' | 'jees' | 'speech'
   var selectedChoice = null;
-  var currentAudioUnlocked = false;
+  var currentAudioUnlocked = true;
   var replayCount = 0;
   var curSheetTab = 'script';
   var sheetOpen = false;
