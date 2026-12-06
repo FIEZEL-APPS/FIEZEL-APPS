@@ -139,7 +139,7 @@ assert.ok(appJs.includes('function bindBottomNavHoldScrub()') && appJs.includes(
 assert.ok(clayCss.includes('.bottomnav.is-scrubbing') && clayCss.includes('touch-action: pan-y !important'), '.bottomnav CSS must define tactile is-scrubbing styles and touch-action: pan-y');
 
 // 6. Topbar Instant Hide on Scroll Down / Instant Reveal on Scroll Up (Keeping 3D Wave Apron)
-assert.ok(appJs.includes("bar.classList.add('is-scroll-down')") && appJs.includes("bar.classList.remove('is-scroll-down')"), 'syncTopbarScrolled must toggle is-scroll-down based on scroll direction');
+assert.ok(appJs.includes("bar.classList.toggle('is-scroll-down',true)") && appJs.includes("bar.classList.toggle('is-scroll-down',false)"), 'syncTopbarScrolled must toggle is-scroll-down based on scroll direction');
 assert.ok(
   clayCss.includes('header.topbar.is-scroll-down > :not(.fz-topbar-wave-apron)') &&
   clayCss.includes('transition: none !important') &&
