@@ -1877,6 +1877,10 @@
 
   function scheduleIdleSync() {
     var run = function () {
+      try {
+        var idleNow = Date.now();
+        buildHubPortalMarkup(idleNow);
+      } catch (_) {}
       var beforeFeed = memoryFeed ? (String(memoryFeed.lastSyncedAt || '') + ':' + ((memoryFeed.items && memoryFeed.items.length) || 0)) : '';
       syncFeed({ force: false }).then(function (afterFeed) {
         var afterSig = afterFeed ? (String(afterFeed.lastSyncedAt || '') + ':' + ((afterFeed.items && afterFeed.items.length) || 0)) : '';
@@ -2479,8 +2483,42 @@
       + '</div>';
   }
 
-  function renderHubInto(container, nowMs) {
-    if (!container) return;
+  var _hubComputeCache = { sig: '', data: null };
+
+  function computeHubReadinessAndAudits(feed, profile, now) {
+    var stAns = 0;
+    try {
+      var liveSt = root && typeof root.__getFiezelState === 'function' ? root.__getFiezelState() : null;
+      stAns = liveSt ? Number(liveSt.totalAnswered || 0) : 0;
+    } catch (_) {}
+    var feedSig = String((feed && (feed.lastSyncedAt || feed.updatedAt)) || '') + ':' + ((feed && feed.items && feed.items.length) || 0);
+    var sig = feedSig + '|' + JSON.stringify(profile || {}) + '|' + stAns + '|' + Math.floor(now / 25000);
+    if (_hubComputeCache.data && _hubComputeCache.sig === sig) {
+      return _hubComputeCache.data;
+    }
+    var snapshot = {};
+    var evidence = null;
+    try { if (root && typeof root.buildLearningSnapshot === 'function') snapshot = root.buildLearningSnapshot(); } catch (_) {}
+    try { if (root && typeof root.buildLearnerEvidenceModel === 'function') evidence = root.buildLearnerEvidenceModel(now); } catch (_) {}
+
+    var enBridge = buildReadinessBridge({ languageTrack: 'en', recommendedActions: ['reading', 'grammar', 'chat'] }, { snapshot: Object.keys(snapshot || {}).length ? snapshot : null, evidence: evidence, now: now });
+    var jaBridge = buildReadinessBridge({ languageTrack: 'ja', recommendedActions: ['kana', 'vocab', 'chat'] }, { now: now });
+    var zhBridge = buildReadinessBridge({ languageTrack: 'zh', recommendedActions: ['zh_pinyin', 'vocab', 'chat'] }, { now: now });
+
+    var auditsById = {};
+    (feed && Array.isArray(feed.items) ? feed.items : []).forEach(function (it) {
+      var preBridge = it.languageTrack === 'ja' ? jaBridge : (it.languageTrack === 'zh' ? zhBridge : enBridge);
+      auditsById[it.id] = evaluateDetailedEligibility(it, profile, { precomputedBridge: preBridge, now: now });
+    });
+
+    var computed = { sig: sig, enBridge: enBridge, jaBridge: jaBridge, zhBridge: zhBridge, auditsById: auditsById };
+    _hubComputeCache = { sig: sig, data: computed };
+    return computed;
+  }
+
+  var _hubMarkupCache = { sig: '', html: '' };
+
+  function buildHubPortalMarkup(nowMs) {
     var now = Number.isFinite(nowMs) ? nowMs : Date.now();
     var feed = loadCachedFeed(now);
     var profile = loadProfile();
@@ -2492,14 +2530,18 @@
       activeSourceId = 'all';
     }
 
-    var snapshot = {};
-    var evidence = null;
-    try { if (root && typeof root.buildLearningSnapshot === 'function') snapshot = root.buildLearningSnapshot(); } catch (_) {}
-    try { if (root && typeof root.buildLearnerEvidenceModel === 'function') evidence = root.buildLearnerEvidenceModel(now); } catch (_) {}
+    var precomp = computeHubReadinessAndAudits(feed, profile, now);
+    var locSig = '';
+    try { locSig = (root && root.FiezelI18n && typeof root.FiezelI18n.getLocale === 'function') ? root.FiezelI18n.getLocale() : ''; } catch (_) {}
+    var markupSig = precomp.sig + '|' + activeTabFilter + '|' + activeSourceId + '|' + activeSheet + '|' + activeDetailId + '|' + locSig;
+    if (_hubMarkupCache.html && _hubMarkupCache.sig === markupSig) {
+      return _hubMarkupCache.html;
+    }
 
-    var enBridge = buildReadinessBridge({ languageTrack: 'en', recommendedActions: ['reading', 'grammar', 'chat'] }, { snapshot: Object.keys(snapshot || {}).length ? snapshot : null, evidence: evidence, now: now });
-    var jaBridge = buildReadinessBridge({ languageTrack: 'ja', recommendedActions: ['kana', 'vocab', 'chat'] }, { now: now });
-    var zhBridge = buildReadinessBridge({ languageTrack: 'zh', recommendedActions: ['zh_pinyin', 'vocab', 'chat'] }, { now: now });
+    var enBridge = precomp.enBridge;
+    var jaBridge = precomp.jaBridge;
+    var zhBridge = precomp.zhBridge;
+    var auditsById = precomp.auditsById;
 
     var gapFiltered = feed.items.filter(function (it) {
       if (profile.noGapOnly && it.requiresGapYear) return false;
@@ -2532,12 +2574,6 @@
       if (activeTabFilter === 'ja') return it.languageTrack === 'ja';
       if (activeTabFilter === 'zh') return it.languageTrack === 'zh';
       return true;
-    });
-
-    var auditsById = {};
-    feed.items.forEach(function (it) {
-      var preBridge = it.languageTrack === 'ja' ? jaBridge : (it.languageTrack === 'zh' ? zhBridge : enBridge);
-      auditsById[it.id] = evaluateDetailedEligibility(it, profile, { precomputedBridge: preBridge, now: now });
     });
 
     var enRatio = enBridge.totalCount > 0 ? Math.min(100, Math.round((Number(enBridge.metCount || 0) / Number(enBridge.totalCount)) * 100)) : 0;
@@ -2636,7 +2672,7 @@
       }
     }
 
-    container.innerHTML = '<section class="fade fz-sch-portal" data-testid="scholarship-radar-view">'
+    var fullHtml = '<section class="fade fz-sch-portal" data-testid="scholarship-radar-view">'
       + '<header class="fz-sch-topbar">'
       + '  <div class="fz-sch-topbar-left">'
       + '    <span class="fz-sch-page-count"><i class="fz-sch-live-dot" aria-hidden="true"></i>' + esc(t('beasiswa.v9.sub-count', { n: countAll })) + '</span>'
@@ -2686,6 +2722,13 @@
       +  sheetOverlayHtml
       + '</section>';
 
+    _hubMarkupCache = { sig: markupSig, html: fullHtml };
+    return fullHtml;
+  }
+
+  function renderHubInto(container, nowMs) {
+    if (!container) return;
+    container.innerHTML = buildHubPortalMarkup(nowMs);
     bindHubEvents(container);
   }
 

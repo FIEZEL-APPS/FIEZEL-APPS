@@ -1140,10 +1140,10 @@
 
   // =========================================================================
   // Universal Real-Time Audio + Vowel Phonetic Lip-Sync Engine (EN / JA / ZH)
-  // Synchronizes 3D Mochi's mouth 1:1 to HTMLAudioElement currentTime + WebAudio
-  // formant/RMS energy + phonetic vowel sequences, snapping closed on pause/silence.
+  // Synchronizes 3D Mochi's mouth 1:1 to HTMLAudioElement currentTime +
+  // phonetic vowel sequences, snapping closed on pause/silence without hijacking
+  // WebAudio output or overwriting Mochi Voice SOS's live PCM analyser.
   // =========================================================================
-  var _audioMediaSourceMap = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
   var _speechSyncState = {
     active: false,
     text: '',
@@ -1153,61 +1153,6 @@
     activeTurnIdx: -2,
     rafId: 0
   };
-
-  function getSafeSharedAudioContext() {
-    try {
-      var Ctx = global.AudioContext || global.webkitAudioContext;
-      if (!Ctx) return null;
-      var ctx = global.__fiezelSharedAudioContext;
-      if (!ctx || ctx.state === 'closed') {
-        ctx = new Ctx();
-        global.__fiezelSharedAudioContext = ctx;
-      }
-      if (ctx.state === 'suspended') {
-        try { ctx.resume(); } catch (_) {}
-      }
-      return ctx;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function isSafeSameOriginOrBlobAudio(audioEl) {
-    try {
-      if (!audioEl) return false;
-      var src = String(audioEl.currentSrc || audioEl.src || '').trim();
-      if (!src) return false;
-      if (src.indexOf('blob:') === 0 || src.indexOf('data:') === 0) return true;
-      var u = new URL(src, global.location ? global.location.href : 'http://localhost/');
-      return !!(global.location && u.origin === global.location.origin);
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function tryAttachElementAnalyser(audioEl) {
-    try {
-      if (!pool.mochi || typeof pool.mochi.attachAudioAnalyser !== 'function' || !_audioMediaSourceMap) return false;
-      if (!isSafeSameOriginOrBlobAudio(audioEl)) return false;
-      var ctx = getSafeSharedAudioContext();
-      if (!ctx || ctx.state !== 'running') return false;
-      var entry = _audioMediaSourceMap.get(audioEl);
-      if (!entry) {
-        var sourceNode = ctx.createMediaElementSource(audioEl);
-        var analyser = ctx.createAnalyser();
-        analyser.fftSize = 1024;
-        analyser.smoothingTimeConstant = 0.45;
-        sourceNode.connect(analyser);
-        analyser.connect(ctx.destination);
-        entry = { ctx: ctx, sourceNode: sourceNode, analyser: analyser };
-        _audioMediaSourceMap.set(audioEl, entry);
-      }
-      pool.mochi.attachAudioAnalyser(entry.analyser, entry.ctx.sampleRate || 24000);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
 
   function normalizeLipSyncLang(raw, sampleText) {
     var v = String(raw || '').toLowerCase();
@@ -1240,7 +1185,6 @@
     _speechSyncState.activeTurnIdx = -2;
     if (pool.mochi && !sosActive) {
       try {
-        if (typeof pool.mochi.detachAudioAnalyser === 'function') pool.mochi.detachAudioAnalyser();
         if (typeof pool.mochi.setTalking === 'function') pool.mochi.setTalking(false);
         if (typeof pool.mochi.setViseme === 'function') pool.mochi.setViseme(null);
       } catch (_) {}
@@ -1344,7 +1288,6 @@
         _speechSyncState.active = true;
       }
       if (!_speechSyncState.active) return;
-      tryAttachElementAnalyser(audioEl);
       var rate = audioEl.playbackRate > 0 ? audioEl.playbackRate : 1.0;
       var dur = (Number.isFinite(audioEl.duration) && audioEl.duration > 0.15) ? (audioEl.duration / rate) : 0;
       if (pool.mochi && !_speechSyncState.turns && _speechSyncState.text && typeof pool.mochi.speakPhrase === 'function') {

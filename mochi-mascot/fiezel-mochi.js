@@ -6682,44 +6682,18 @@ export class FiezelMochi {
       targetYaw = mix(prev.y || 0, curr.y || 0);
 
       // Synergistic Real-Time Audio Modulation:
-      // If an audio analyser is active, linear RMS + formant vowels lock mouth opening & silence pockets 1:1 to real sound!
+      // If an audio analyser is active, linear RMS envelope dynamically modulates jaw aperture!
       if (hasLiveAnalyser) {
-        const liveViseme = this.wawaLipsync.processAudio();
-        const feat = this.wawaLipsync.features;
-        const rawRms = feat ? (typeof feat.rms === 'number' && feat.rms > 0 ? feat.rms : Math.pow(Math.max(0, ((feat.volume || 0) - 0.05) / 0.55), 2.0) * 0.25) : 0;
-        const rawVol = feat ? (feat.volume || 0) : 0;
-        if (rawRms > 0.008 || rawVol > 0.04) this._analyserEverHadSignal = true;
-
-        rig.peakRms = Math.max(0.055, Math.max(rawRms, (rig.peakRms || 0.12) * Math.max(0.85, 1.0 - dt * 1.2)));
-        const envRate = rawRms > (rig.audioEnv || 0) ? 50.0 : 28.0;
+        const feat = this.wawaLipsync.extractFeatures();
+        const rawRms = feat ? (typeof feat.rms === 'number' && feat.rms > 0 ? feat.rms : Math.pow(Math.max(0, (feat.volume - 0.06) / 0.55), 2.0) * 0.25) : 0;
+        rig.peakRms = Math.max(0.06, Math.max(rawRms, (rig.peakRms || 0.12) * Math.max(0.85, 1.0 - dt * 1.2)));
+        const envRate = rawRms > (rig.audioEnv || 0) ? 45.0 : 20.0;
         rig.audioEnv = (rig.audioEnv || 0) + (rawRms - (rig.audioEnv || 0)) * Math.min(1.0, dt * envRate);
-        const energyNorm = Math.min(1.0, Math.max(0, (rig.audioEnv - 0.005) / (rig.peakRms * 0.70)));
+        const energyNorm = Math.min(1.0, Math.max(0, (rig.audioEnv - 0.006) / (rig.peakRms * 0.72)));
 
-        if (this._analyserEverHadSignal && rawRms < 0.0045 && rawVol < 0.025) {
-          // Real silence / inter-speaker pause in audio: snap mouth 100% closed!
-          targetOpen = 0.00;
-          targetBilabial = 0.00;
-          targetSmile = 0.30;
-          targetRound = 0.00;
-          targetPucker = 0.00;
-        } else if (!isClosure && curr.open > 0.04) {
-          // Fuse live acoustic formant shape when strong vowel energy is detected
-          const mappedShapeKey = liveViseme ? WAWA_TO_SPEECH_SHAPE[liveViseme] : null;
-          const liveShape = (mappedShapeKey && MOCHI_SPEECH_SHAPES[mappedShapeKey]) ? MOCHI_SPEECH_SHAPES[mappedShapeKey] : null;
-          if (liveShape && mappedShapeKey === 'MBP') {
-            targetOpen = 0.00;
-            targetBilabial = 0.92;
-          } else {
-            if (liveShape && energyNorm > 0.22 && (mappedShapeKey === 'A' || mappedShapeKey === 'I' || mappedShapeKey === 'U' || mappedShapeKey === 'E' || mappedShapeKey === 'O')) {
-              targetOpen = targetOpen * 0.55 + liveShape.open * 0.45;
-              targetWidth = targetWidth * 0.50 + liveShape.w * 0.50;
-              targetSmile = (liveShape.rd > 0.2 || curr.rd > 0.2) ? 0.0 : (targetSmile * 0.45 + liveShape.sm * 0.55);
-              targetRound = (liveShape.sm > 0.3 || curr.sm > 0.3) ? 0.0 : (targetRound * 0.45 + liveShape.rd * 0.55);
-              targetPucker = (liveShape.sm > 0.3 || curr.sm > 0.3) ? 0.0 : (targetPucker * 0.45 + liveShape.pk * 0.55);
-            }
-            const gain = this._analyserEverHadSignal ? (0.42 + 0.68 * energyNorm) : (0.78 + 0.32 * energyNorm);
-            targetOpen = Math.min(0.96, targetOpen * gain);
-          }
+        if (!isClosure && curr.open > 0.04) {
+          // Maintain vivid, expressive vowel aperture, dynamically boosted by real audio energy
+          targetOpen = Math.min(1.0, targetOpen * (0.78 + 0.32 * energyNorm));
         } else {
           // Consonant closure / word space in phonetic script stays 100% closed
           targetOpen = 0.00;

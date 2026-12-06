@@ -1161,6 +1161,7 @@ jobs:
           node tests/speaking-adaptive-test.js
           node tests/srl-coach-test.js
           node tests/cors-envelope-test.js
+          node tests/mochi-duplex-and-tab-scrub-test.js
       - name: 'Braincore v3: jalur save() diukur (regresi performa D4)'
         # Perbaikan D4 (#1 formatter Intl per baris, #2 tiga save() per jawaban) sampai kini
         # hanya dijaga tiga blok komentar. Regresi performa adalah regresi paling sunyi:
