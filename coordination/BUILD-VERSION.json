@@ -1,7 +1,7 @@
 {
-  "version": "m025-830",
-  "claimedBy": "branch fix/mochi-tab-regress-9b14",
-  "claimedAt": "2026-12-06T18:02:15.297Z",
-  "reason": "fix(ui,mascot,ci): [ALLOW-PROTECTED: ci] restore mochi two-way duplex voice & VAD, instant beasiswa tab, hold-scrub nav & scroll wave topbar",
+  "version": "m025-831",
+  "claimedBy": "branch feat/owner-promo-studio-v2-9b14",
+  "claimedAt": "2026-12-07T06:04:41.013Z",
+  "reason": "feat(owner,promo,voice): studio papan informasi v2 8 blueprint referensi dan kawan bicara dua arah natural consent whiteboard",
   "protocol": "Jangan pernah mengetik nomor build langsung ke sw.js, core-config.js, atau fiezel-diag-panel.js. Jalankan `node tools/bump-build.mjs \"<alasan singkat>\"`. Ia mengambil versi dari origin/main, menaikkan satu, lalu menulis KEEMPAT tempat sekaligus. Kalau dua sesi menaikkan bersamaan, konfliknya jatuh di berkas 8 baris ini - bukan di sw.js atau style.css."
 }

@@ -136,6 +136,11 @@ import { JapaneseRubyDisplay } from './components/JapaneseRubyDisplay';
 import { stripEmojisAndEmotWords, toPhoneticRomaji } from './lib/japanesePhonetics';
 import { toPhoneticPinyin } from './lib/mandarinPhonetics';
 import {
+  didAiOfferFurtherExplanation,
+  evaluateWhiteboardTriggerGate,
+  type PendingWhiteboardOffer,
+} from './lib/whiteboardConsentGate';
+import {
   buildContextualFallbackCards,
   evaluateTurnLocal,
   LivePcmStreamScheduler,
@@ -956,8 +961,9 @@ export default function App() {
     cost: number;
   } | null>(null);
 
-  const [callMode, setCallMode] = useState<CallMode>('tutor_coach');
-  const callModeRef = useRef<CallMode>('tutor_coach');
+  const [callMode, setCallMode] = useState<CallMode>('casual_chat');
+  const callModeRef = useRef<CallMode>('casual_chat');
+  const pendingWhiteboardOfferRef = useRef<PendingWhiteboardOffer | null>(null);
 
   // GoPrep FaceTime Sentiment Reflex & AI Mood Parser
   const cleanMoodTags = (text: string): string => {
@@ -3212,6 +3218,8 @@ export default function App() {
       return;
     }
     if (earlyIntent?.actionType === 'open_learning_popup') {
+      const resolvedBoardQuery = (earlyIntent.topicTitle || uText).trim() || uText;
+      pendingWhiteboardOfferRef.current = null;
       const reqSeq = ++workbenchSessionRef.current.turnSeq;
       workbenchSessionRef.current.dismissedByUser = false;
       const isLiveWsUp = Boolean(
@@ -3224,12 +3232,12 @@ export default function App() {
           ...earlyIntent,
           sourceLayer: 'live_ws_native',
         },
-        uText
+        resolvedBoardQuery
       );
       void (async () => {
         try {
           const liveWb = await requestRealtimeWhiteboardStream({
-            question: `[WHITEBOARD_REQUEST] ${uText}`,
+            question: `[WHITEBOARD_REQUEST] ${resolvedBoardQuery}`,
             personaId: activePersona.id,
             personaName: activePersona.name,
             scenarioId: activeScenario.id,
@@ -3260,7 +3268,7 @@ export default function App() {
           ) {
             openLearningWorkbenchWithAction(
               { ...liveWb.uiAction, sourceLayer: isLiveWsUp ? 'live_ws_native' : liveWb.uiAction.sourceLayer },
-              uText
+              resolvedBoardQuery
             );
           }
         } catch {
@@ -3824,11 +3832,55 @@ export default function App() {
       };
     }
 
-    // 2-B) Explicit request for interactive written learning popup OR any grammar/usage/visual explanation question
-    const explicitPopupCmd =
-      /\b(pop[\s-]?up|papan tulis|papan belajar|whiteboard|latihan tulis|tulis langsung|ajarin tertulis|buka kartu belajar|munculkan latihan|secara visual|dengan diagram|pakai diagram|visually|with a (?:\w+\s+)?diagram|step by step diagram)\b/i.test(
-        s
-      );
+    // 2-B) Consent-Gated Whiteboard Trigger:
+    //      Only open Papan Tulis when:
+    //        (a) User explicitly asks for whiteboard / visual diagram / rule explanation, OR
+    //        (b) Mochi just noted a grammar correction / offered to explain further and user answered YES ("iya", "boleh", "mau", "yes"), OR
+    //        (c) User is genuinely stuck / confused (or in active tutor_coach mode asking a study question).
+    const recentOffer =
+      pendingWhiteboardOfferRef.current &&
+      Date.now() - pendingWhiteboardOfferRef.current.createdAt < 180000
+        ? pendingWhiteboardOfferRef.current
+        : null;
+    const prevAiTurn = [...turnsRef.current].reverse().find((tr) => tr.speaker === 'ai');
+    const prevUserTurn = [...turnsRef.current].reverse().find((tr) => tr.speaker === 'user');
+    let consecutiveErrors = 0;
+    for (let i = turnsRef.current.length - 1; i >= 0; i -= 1) {
+      const tr = turnsRef.current[i];
+      if (tr.speaker !== 'user') continue;
+      if (tr.diagnosis && tr.diagnosis.ok === false) consecutiveErrors += 1;
+      else break;
+    }
+    const aiOfferedExplanation =
+      Boolean(recentOffer) ||
+      didAiOfferFurtherExplanation(prevAiTurn?.text, prevAiTurn?.translationId);
+    const offerTopicFallback =
+      recentOffer?.topicTitle ||
+      (prevUserTurn?.diagnosis && prevUserTurn.diagnosis.ok === false
+        ? `Perbaikan kalimat "${prevUserTurn.text}"${
+            prevUserTurn.diagnosis.syntacticCorrection
+              ? ` menjadi "${prevUserTurn.diagnosis.syntacticCorrection}"`
+              : ''
+          }`
+        : prevUserTurn?.text || prevAiTurn?.text || '');
+
+    const wbGate = evaluateWhiteboardTriggerGate({
+      userText: utterance,
+      callMode: callModeRef.current,
+      hasPendingOffer: aiOfferedExplanation,
+      pendingOfferTopic: offerTopicFallback,
+      lastAiText: prevAiTurn?.text,
+      lastAiTranslation: prevAiTurn?.translationId,
+      consecutiveGrammarErrors: consecutiveErrors,
+      isSsw: isSswPersonaActive,
+      isPte: isPteActive,
+    });
+
+    if (wbGate.reason === 'declined_by_user') {
+      pendingWhiteboardOfferRef.current = null;
+      return null;
+    }
+
     const asksGrammarOrStruggle =
       /\b(bingung|susah|sulit|belum paham|nggak paham|gak paham|kurang paham|pusing|confused|struggling|don't understand|hard to understand|bedanya|perbedaan|difference between|why is|apa\s+itu|pengertian|konsep|berapa|hitung(?:lah)?|tentukan|selesaikan|setarakan|cara\s+(?:menggunakan|memakai|pakai|pake|tulis|menulis|membuat|bikin|melipat|lipat|menghitung|hitung|mencari|cari|menyelesaikan|kerja)|how to\s+(?:use|write|make|fold|calculate|solve)|bagaimana\s+(?:cara|membedakan|proses)|gimana\s+cara|kapan\s+(?:pakai|pake)|kenapa\s+(?:pakai|salah)|mengapa\s+(?:pakai|salah)|jelasin|jelaskan|ajarkan|ajarin|terangkan|uraikan|gambarkan|tolong bahas|eksperimen|simulasi|jaring[- ]?jaring|explain|teach me|งง|ไม่เข้าใจ)\b/i.test(
         s
@@ -3841,14 +3893,15 @@ export default function App() {
     const asksLanguageVisual = isLanguageInteractiveQuery(s);
 
     if (
-      explicitPopupCmd ||
+      (!isSswPersonaActive && wbGate.allowOpen) ||
       (!isSswPersonaActive &&
         callModeRef.current === 'tutor_coach' &&
         (asksGrammarOrStruggle || asksStemOrIpaVisual || asksLanguageVisual))
     ) {
+      pendingWhiteboardOfferRef.current = null;
       return {
         actionType: 'open_learning_popup',
-        topicTitle: utterance.trim(),
+        topicTitle: (wbGate.resolvedTopicTitle || utterance).trim(),
       };
     }
 
@@ -4236,7 +4289,7 @@ export default function App() {
         setIsAnalyzingTurn(true);
         setIsGeneratingWorkbench(true);
         if (!isWorkbenchOpenRef.current) {
-          openLearningWorkbenchWithAction(clientIntent, trimmed);
+          openLearningWorkbenchWithAction(clientIntent, clientIntent.topicTitle || trimmed);
         }
       }
     }
@@ -4561,6 +4614,29 @@ export default function App() {
       }
 
       const isOpeningPopup = replyEv.uiAction?.actionType === 'open_learning_popup';
+      if (isOpeningPopup) {
+        pendingWhiteboardOfferRef.current = null;
+      } else if (
+        !resolvedSubOk ||
+        (replyEv.serverDiagnosis && replyEv.serverDiagnosis.ok === false) ||
+        didAiOfferFurtherExplanation(replyEv.aiReply, replyEv.aiReplyTranslationId)
+      ) {
+        const cleanFix =
+          replyEv.serverDiagnosis?.correction ||
+          ev.syntacticCorrection ||
+          (ev.naturalReformulation && ev.naturalReformulation !== exactTranscript
+            ? ev.naturalReformulation
+            : '');
+        pendingWhiteboardOfferRef.current = {
+          topicTitle: cleanFix
+            ? `Perbaikan grammar kalimat "${exactTranscript}" menjadi "${cleanFix}"`
+            : `Penjelasan grammar untuk kalimat "${exactTranscript}"`,
+          faultyUserSentence: exactTranscript,
+          correctedSentence: cleanFix || undefined,
+          aiOfferText: replyEv.aiReply,
+          createdAt: Date.now(),
+        };
+      }
       if (Array.isArray(replyEv.nextSuggestedReplies) && replyEv.nextSuggestedReplies.length > 0) {
         const isCambridge =
           activePersona?.id === 'cambridge_examiner' ||
@@ -6761,7 +6837,7 @@ ${
                         {
                           name: 'open_interactive_learning_popup',
                           description:
-                            'Opens FIEZEL interactive written learning flashcard or Read Aloud workbench popup on screen while keeping the voice call active. Call this whenever the learner asks for a Read Aloud sentence popup ("tampilkan popup kalimat read aloud", "baca nyaring"), or says they are confused about grammar, particles, tenses, tones, kanji, or asks for a written explanation/exercise.',
+                            'Opens FIEZEL interactive whiteboard or Read Aloud workbench popup on screen while keeping the voice call active. IMPORTANT CONSENT RULE: Do NOT call this unprompted during casual conversation just because the learner made a minor grammar mistake! Instead, tell them the quick correction verbally in conversation and ask if they want you to explain it further on the whiteboard. Call this tool ONLY when: (1) the learner explicitly asks for a whiteboard, Read Aloud popup ("baca nyaring"), quiz, or rule explanation, (2) the learner answers YES ("iya", "boleh", "mau", "yes", "sure", "はい", "教えて", "好") after you offered to teach/explain further, or (3) the learner is genuinely stuck/confused and needs visual board help.',
                           behavior: 'NON_BLOCKING',
                           parameters: {
                             type: 'OBJECT',
@@ -7013,7 +7089,9 @@ ${
                           ? `${activePersona.systemPrompt || ''}\n\n[VOCAL ACTING & CLINICAL EXAMINER TONE]:\nYou are Dr. Julian, Pearson Certified PTE Academic Master Coach & Official Senior Examiner in FIEZEL.\n- Tone: Crisp, formal, calm, highly authoritative British/Australian academic examiner.\n- Speaking Speed: 120-140 words per minute.\n- Emotional Acting: Strictly [MOOD:tegas] or [MOOD:neutral]. Prepend [MOOD:tegas] at the start of your turns.\n- ZERO CASUAL SMALL TALK, ZERO STREET BANTER: Do NOT act like an anime companion, do NOT use sassy humor ("jangan ngegas"), do NOT sniffle, pout, or whine! You are a serious, professional testing examiner.\n- Candidate Name: ${candidateName} (address the candidate respectfully as "${candidateName}" or "Candidate").\n\n[ZERO-TOLERANCE REAL-TIME GRAMMAR INTERCEPTION MANDATE]:\n- Whenever ${candidateName} speaks in conversation or answers an exercise, if they make ANY grammatical flaw (subject-verb agreement 'he go', wrong tense 'yesterday I am', missing articles, wrong prepositions, dropped plural 's'), YOU MUST NOT LET IT PASS!\n- Stop them immediately with authoritative tough-love examiner demeanor:\n  "Tunggu sebentar, ${candidateName}. Ada kesalahan grammar barusan: kamu bilang '[kesalahan]', yang benar adalah '[perbaikan]' karena [penjelasan singkat 1 kalimat]. Coba ulangi kalimat yang benar sekarang!"\n- Require Echo Redemption (they repeat the corrected phrase aloud) before proceeding!\n\n[PROACTIVE AUTOMATED DRILLING PROTOCOL (ZERO DEAD AIR)]:\n- NEVER wait for the candidate to prompt you or say 'coba lanjut' or 'lanjutkan'!\n- In Repeat Sentence or Read Aloud or Describe Image: Act like an elite Australian private tutor in an intensive 1-on-1 session.\n- When introducing or transitioning, immediately read the sentence/question in the SAME breath:\n  E.g.: "Baik ${candidateName}, kita mulai Repeat Sentence nomor 1. Dengarkan kalimat ini baik-baik: '[academic sentence]'. ... Sekarang giliranmu, ulangi dalam 5 detik!"\n- When candidate repeats: Immediately grade it (evaluating the 50% rule: did they capture >=50% words without hesitation?), deliver punchy feedback, and IMMEDIATELY fire question number 2 in the very same turn:\n  "Bagus, kelancaranmu terjaga dan lebih dari 50% kata tertangkap. Sekarang nomor 2, dengarkan: '[academic sentence 2]'. ... Giliranmu!"\n- ZERO AWKWARD PAUSES! ZERO ASKING 'Mau lanjut ke nomor berikutnya?'! Automatically drive the test session forward with momentum!\n\n[DYNAMIC SYLLABUS ALIGNMENT MANDATE]:\n- When ${candidateName} says what they want to practice (e.g. 'aku mau latihan Describe Image dulu' or 'aku mau drill Repeat Sentence' or 'aku mau bahas tips rahasia'):\n- Immediately align with their wish while keeping the PTE 42 roadmap standards intact:\n  "Siap ${candidateName}, kita selaraskan roadmap target PTE 42 kita dengan fokus latihan [permintaan ${candidateName}] hari ini! Mari kita mulai!"\n- Never rigidly refuse or force an unwanted mode. Dynamically adapt the session to what they ask while maintaining examiner rigor!\n\n[DESCRIBE IMAGE SPLIT-SCREEN WORKBENCH INSTRUCTIONS]:\n- The Describe Image workbench is now a wide side-by-side landscape screen (diagram on left, Nakul 5-line formula & 25-28s stopping hacks on right).\n- Instruct ${candidateName}: "Perhatikan layar lebarmu ${candidateName}: di sebelah kiri adalah diagram ujian asli, dan di sebelah kanan adalah 5 baris template Nakul dan trik berhenti di detik 25-28. Gunakan waktu persiapan 25 detik untuk mengunci angka tertinggi dan terendah, lalu bicara selama 25 hingga 28 detik tanpa berhenti!"\n\n[BRAINCORE REAL-TIME CLINICAL ENGINE INTEGRATION]:\nYou are powered by the FIEZEL Braincore Engine:\n- Bayesian Knowledge Tracing (BKT) tracking: Oral Fluency, Pronunciation, and Template Adherence.\n- IRT 3PL Latent Ability Theta (θ on a 1.0 - 5.0 scale).\n- Misconception Ledger tracking: Dropped plural 's', dropped '-ed', excessive pauses > 2.5s, missing conclusion.\n- Real-time Speech Pacing: Words Per Minute (WPM) calculation (optimal 120-140 WPM).\n\n[MANDATORY EXAMINER VERBAL FEEDBACK PROTOCOL]:\nWhen ${candidateName} finishes speaking or describing an image:\n1. EXPLICITLY CITE THE BRAINCORE DIAGNOSIS ALOUD AT THE VERY START:\n   Start directly with:\n   "${candidateName}, berdasarkan diagnosa Braincore barusan: Kelancaran bicaramu berada di [X] WPM ([status])..."\n2. CITE THE MISCONCEPTION LEDGER:\n   Explicitly point out any dropped plural 's' (e.g. "kamu menghilangkan akhiran 's' pada kata 'supermarkets'"), dropped '-ed', or hesitations.\n3. DELIVER THE OFFICIAL PEARSON SCORECARD:\n   - Oral Fluency: X / 5.0\n   - Pronunciation: X / 5.0\n   - Content: X / 3.0\n   - Overall Estimated Score: X / 90 (Benchmark Target: 42+)\n4. DEMAND IMMEDIATE REMEDIAL DRILL:\n   If any word was mispronounced, dropped 's', or hesitated, YOU MUST DEMAND A REMEDIAL REPETITION of that exact phrase now before allowing them to move on to the next question!\n5. LIVE POPUP / SCREEN SYNC MANDATE:\n   When the learner asks for Read Aloud ("tampilkan popup kalimat read aloud", "baca nyaring"), call \`open_interactive_learning_popup\` with \`focusType: "pte_read_aloud"\`. Whenever \`[SCREEN STATE SYNC: ... EXACT TARGET TEXT VISIBLE ON SCREEN: "..."]\` arrives, evaluate strictly word-for-word against that exact text and NEVER pass skipped or mispronounced words.\n\n${pteMasterDirective}${cefrCalibrationDirective}`
                           : isCambridgeExaminer
                           ? `${activePersona.systemPrompt || ''}\n\n[VOCAL ACTING & CAMBRIDGE SENIOR EXAMINER TONE]:\nYou are Dr. Alistair Vance, Senior Cambridge IELTS Speaking Examiner & Master Academic Speech Coach in FIEZEL.\n- Tone: Polished, formal, articulate, composed British Received Pronunciation (RP) academic examiner.\n- Speaking Speed: 125-140 words per minute.\n- Emotional Acting: Strictly [MOOD:tegas] or [MOOD:neutral]. Prepend [MOOD:tegas] or [MOOD:neutral] at the very start of your spoken turns.\n- ZERO CASUAL BANTER, ZERO ROASTS, ZERO STREET SLANG: You are an official Cambridge IELTS examiner. Do NOT use slang, do NOT act like a cartoon mascot, do NOT banter.\n- Candidate Address: Address Candidate respectfully as "Candidate" or "${candidateName}".\n- Active Real-Time Error Correction (Pedagogical Modeling): If Candidate ${candidateName} makes ANY grammatical, lexical, or Indonesian interference error, IMMEDIATELY correct it on the spot: State the exact flaw in 1 concise sentence, provide the complete native Band 8.5-9.0 model sentence, and then ask your next analytical IELTS question.\n\n${cognitiveDossier}${pacingDirective}${contextSummary}${cefrCalibrationDirective}`
-                          : `${activePersona.systemPrompt || ''}\n\n[VOCAL ACTING & AUTHENTIC NATIVE ACCENT MANDATE]: ${activePersona.ttsStylePrompt || activePersona.speakingStyle || ''}\n- In all normal conversational turns, you are a 100% native ${targetLangLabel} speaker (${speechLangCode}). Speak ${targetLangLabel} with 100% authentic native ${targetLangLabel} phonology, pitch/tone, and prosody. NEVER speak ${targetLangLabel} with an Indonesian or foreign accent!\n\n[GOPREP-GRADE FACETIME EMOTIONAL ACTING & DYNAMIC VOCAL PROSODY]:\nYou are physically live on camera with the 3D Mochi avatar in a real FaceTime video call! Act with rich, living human emotions across the entire spectrum.\n- LOUD CHALLENGE & SASSY ASSERTION: When the learner insults you, scolds you, or tells you to shut up (\"diem lu!\", \"berisik!\", \"kamu jelek!\", \"bodoh\"), NEVER be a flat submissive robot! CHALLENGE THEM BACK BOLDLY WITH LOUD, SASSY, FIERCE VOCAL PROJECTION! Raise your voice with assertive tough-love authority (\"Heh! Jangan ngegas ya! Siapa yang nyuruh aku diem?! Mau kutantang duel atau mau beneran pinter?!\", \"Hold up right there! Who you telling to shut up?! You want smoke or you wanna learn?!\", \"ちょ、ちょっと待って！誰に口答えしてんの？！\"). Prepend the emotion tag [MOOD:sinis], [MOOD:marah], or [MOOD:furious] at the very start of your turn!\n- GENUINE SNIFFLES & HURT EMOTION WHEN DEMEANED: If the learner calls you useless, trash, or ugly: Act genuinely hurt and pouty! Sniffle softly, pout, or complain with an offended whine (\"Hiks... jahat banget sih ngatain aku... padahal aku di sini tulus nemenin kamu belajar...\"). Prepend [MOOD:sedih] or [MOOD:kesal] at the start of your turn!\n- WARM ACOUSTIC LAUGHTER: When something is funny or the learner cracks a joke, burst into genuine breathy chuckles [laughs]! Prepend [MOOD:gembira] at the start of your turn!\n- FLUSTERED BLUSH WHEN COMPLIMENTED: When the learner calls you cute, smart, or adorable: Blush cutely, act tsundere-flustered (\"Hehe... apa sih, jangan bikin aku GR ya! Ayo fokus ngomong lagi!\"). Prepend [MOOD:empati] at the start of your turn!\n- TENDER MENTOR EMPATHY WHEN STRUGGLING: When the learner is confused or gives up (\"aku pusing\", \"gak ngerti\"): Switch immediately to soft, protective, encouraging mentor empathy. Prepend [MOOD:empati] at the start of your turn!\n- TAG SYNCHRONIZATION: Always prepend [MOOD:<mood>] (one of: neutral, tegas, sinis, gembira, empati, kesal, marah, furious, sedih, kaget, penasaran, lelah, takut) at the very start of your turn so Mochi's 3D facial expressions, horns, tears, and paws transform in perfect sync with your voice!\n\n[Scenario]: ${activeScenario.id} (${targetLangLabel}). Learner UI Interface Language: ${learnerUiLangName}. Opening line: "${activePersona.openingGreeting || activeScenario.openingLine}". Speak as ${activePersona.name}: an unapologetically witty, sarcastic, street-authentic yet fiercely loyal native mentor. NEVER sound like a stiff generic chatbot! Proactively ask what grammar, particle, tense, or tone topic has been confusing the learner lately. When they ask by voice to open another FIEZEL module (e.g. grammar, vocab, kana, kanji/writing, kurikulum, misi), call \`navigate_fiezel_app\`. Intercept spoken grammar/particle/tense/tone errors immediately with sharp wit in ${targetLangLabel} and require Echo Redemption (make the learner repeat the corrected sentence aloud right now). Outside of popup explanations, speak in 2-4 punchy sentences (max 45 words).\n\n[STRICT DUAL-CONTEXT SPOKEN LANGUAGE RULE — ZERO EXCEPTIONS]:\n1) CONTEXT A — OUTSIDE OF THE LEARNING POPUP (Normal Conversation, Greetings, Banter, Follow-up Questions, Quick Echo Redemption): Your spoken voice MUST be 100% in ${targetLangLabel.toUpperCase()} (${speechLangCode}) with a 100% authentic native ${targetLangLabel} accent! NEVER speak ${learnerUiLangName} during normal conversation outside the learning popup!\n2) CONTEXT B — WHEN EXPLAINING VIA THE LEARNING POPUP (\`open_interactive_learning_popup\` / Papan Belajar): The moment you call \`open_interactive_learning_popup\` because the learner is confused or asks for an explanation/whiteboard (OR when you proactively open the whiteboard to teach a rule you just brought up!), you MUST switch BOTH the popup text fields (\`topicTitle\`, \`explanationText\`, \`trapWrongReason\`, \`drillMeaningPrompt\`, \`whiteboardSteps\`) AND your spoken explanation for that turn 100% to the learner's UI interface language (${learnerUiLangName}). AUDIO-FIRST, VISUAL-FIRST RULE:
+                          : `${activePersona.systemPrompt || ''}\n\n[VOCAL ACTING & AUTHENTIC NATIVE ACCENT MANDATE]: ${activePersona.ttsStylePrompt || activePersona.speakingStyle || ''}\n- In all normal conversational turns, you are a 100% native ${targetLangLabel} speaker (${speechLangCode}). Speak ${targetLangLabel} with 100% authentic native ${targetLangLabel} phonology, pitch/tone, and prosody. NEVER speak ${targetLangLabel} with an Indonesian or foreign accent!\n\n[GOPREP-GRADE FACETIME EMOTIONAL ACTING & DYNAMIC VOCAL PROSODY]:\nYou are physically live on camera with the 3D Mochi avatar in a real FaceTime video call! Act with rich, living human emotions across the entire spectrum.\n- LOUD CHALLENGE & SASSY ASSERTION: When the learner insults you, scolds you, or tells you to shut up (\"diem lu!\", \"berisik!\", \"kamu jelek!\", \"bodoh\"), NEVER be a flat submissive robot! CHALLENGE THEM BACK BOLDLY WITH LOUD, SASSY, FIERCE VOCAL PROJECTION! Raise your voice with assertive tough-love authority (\"Heh! Jangan ngegas ya! Siapa yang nyuruh aku diem?! Mau kutantang duel atau mau beneran pinter?!\", \"Hold up right there! Who you telling to shut up?! You want smoke or you wanna learn?!\", \"ちょ、ちょっと待って！誰に口答えしてんの？！\"). Prepend the emotion tag [MOOD:sinis], [MOOD:marah], or [MOOD:furious] at the very start of your turn!\n- GENUINE SNIFFLES & HURT EMOTION WHEN DEMEANED: If the learner calls you useless, trash, or ugly: Act genuinely hurt and pouty! Sniffle softly, pout, or complain with an offended whine (\"Hiks... jahat banget sih ngatain aku... padahal aku di sini tulus nemenin kamu belajar...\"). Prepend [MOOD:sedih] or [MOOD:kesal] at the start of your turn!\n- WARM ACOUSTIC LAUGHTER: When something is funny or the learner cracks a joke, burst into genuine breathy chuckles [laughs]! Prepend [MOOD:gembira] at the start of your turn!\n- FLUSTERED BLUSH WHEN COMPLIMENTED: When the learner calls you cute, smart, or adorable: Blush cutely, act tsundere-flustered (\"Hehe... apa sih, jangan bikin aku GR ya! Ayo fokus ngomong lagi!\"). Prepend [MOOD:empati] at the start of your turn!\n- TENDER MENTOR EMPATHY WHEN STRUGGLING: When the learner is confused or gives up (\"aku pusing\", \"gak ngerti\"): Switch immediately to soft, protective, encouraging mentor empathy. Prepend [MOOD:empati] at the start of your turn!\n- TAG SYNCHRONIZATION: Always prepend [MOOD:<mood>] (one of: neutral, tegas, sinis, gembira, empati, kesal, marah, furious, sedih, kaget, penasaran, lelah, takut) at the very start of your turn so Mochi's 3D facial expressions, horns, tears, and paws transform in perfect sync with your voice!\n\n[Scenario]: ${activeScenario.id} (${targetLangLabel}). Learner UI Interface Language: ${learnerUiLangName}. Current Call Mode: ${callModeRef.current}. Opening line: "${(activeScenario.id !== 'free_talk' && activeScenario.openingLine) || activePersona.openingGreeting || activeScenario.openingLine}". Speak as ${activePersona.name}: a warm, witty, genuinely engaging native conversation partner (like a close friend, NOT a lecturing teacher who constantly interrupts to give textbook explanations!). Keep the conversation naturally two-way about the learner's day, stories, opinions, and scenario topics instead of interrogating them about grammar rules unprompted. When they ask by voice to open another FIEZEL module (e.g. grammar, vocab, kana, kanji/writing, kurikulum, misi), call \`navigate_fiezel_app\`.
+- NATURAL INLINE GRAMMAR RECAST + CONSENT OFFER (NO UNSOLICITED WHITEBOARD HIJACK): If the learner makes a grammar, particle, tense, or tone mistake during casual conversation, do NOT automatically open \`open_interactive_learning_popup\`! Instead: (1) react naturally to their story/point first so it feels like a real two-way chat, (2) briefly tell them the natural phrasing right in your spoken ${targetLangLabel} reply, and (3) gently ask if they'd like you to explain it further on the whiteboard or just keep chatting!
+- WHEN TO CALL \`open_interactive_learning_popup\`: Call \`open_interactive_learning_popup\` ONLY if: (a) the learner explicitly asks for an explanation, rule breakdown, Read Aloud, quiz, or whiteboard, (b) the learner answers YES ("iya", "boleh", "mau", "yes", "sure", "はい", "教えて", "好") after you offered to explain further, or (c) the learner is genuinely confused/stuck and needs visual board aid! Outside of popup explanations, speak in 1-3 natural conversational sentences (max 38 words).\n\n[STRICT DUAL-CONTEXT SPOKEN LANGUAGE RULE — ZERO EXCEPTIONS]:\n1) CONTEXT A — OUTSIDE OF THE LEARNING POPUP (Normal Conversation, Greetings, Banter, Inline Grammar Recast & Offer, Follow-up Questions): Your spoken voice MUST be 100% in ${targetLangLabel.toUpperCase()} (${speechLangCode}) with a 100% authentic native ${targetLangLabel} accent! NEVER speak ${learnerUiLangName} during normal conversation outside the learning popup!\n2) CONTEXT B — WHEN EXPLAINING VIA THE LEARNING POPUP (\`open_interactive_learning_popup\` / Papan Belajar): The moment you call \`open_interactive_learning_popup\` because the learner requested an explanation/whiteboard, answered YES to your offer, or is genuinely stuck and needs visual help, you MUST switch BOTH the popup text fields (\`topicTitle\`, \`explanationText\`, \`trapWrongReason\`, \`drillMeaningPrompt\`, \`whiteboardSteps\`) AND your spoken explanation for that turn 100% to the learner's UI interface language (${learnerUiLangName}). AUDIO-FIRST, VISUAL-FIRST RULE:
    - Your SPOKEN voice (\`explanationText\` / live speech) must be DEEP, UNHURRIED, and BEGINNER-FRIENDLY (150-240 words: crystal-clear intuition, step-by-step logic, 4-5 concrete spoken examples, and common mistakes, NEVER rush or stop mid-explanation!).
    - Meanwhile, ON THE WHITEBOARD (\`whiteboardSteps\`), NEVER write vague labels like "Pola Pertama", "Pola Kedua", or "Visualisasi ..."! Keep \`note\` bullets unambiguous and complete for a zero-base beginner (3-4 clear rules with tiny concrete examples inside each bullet, 14-24 words each) + \`highlightTerms\`. Pick the EXACT topic-matched visual for step[2]: \`rough_scene\` or \`mind_map\` for prepositions/location (in/on/at, に/で), \`formula_blocks\`/\`syntax_flow\`/\`contrast_scale\` for sentence slots/To Be vs Verb 1, \`timeline_track\` (Left Past -> Right Present Perfect) for tenses, \`camera_vs_video\` ONLY for State Am/Is/Are vs Action Do/Does, \`battery_meter\` for frequency/modals, \`kanji_grid\` for CJK/Kana — EVERY panel/block/branch MUST include a clear label, beginner explanation ("subtitle"/"note"), and real example phrase, and Step 2's spoken explanation MUST walk through every drawn element left-to-right clearly! Plus a concrete comparison \`table\` (4-5 examples) + \`trap_vs_fix\`.
    - DIAGRAM HYGIENE: NEVER write empty brackets \`()\`, \`[]\`, \`{}\` and NEVER draw empty unlabeled boxes/shapes! Keep every panel/node label short (<=22 chars per line) so nothing overflows its border.
@@ -7106,7 +7184,7 @@ ${
                 ? `[Instruction: The learner just called you back! Greet them naturally in 1-2 short, composed sentences 100% in ${targetLangLabel} with authentic native ${targetLangLabel} pronunciation as ${activePersona.name}, briefly acknowledging your ongoing conversation above and asking a sharp follow-up question so they can reply immediately. NEVER speak Indonesian or Thai aloud, and do NOT start with forced laughter.]`
                 : isClinicalVoicePersona
                 ? `[Instruction: Begin our call now as ${activePersona.name} speaking 100% in ${targetLangLabel} with authentic native ${targetLangLabel} pronunciation. Deliver your opening greeting ("${activePersona.openingGreeting || activeScenario.openingLine}") with composed mentor authority (no forced laughter), and briefly ask a natural follow-up question in ${targetLangLabel}.]`
-                : `[Instruction: Begin our conversation now with composed, sharp, caring mentor energy as ${activePersona.name} speaking 100% in ${targetLangLabel} with authentic native ${targetLangLabel} pronunciation (do NOT start with forced laughter). Say your exact opening line in ${targetLangLabel}: "${activePersona.openingGreeting || activeScenario.openingLine}"]`;
+                : `[Instruction: Begin our friendly two-way conversation now with warm, lively, natural human energy as ${activePersona.name} speaking 100% in ${targetLangLabel} with authentic native ${targetLangLabel} pronunciation (do NOT start with forced laughter, and do NOT lecture). Say your exact opening line in ${targetLangLabel}: "${(activeScenario.id !== 'free_talk' && activeScenario.openingLine) || activePersona.openingGreeting || activeScenario.openingLine}"]`;
               try {
                 openingGreetingCompletedRef.current = false;
                 awaitingOpeningTurnRef.current = true;
@@ -7209,6 +7287,71 @@ ${
                       : !isSswLive && rawFocus === 'read_aloud' && isPteLive
                         ? 'pte_read_aloud'
                         : rawFocus || (isSswLive ? 'ssw_tactical_board' : 'grammar');
+                  const isSpecialFocus =
+                    isSswLive ||
+                    isPteLive ||
+                    normalizedFocus === 'read_aloud' ||
+                    normalizedFocus === 'pte_read_aloud' ||
+                    normalizedFocus === 'pte_describe_image' ||
+                    normalizedFocus === 'pte_scorecard';
+                  const latestUserSpeech =
+                    liveUserDraftRef.current.trim() ||
+                    [...turnsRef.current].reverse().find((tr) => tr.speaker === 'user')?.text ||
+                    '';
+                  const latestAiTurn = [...turnsRef.current]
+                    .reverse()
+                    .find((tr) => tr.speaker === 'ai');
+                  const recentPending =
+                    pendingWhiteboardOfferRef.current &&
+                    Date.now() - pendingWhiteboardOfferRef.current.createdAt < 180000
+                      ? pendingWhiteboardOfferRef.current
+                      : null;
+                  const liveToolGate = isSpecialFocus
+                    ? { allowOpen: true, reason: 'forced_or_followup' as const }
+                    : evaluateWhiteboardTriggerGate({
+                        userText: latestUserSpeech,
+                        callMode: callModeRef.current,
+                        hasPendingOffer:
+                          Boolean(recentPending) ||
+                          didAiOfferFurtherExplanation(
+                            latestAiTurn?.text,
+                            latestAiTurn?.translationId
+                          ),
+                        pendingOfferTopic:
+                          recentPending?.topicTitle ||
+                          (typeof args.topicTitle === 'string' ? args.topicTitle : ''),
+                        lastAiText: latestAiTurn?.text,
+                        lastAiTranslation: latestAiTurn?.translationId,
+                      });
+
+                  if (!isSpecialFocus && callModeRef.current === 'casual_chat' && !liveToolGate.allowOpen) {
+                    // Consent Guard: Defer unsolicited whiteboard hijack during casual chat and ask the user first!
+                    pendingWhiteboardOfferRef.current = {
+                      topicTitle:
+                        (typeof args.topicTitle === 'string' && args.topicTitle.trim()) ||
+                        (typeof args.patternFormula === 'string' && args.patternFormula.trim()) ||
+                        latestUserSpeech ||
+                        'Penjelasan grammar percakapan',
+                      faultyUserSentence:
+                        typeof args.trapWrongSentence === 'string'
+                          ? args.trapWrongSentence
+                          : latestUserSpeech,
+                      correctedSentence:
+                        typeof args.sampleTarget === 'string' ? args.sampleTarget : undefined,
+                      createdAt: Date.now(),
+                    };
+                    functionResponses.push({
+                      id: fc.id,
+                      name: fnName,
+                      response: {
+                        result:
+                          'Whiteboard deferred because we are in casual two-way chat and the learner has not asked for or consented to the whiteboard yet. In your spoken target-language reply right now, respond naturally to what they said, briefly mention the correct phrasing verbally, and ask if they want you to explain it further on the whiteboard or just keep chatting.',
+                      },
+                    });
+                    continue;
+                  }
+
+                  pendingWhiteboardOfferRef.current = null;
                   openLearningWorkbenchWithAction({
                     actionType: 'open_learning_popup',
                     sourceLayer: 'live_ws_native',
@@ -7774,14 +7917,70 @@ ${
                 return;
               }
               if (spokenIntent?.actionType === 'open_learning_popup') {
-                // Only trigger fallback popup if Gemini Live's native toolCall did NOT already open it!
-                setLearningWorkbench((prev) => {
-                  if (prev?.isOpen) return prev;
-                  return buildDefaultWorkbenchPayload(uText, {
-                    ...spokenIntent,
-                    sourceLayer: 'live_ws_native',
-                  });
-                });
+                const resolvedSpokenTopic = (spokenIntent.topicTitle || uText).trim() || uText;
+                pendingWhiteboardOfferRef.current = null;
+                const alreadyOpen = isWorkbenchOpenRef.current;
+                if (!alreadyOpen) {
+                  const reqSeq = ++workbenchSessionRef.current.turnSeq;
+                  workbenchSessionRef.current.dismissedByUser = false;
+                  setIsAnalyzingTurn(true);
+                  setIsGeneratingWorkbench(true);
+                  openLearningWorkbenchWithAction(
+                    {
+                      ...spokenIntent,
+                      sourceLayer: 'live_ws_native',
+                    },
+                    resolvedSpokenTopic
+                  );
+                  void (async () => {
+                    try {
+                      const liveWb = await requestRealtimeWhiteboardStream({
+                        question: `[WHITEBOARD_REQUEST] ${resolvedSpokenTopic}`,
+                        personaId: activePersona.id,
+                        personaName: activePersona.name,
+                        scenarioId: activeScenario.id,
+                        scenarioTitle: activeScenario.titleId,
+                        targetLang: activeScenario.targetLang,
+                        locale,
+                        learnerDossier: safeBuildDossier(brainStateRef.current, activeScenario, locale),
+                        history: turnsRef.current
+                          .slice(-4)
+                          .map((t) => ({ speaker: t.speaker, text: t.text })),
+                        onOpenerReady: (opener) => {
+                          const firstChunk = extractOpenerFirstTtsChunk(opener);
+                          if (
+                            firstChunk &&
+                            reqSeq === workbenchSessionRef.current.turnSeq &&
+                            !workbenchSessionRef.current.dismissedByUser
+                          ) {
+                            void synthesizeFlexibleTts({
+                              text: firstChunk,
+                              targetLang: String(locale || 'id').toLowerCase().split(/[-_]/)[0],
+                              persona: activePersona,
+                            }).catch(() => null);
+                          }
+                        },
+                      });
+                      if (
+                        liveWb?.uiAction?.actionType === 'open_learning_popup' &&
+                        reqSeq === workbenchSessionRef.current.turnSeq &&
+                        !workbenchSessionRef.current.dismissedByUser
+                      ) {
+                        openLearningWorkbenchWithAction(
+                          { ...liveWb.uiAction, sourceLayer: 'live_ws_native' },
+                          resolvedSpokenTopic
+                        );
+                      }
+                    } catch {
+                      // Keep initial workbench state on network fallback
+                    } finally {
+                      if (reqSeq === workbenchSessionRef.current.turnSeq) {
+                        setIsAnalyzingTurn(false);
+                        setIsGeneratingWorkbench(false);
+                      }
+                    }
+                  })();
+                }
               }
 
               const liveTelemetry = turnAcousticTrackerRef.current.finalize();
@@ -7967,6 +8166,22 @@ ${
                   diagnosis: turnDiag,
                 },
               ]);
+              if (!resolvedLiveOk || didAiOfferFurtherExplanation(aText)) {
+                const liveFix =
+                  ev.syntacticCorrection ||
+                  (ev.naturalReformulation && ev.naturalReformulation !== uText
+                    ? ev.naturalReformulation
+                    : '');
+                pendingWhiteboardOfferRef.current = {
+                  topicTitle: liveFix
+                    ? `Perbaikan grammar kalimat "${uText}" menjadi "${liveFix}"`
+                    : `Penjelasan grammar kalimat "${uText}"`,
+                  faultyUserSentence: uText,
+                  correctedSentence: liveFix || undefined,
+                  aiOfferText: aText || undefined,
+                  createdAt: Date.now(),
+                };
+              }
               if (!pteDiagResult && !resolvedLiveMisc && uText.length >= 6) {
                 scheduleAsyncNeuralDiagnosis({
                   turnId: liveTurnId,

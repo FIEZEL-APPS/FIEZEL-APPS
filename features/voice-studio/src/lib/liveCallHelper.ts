@@ -59,6 +59,46 @@ const KNOWN_UTTERANCE_TRANSLATIONS: Array<{
   translationTh: string;
 }> = [
   {
+    match: "hey, good to hear your voice! let's just hang out and talk naturally today. how's your day going so far, anything fun or crazy happen lately?",
+    pronunciation: "Hei, gud tu hir yor vois! Lets jast heng aut end tok ne-ce-re-li tudei. Hauz yor dei gou-ing sou far, e-ni-ting fan or krei-zi he-pen leit-li?",
+    translationId:
+      'Hei, senang dengar suaramu! Yuk kita ngobrol santai aja hari ini. Gimana harimu sejauh ini, lagi ada cerita seru atau sibuk apa belakangan ini?',
+    translationTh:
+      'เฮ้ ดีใจที่ได้ยินเสียงนะ! วันนี้มาคุยเล่นสบายๆ กันดีกว่า วันนี้เป็นยังไงบ้าง ช่วงนี้มีเรื่องอะไรสนุกๆ เล่าไหม?',
+  },
+  {
+    match: "lovely to have you on the line! let's skip the textbook formalities and have a real conversation. tell me, how has your week been treating you?",
+    pronunciation: "Lav-li tu hev yu on de lain! Lets skip de tekst-buk for-me-li-tiz end hev e riel kon-ver-sei-syen. Tel mi, hau hez yor wik bin tri-ting yu?",
+    translationId:
+      'Senang sekali bisa mengobrol denganmu! Mari lewati formalitas buku teks dan ngobrol santai saja. Ceritakan, bagaimana minggumu sejauh ini?',
+    translationTh:
+      'ดีใจที่ได้คุยกันนะคะ! ข้ามพิธีรีตองแบบในตำราแล้วมาคุยกันจริงๆ ดีกว่า เล่าให้ฟังหน่อย สัปดาห์นี้เป็นอย่างไรบ้างคะ?',
+  },
+  {
+    match: 'あ、来てくれたんだね！今日は堅苦しい勉強じゃなくて、普通に楽しくおしゃべりしようよ。今日どんな一日だった？何か面白いことあった？',
+    pronunciation: 'A, kite kuretan da ne! Kyou wa katakurushii benkyou janakute, futsuu ni tanoshiku oshaberi shiyou yo. Kyou donna ichinichi datta? Nanika omoshiroi koto atta?',
+    translationId:
+      'Eh, kamu datang juga! Hari ini nggak usah belajar yang kaku-kaku, kita ngobrol santai dan seru-seruan aja yuk. Gimana harimu tadi, ada kejadian menarik nggak?',
+    translationTh:
+      'อ้าว มาแล้วเหรอ! วันนี้ไม่ต้องเรียนแบบเกร็งๆ หรอก มาคุยเล่นสนุกๆ กันเถอะ วันนี้เป็นยังไงบ้าง มีเรื่องอะไรน่าสนใจไหม?',
+  },
+  {
+    match: 'よっ、お疲れ！今日は授業っぽく堅くならずに、友達感覚でゆるく喋ろうや。最近どうなん、何かハマってることとかある？',
+    pronunciation: 'Yo, otsukare! Kyou wa jugyou ppoku kataku narazu ni, tomodachi kankaku de yuruku shaberou ya. Saikin dounan, nanika hamatteru koto toka aru?',
+    translationId:
+      'Yo, semangat ya! Hari ini nggak usah kaku kayak lagi di kelas, kita ngobrol santai kayak teman aja yuk. Gimana kabar lu belakangan, lagi suka atau sibuk ngapain nih?',
+    translationTh:
+      'โย่ว เหนื่อยไหมน้อง! วันนี้ไม่ต้องเกร็งเหมือนอยู่ในห้องเรียน มาคุยชิลๆ แบบเพื่อนกันดีกว่า ช่วงนี้เป็นไงบ้าง กำลังอินกับเรื่องอะไรอยู่หรือเปล่า?',
+  },
+  {
+    match: '嗨，你来啦！我是小糯米，今天咱们别搞得像上课那么严肃，就像朋友一样随便聊聊吧！你今天过得怎么样，刚才在忙啥呢？',
+    pronunciation: 'Hāi, nǐ lái la! Wǒ shì Xiǎo Nuòmǐ, jīntiān zánmen bié gǎo de xiàng shàngkè nàme yánsù, jiù xiàng péngyou yíyàng suíbiàn liáoliao ba! Nǐ jīntiān guò de zěnmeyàng, gāngcái zài máng shá ne?',
+    translationId:
+      'Hai, kamu datang! Aku Xiao Mochi, hari ini kita nggak usah serius kayak lagi di kelas ya, ngobrol santai kayak teman aja yuk! Gimana harimu, barusan lagi sibuk ngapain nih?',
+    translationTh:
+      'ไฮ มาแล้วเหรอ! ฉันเสี่ยวโนโมจินะ วันนี้ไม่ต้องซีเรียสเหมือนเรียนในห้องหรอก มาคุยเล่นสบายๆ แบบเพื่อนกันดีกว่า! วันนี้เป็นยังไงบ้าง เมื่อกี้ทำอะไรอยู่เอ่ย?',
+  },
+  {
     match: "yo what's good fam! leave that stiff textbook robot voice at the door, if your grammar slips, i'm calling it out on the spot. talk to me for real, what part of english been tripping you up lately?",
     pronunciation: "Yo wots gud fem! Liv det stif tekstbuk robot vois et de dor.",
     translationId:

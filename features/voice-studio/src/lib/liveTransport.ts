@@ -31,6 +31,10 @@ import { buildSswTurnDossierForHttp } from './sswSenseiTeacher.ts';
 import { wbPick, wbFmt } from './i18n.ts';
 import { openerSpokenText } from './boardSpeechText.ts';
 import { clampSpeechRate, timeStretchPcmWsola } from './wsolaTimeStretch.ts';
+import {
+  didAiOfferFurtherExplanation,
+  evaluateWhiteboardTriggerGate,
+} from './whiteboardConsentGate.ts';
 
 export type LiveTransportMode = 'ws-duplex' | 'turn-by-turn-fallback';
 
@@ -5349,14 +5353,27 @@ export async function resolveAiReply(
   //    Generates BOTH Partner AI's spoken reply, 3 bespoke Real-Time Copilot replies, AND optional uiAction in ONE call!
   // 0) Unified Gemini Partner + Real-Time Copilot Turn (/api/voice/partner-turn or SSE /api/voice/whiteboard-stream for explanations)
   //    Streams Step 0 opener early so Chunk-0 TTS pre-warms IN PARALLEL while remaining board steps compile!
-  const looksLikeExplainQuery =
-    Boolean(params.boardContext) ||
-    // Must be a SUPERSET of App.tsx local popup intent (explicitPopupCmd / asksGrammarOrStruggle):
-    // if the UI opens the whiteboard locally but the request went to /partner-turn (which may answer
-    // casually with no board), the learner sees an empty "Belum menerima penjelasan visual" placeholder.
-    /\[WHITEBOARD_REQUEST\]|\b(?:jelas\w*|ajar\w*|apa\s*beda\w*|bedanya|perbedaan|membedakan|kenapa|mengapa|bagaimana|gimana|kapan|fungsi|rumus|cara\s*(?:tulis|pakai|guna|baca|hitung)|(?:meng|me)?hitung\w*|menggunakan|memakai|menulis|explain|teach\s+me|difference|how\s+to|why\s+(?:is|are|do|does|did)|what\s+is|whiteboard|papan\s*(?:tulis|belajar)|pop[\s-]?up|latihan\s+tulis|tulis\s+langsung|ajarin\s+tertulis|kartu\s+belajar|munculkan\s+latihan|diagram\w*|visual\w*|step\s+by\s+step|bingung|susah|sulit|paham|pusing|confused|struggling|understand|terangkan|uraikan|gambarkan|bahas|proses|alur|vs|versus)\b|งง|ไม่เข้าใจ|[?？]/i.test(
-      params.text || ''
-    );
+  const effectiveCallMode =
+    params.callMode || (isCambridge || isSswSensei ? 'tutor_coach' : 'casual_chat');
+  const lastAiInHistory = [...(params.history || [])].reverse().find((h) => h.speaker === 'ai');
+  const lastUserBeforeCurrent = [...(params.history || [])]
+    .reverse()
+    .find((h) => h.speaker === 'user');
+  const aiOfferedBoard = didAiOfferFurtherExplanation(lastAiInHistory?.text);
+  const wbGate = evaluateWhiteboardTriggerGate({
+    userText: params.text || '',
+    callMode: effectiveCallMode,
+    hasPendingOffer: aiOfferedBoard,
+    pendingOfferTopic: lastUserBeforeCurrent?.text || lastAiInHistory?.text,
+    lastAiText: lastAiInHistory?.text,
+    forcePopup: /\[WHITEBOARD_REQUEST\]/i.test(params.text || ''),
+    hasBoardFollowUpContext: Boolean(params.boardContext),
+  });
+  const looksLikeExplainQuery = Boolean(params.boardContext) || wbGate.allowOpen;
+  const effectiveRequestText =
+    wbGate.allowOpen && wbGate.reason === 'user_affirmative_consent' && wbGate.resolvedTopicTitle
+      ? `[WHITEBOARD_REQUEST] ${wbGate.resolvedTopicTitle}`
+      : params.text;
   for (const base of resolveVoiceApiCandidateBases()) {
     await ensureVoiceWorkerSession(base);
     const controller = new AbortController();
@@ -5367,14 +5384,14 @@ export async function resolveAiReply(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          text: params.text,
+          text: effectiveRequestText,
           personaId: params.persona.id,
           personaName: params.persona.name,
           scenarioId: params.scenario.id,
           scenarioTitle: params.scenario.titleId,
           targetLang: params.targetLang,
           locale: params.locale,
-          callMode: params.callMode || 'tutor_coach',
+          callMode: effectiveCallMode,
           isCambridge,
           cefrLevel,
           activePopupTargetText: params.expectedTargetText || '',
@@ -5392,14 +5409,14 @@ export async function resolveAiReply(
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            text: params.text,
+            text: effectiveRequestText,
             personaId: params.persona.id,
             personaName: params.persona.name,
             scenarioId: params.scenario.id,
             scenarioTitle: params.scenario.titleId,
             targetLang: params.targetLang,
             locale: params.locale,
-            callMode: params.callMode || 'tutor_coach',
+            callMode: effectiveCallMode,
             history: params.history.slice(-6),
             learnerDossier: params.learnerDossier || undefined,
             boardContext: params.boardContext || undefined,

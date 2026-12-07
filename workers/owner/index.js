@@ -4043,280 +4043,493 @@ body.fz-cmd-body main {
 }
 .fz-toast.is-err { border-left-color: #ef4444; }
 
-/* --- Studio Promosi Beranda (Owner Visual Editor + 1:1 Mobile Preview) --- */
+/* --- Studio Papan Informasi & Promosi Beranda v2 (Agency Editorial Builder + Multi-Device Preview) --- */
+.prm-preset-bar {
+  margin-bottom: 16px;
+}
+.prm-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+@media (max-width: 1180px) {
+  .prm-preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .prm-preset-grid { grid-template-columns: 1fr; }
+}
+.prm-preset-btn {
+  appearance: none;
+  border: 1.5px solid var(--card-border);
+  background: var(--card-bg);
+  border-radius: 14px;
+  padding: 10px 11px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: transform 0.16s cubic-bezier(0.22,1,0.36,1), border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.prm-preset-btn:hover {
+  transform: translateY(-2px);
+  border-color: #6366f1;
+  box-shadow: 0 8px 20px -10px rgba(79, 70, 229, 0.28);
+}
+.prm-preset-btn.is-active {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+}
+.prm-preset-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.prm-preset-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+.prm-preset-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.25;
+}
+.prm-preset-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+
 .prm-studio-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.95fr);
+  grid-template-columns: minmax(0, 1.18fr) minmax(360px, 1fr);
   gap: 18px;
   align-items: start;
 }
-@media (max-width: 1024px) {
+@media (max-width: 1080px) {
   .prm-studio-grid { grid-template-columns: 1fr; }
 }
+.prm-preview-sticky {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+@media (max-width: 1080px) {
+  .prm-preview-sticky { position: static; }
+}
+
+.prm-sec-box {
+  border: 1px solid var(--card-border);
+  background: var(--bg-subtle);
+  border-radius: 15px;
+  padding: 13px 14px;
+  margin-bottom: 13px;
+}
+.prm-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.prm-sec-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 0;
+}
+.prm-sec-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: #4f46e5;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
 .prm-tpl-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
-  margin-top: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .prm-tpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .prm-tpl-chip {
   appearance: none;
-  border: 2px solid var(--card-border);
+  border: 1.5px solid var(--card-border);
   background: var(--card-bg);
-  border-radius: 12px;
-  padding: 9px 10px;
+  border-radius: 11px;
+  padding: 8px 9px;
   text-align: left;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 .prm-tpl-chip:hover { transform: translateY(-1px); border-color: #94a3b8; }
 .prm-tpl-chip.is-picked {
-  border-color: #f59e0b;
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
 }
 .prm-tpl-swatch {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
   flex-shrink: 0;
   border: 1px solid rgba(15, 23, 42, 0.12);
 }
-.prm-tpl-meta b { display: block; font-size: 12px; color: var(--text-main); line-height: 1.2; }
-.prm-tpl-meta small { display: block; font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+.prm-tpl-meta b { display: block; font-size: 11.5px; color: var(--text-main); line-height: 1.18; }
+.prm-tpl-meta small { display: block; font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+
+.prm-chip-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
+}
+.prm-chip-row {
+  display: grid;
+  grid-template-columns: auto 150px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 6px 9px;
+}
+@media (max-width: 600px) {
+  .prm-chip-row { grid-template-columns: auto 1fr; }
+}
 
 .prm-upload-drop {
   border: 2px dashed var(--card-border-hover);
-  border-radius: 14px;
-  padding: 14px;
+  border-radius: 13px;
+  padding: 13px;
   text-align: center;
-  background: var(--bg-subtle);
+  background: var(--card-bg);
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
-.prm-upload-drop:hover { border-color: #f59e0b; }
+.prm-upload-drop:hover { border-color: #4f46e5; }
+
+.prm-device-tabs {
+  display: inline-flex;
+  background: var(--bg-subtle);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+}
+.prm-dev-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.prm-dev-tab.is-active {
+  background: #4f46e5;
+  color: #ffffff;
+}
 
 .prm-phone-stage {
-  background: #F7F4EC;
-  border: 1px solid #E5DFD2;
+  background: #FFF9ED;
+  border: 1px solid #EBD8B3;
   border-radius: 24px;
-  padding: 16px 12px 18px;
-  box-shadow: inset 0 1px 0 #FFFFFF, 0 10px 26px rgba(15, 23, 42, 0.08);
+  padding: 15px 13px 16px;
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 12px 28px rgba(15, 23, 42, 0.08);
+  max-width: 390px;
+  margin: 0 auto;
+  transition: max-width 0.22s cubic-bezier(0.22,1,0.36,1);
+}
+.prm-phone-stage.is-wide-stage {
+  max-width: 100%;
+  padding: 18px 18px 20px;
 }
 .prm-phone-mock-bento {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-  margin-bottom: 6px;
-  opacity: 0.72;
+  margin-bottom: 8px;
+  opacity: 0.76;
 }
 .prm-phone-mock-pill {
   background: #FFFFFF;
   border: 1px solid rgba(43, 25, 31, 0.08);
-  border-radius: 15px;
-  padding: 10px 12px;
-  font-size: 12.5px;
+  border-radius: 14px;
+  padding: 9px 12px;
+  font-size: 12px;
   font-weight: 800;
   color: #2A171D;
 }
 .prm-phone-mock-dock {
   margin-top: 10px;
-  height: 44px;
-  border-radius: 18px;
+  height: 42px;
+  border-radius: 17px;
   background: linear-gradient(180deg, #222026 0%, #141216 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #F6DC86;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
+.prm-diag-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.prm-diag-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--card-border);
+  color: var(--text-muted);
+}
 
-/* Shared 1:1 Exclusive Graphic Promo Card Preview inside Owner Studio */
-.prm-live-card {
+/* 1:1 Mirror of PWA .fz-promo-card v2 inside Owner Studio */
+.fz-promo-card {
+  --prm-accent: #2563EB;
+  --prm-hl-bg: #2563EB;
+  --prm-hl-fg: #FFFFFF;
+  --prm-cta-bg: linear-gradient(180deg, #3B76F6 0%, #1E4FD6 100%);
+  --prm-cta-lip: #14369B;
+  --prm-cta-fg: #FFFFFF;
+  --prm-chip-bg: rgba(255, 255, 255, 0.94);
+  --prm-chip-bdr: rgba(15, 23, 42, 0.08);
   position: relative;
   overflow: hidden;
-  border-radius: 20px;
-  min-height: 98px;
-  padding: 12px 14px;
+  width: 100%;
+  min-height: 154px;
+  padding: 13px 10px 13px 15px;
+  border-radius: 22px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   box-sizing: border-box;
-  border: 1px solid rgba(43, 25, 31, 0.10);
-  box-shadow: 0 3px 0 rgba(43, 25, 31, 0.10), 0 10px 22px -8px rgba(27, 20, 24, 0.16);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
 }
-.prm-live-card[data-tpl="sunburst-fiesta"] {
-  background: linear-gradient(135deg, #FFFDF2 0%, #FFE896 55%, #FFD466 100%);
-  color: #361910;
-  border-color: rgba(217, 119, 6, 0.28);
-  box-shadow: 0 3px 0 #E09F24, 0 10px 22px -8px rgba(217, 119, 6, 0.25);
+.prm-phone-stage.is-wide-stage .fz-promo-card {
+  min-height: 192px;
+  padding: 19px 18px 19px 24px;
+  border-radius: 25px;
+  gap: 14px;
 }
-.prm-live-card[data-tpl="mint-carnival"] {
-  background: linear-gradient(135deg, #F0FDF9 0%, #C4F5E2 56%, #95E8CB 100%);
-  color: #0B3B2E;
-  border-color: rgba(16, 185, 129, 0.28);
-  box-shadow: 0 3px 0 #2FA886, 0 10px 22px -8px rgba(15, 110, 86, 0.22);
-}
-.prm-live-card[data-tpl="berry-pop"] {
-  background: linear-gradient(135deg, #FFF5F2 0%, #FFDAD2 56%, #FFC0B4 100%);
-  color: #3D1320;
-  border-color: rgba(244, 63, 94, 0.24);
-  box-shadow: 0 3px 0 #E07A6B, 0 10px 22px -8px rgba(190, 24, 93, 0.18);
-}
-.prm-live-card[data-tpl="royal-sky"] {
-  background: linear-gradient(135deg, #F2F8FF 0%, #CFE6FF 56%, #AED4FF 100%);
-  color: #0F294A;
-  border-color: rgba(59, 130, 246, 0.26);
-  box-shadow: 0 3px 0 #5B9BD5, 0 10px 22px -8px rgba(29, 78, 216, 0.20);
-}
-.prm-live-card[data-tpl="lavender-spark"] {
-  background: linear-gradient(135deg, #F8F5FF 0%, #E4DAFF 56%, #CFC0FF 100%);
-  color: #28144F;
-  border-color: rgba(139, 92, 246, 0.26);
-  box-shadow: 0 3px 0 #8E72D6, 0 10px 22px -8px rgba(91, 33, 182, 0.20);
-}
-.prm-live-card[data-tpl="obsidian-gold-vip"] {
-  background: linear-gradient(135deg, #27222B 0%, #19161C 60%, #110F14 100%);
-  color: #FFFDF7;
-  border-color: rgba(250, 204, 21, 0.34);
-  box-shadow: 0 3px 0 #09080B, 0 12px 24px -8px rgba(0, 0, 0, 0.42);
-}
-.prm-live-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-}
-.prm-live-copy {
-  position: relative;
-  z-index: 2;
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-}
-.prm-live-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2.5px 8px;
-  border-radius: 999px;
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  background: rgba(255, 255, 255, 0.85);
-  color: #1E293B;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
-}
-.prm-live-card[data-tpl="obsidian-gold-vip"] .prm-live-badge {
-  background: rgba(250, 204, 21, 0.2);
-  color: #FDE047;
-  border: 1px solid rgba(250, 204, 21, 0.4);
-}
-.prm-live-title {
-  font-size: 14.5px;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-  margin: 0;
-}
-.prm-live-sub {
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.28;
-  opacity: 0.86;
-  margin: 0;
-}
-.prm-live-cta {
-  margin-top: 3px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4.5px 11px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  background: #19161A;
-  color: #FFFDF9;
-  box-shadow: 0 2px 0 rgba(0,0,0,0.28);
-}
-.prm-live-card[data-tpl="obsidian-gold-vip"] .prm-live-cta {
-  background: linear-gradient(180deg, #FEF08A 0%, #F59E0B 100%);
-  color: #181418;
-}
-.prm-live-visual {
-  position: relative;
-  z-index: 2;
-  flex: 0 0 82px;
-  width: 82px;
-  height: 76px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.prm-live-visual img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+.fz-promo-card.is-layout-compact-strip { min-height: 102px; padding: 11px 14px; }
+.fz-promo-card.is-full-banner {
+  padding: 4px;
+  min-height: 0;
   display: block;
+  background: rgba(255, 253, 247, 0.94);
+  border: 1px solid rgba(235, 216, 179, 0.75);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 10px 24px -10px rgba(24, 18, 22, 0.18);
 }
-.prm-live-visual[data-frame="cutout-float"] img {
-  filter: drop-shadow(0 8px 12px rgba(15, 23, 42, 0.22));
+.fz-promo-full-bezel { width: 100%; border-radius: 18px; overflow: hidden; line-height: 0; }
+.fz-promo-full-img { width: 100%; height: auto; max-height: 260px; object-fit: cover; display: block; }
+
+.fz-promo-card[data-tpl="pte-emerald-global"],
+.fz-promo-card[data-tpl="mint-carnival"] {
+  --prm-accent: #0D7A52; --prm-hl-bg: #0D7A52; --prm-hl-fg: #FFFFFF;
+  --prm-cta-bg: linear-gradient(180deg, #136B4B 0%, #0A4A33 100%); --prm-cta-lip: #062E1F;
+  --prm-chip-bg: rgba(238, 252, 246, 0.95); --prm-chip-bdr: rgba(13, 122, 82, 0.16);
+  background: linear-gradient(125deg, #FFFDF5 0%, #FBF6E6 52%, #D4F5E6 100%);
+  color: #103829; border: 1px solid rgba(16, 185, 129, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.92), 0 3px 0 #269B71, 0 12px 26px -10px rgba(13,122,82,0.22);
 }
-.prm-live-visual[data-frame="polaroid-tilt"] {
-  background: #FFFFFF;
-  padding: 4px 4px 8px;
-  border-radius: 10px;
-  transform: rotate(-4deg);
-  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18);
+.fz-promo-card[data-tpl="indigo-study-smart"],
+.fz-promo-card[data-tpl="lavender-spark"] {
+  --prm-accent: #5538F5; --prm-hl-bg: #5538F5; --prm-hl-fg: #FFFFFF;
+  --prm-cta-bg: linear-gradient(180deg, #744BFF 0%, #4E27E3 100%); --prm-cta-lip: #3516AD;
+  background: linear-gradient(125deg, #F9FAFF 0%, #F0F1FF 52%, #D9D8FF 100%);
+  color: #131D46; border: 1px solid rgba(124, 58, 237, 0.24);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 3px 0 #6E58F2, 0 12px 26px -10px rgba(85,56,245,0.22);
 }
-.prm-live-visual[data-frame="polaroid-tilt"] img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 6px;
+.fz-promo-card[data-tpl="lavender-productive"] {
+  --prm-accent: #5745DF; --prm-hl-bg: #5745DF; --prm-hl-fg: #FFFFFF;
+  --prm-cta-bg: linear-gradient(180deg, #6B57F5 0%, #4C38CC 100%); --prm-cta-lip: #32219E;
+  background: linear-gradient(125deg, #FFFDF7 0%, #FBF8EE 54%, #DBDDFD 100%);
+  color: #16204A; border: 1px solid rgba(99, 102, 241, 0.24);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 3px 0 #5C4AE0, 0 12px 26px -10px rgba(76,56,204,0.20);
 }
-.prm-live-visual[data-frame="glass-medallion"] {
-  width: 74px;
-  height: 74px;
-  flex: 0 0 74px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.55);
-  border: 2.5px solid #FFFFFF;
-  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
-  overflow: hidden;
+.fz-promo-card[data-tpl="trilingual-sky-hello"] {
+  --prm-accent: #4B3FF0; --prm-hl-bg: #4B3FF0; --prm-hl-fg: #FFFFFF;
+  --prm-cta-bg: linear-gradient(180deg, #644DFF 0%, #4531D6 100%); --prm-cta-lip: #2B1B9E;
+  background: linear-gradient(125deg, #FAFCFF 0%, #F1F7FF 54%, #CFE5FF 100%);
+  color: #182657; border: 1px solid rgba(59, 130, 246, 0.24);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 3px 0 #587CEB, 0 12px 26px -10px rgba(37,99,235,0.20);
 }
-.prm-live-visual[data-frame="glass-medallion"] img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.fz-promo-card[data-tpl="smart-violet-quad"] {
+  --prm-accent: #553CF0; --prm-hl-bg: #553CF0; --prm-hl-fg: #FFFFFF;
+  --prm-cta-bg: linear-gradient(180deg, #6D4AFF 0%, #4E2EE0 100%); --prm-cta-lip: #341AA6;
+  --prm-chip-bg: rgba(242, 241, 255, 0.94); --prm-chip-bdr: rgba(124, 58, 237, 0.14);
+  background: linear-gradient(125deg, #FFFDF8 0%, #F7F8FF 52%, #CDE3FF 100%);
+  color: #182556; border: 1px solid rgba(99, 102, 241, 0.24);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 3px 0 #5B43EB, 0 12px 26px -10px rgba(85,60,240,0.20);
 }
-.prm-live-visual[data-frame="split-banner"] {
-  width: 92px;
-  height: 78px;
-  flex: 0 0 92px;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.82);
-  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.15);
+.fz-promo-card[data-tpl="horizon-world-explorer"],
+.fz-promo-card[data-tpl="royal-sky"] {
+  --prm-accent: #2563EB; --prm-hl-bg: #2563EB; --prm-hl-fg: #FFFFFF;
+  --prm-cta-bg: linear-gradient(180deg, #3A76F6 0%, #1D4ED8 100%); --prm-cta-lip: #143599;
+  background: linear-gradient(125deg, #F5F9FF 0%, #E7F0FF 52%, #BBD6FF 100%);
+  color: #132352; border: 1px solid rgba(59, 130, 246, 0.28);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 3px 0 #3B73EE, 0 12px 26px -10px rgba(29,78,216,0.22);
 }
-.prm-live-visual[data-frame="split-banner"] img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.fz-promo-card[data-tpl="world-orbit-gold"] {
+  --prm-accent: #1E3A8A; --prm-hl-bg: #FFCC40; --prm-hl-fg: #15234E;
+  --prm-cta-bg: linear-gradient(180deg, #253A73 0%, #162550 100%); --prm-cta-lip: #0C1634;
+  --prm-chip-bg: rgba(242, 246, 255, 0.95);
+  background: linear-gradient(125deg, #FFFDF7 0%, #FAF6EA 55%, #DFECFF 100%);
+  color: #162756; border: 1px solid rgba(217, 164, 42, 0.32);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 3px 0 #C79A3B, 0 12px 26px -10px rgba(30,58,138,0.18);
 }
+.fz-promo-card[data-tpl="adaptive-mastery-navy"] {
+  --prm-accent: #1D3574; --prm-hl-bg: #FFCA3A; --prm-hl-fg: #15244E;
+  --prm-cta-bg: linear-gradient(180deg, #223770 0%, #14234D 100%); --prm-cta-lip: #0B1533;
+  --prm-chip-bg: rgba(235, 241, 255, 0.94); --prm-chip-bdr: rgba(37, 99, 235, 0.14);
+  background: linear-gradient(125deg, #FFFDF8 0%, #F7F7FC 54%, #C7D4FD 100%);
+  color: #162654; border: 1px solid rgba(59, 102, 245, 0.25);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 3px 0 #2D468A, 0 12px 26px -10px rgba(22,38,84,0.20);
+}
+.fz-promo-card[data-tpl="sunburst-fiesta"] {
+  --prm-accent: #B45309; --prm-hl-bg: #1E293B; --prm-hl-fg: #FDE047;
+  --prm-cta-bg: linear-gradient(180deg, #272024 0%, #151113 100%); --prm-cta-lip: #080607;
+  background: linear-gradient(135deg, #FFFDF2 0%, #FFE999 54%, #FFD566 100%);
+  color: #361910; border: 1px solid rgba(217, 119, 6, 0.30);
+  box-shadow: 0 3px 0 #DF9E26, 0 10px 24px -8px rgba(217, 119, 6, 0.24);
+}
+.fz-promo-card[data-tpl="berry-pop"] {
+  --prm-accent: #BE123C; --prm-hl-bg: #E11D48; --prm-hl-fg: #FFFFFF;
+  --prm-cta-bg: linear-gradient(180deg, #E11D48 0%, #9F1239 100%); --prm-cta-lip: #6E0A26;
+  background: linear-gradient(135deg, #FFF7F5 0%, #FFE0D8 55%, #FFC6BA 100%);
+  color: #3D1320; border: 1px solid rgba(244, 63, 94, 0.26);
+  box-shadow: 0 3px 0 #E07D6E, 0 10px 24px -8px rgba(190, 24, 93, 0.18);
+}
+.fz-promo-card[data-tpl="obsidian-gold-vip"] {
+  --prm-accent: #FACC15; --prm-hl-bg: #FACC15; --prm-hl-fg: #18131A;
+  --prm-cta-bg: linear-gradient(180deg, #FEF08A 0%, #F59E0B 100%); --prm-cta-lip: #A16207; --prm-cta-fg: #1A1416;
+  --prm-chip-bg: rgba(255, 255, 255, 0.10); --prm-chip-bdr: rgba(250, 204, 21, 0.28);
+  background: linear-gradient(135deg, #27222B 0%, #19161C 60%, #121015 100%);
+  color: #FFFDF7; border: 1px solid rgba(250, 204, 21, 0.36);
+  box-shadow: 0 3px 0 #09080B, 0 12px 26px -8px rgba(0, 0, 0, 0.40);
+}
+.fz-promo-card[data-cta-style="emerald-3d"] { --prm-cta-bg: linear-gradient(180deg, #136B4B 0%, #0A4A33 100%); --prm-cta-lip: #062E1F; --prm-cta-fg: #FFFFFF; }
+.fz-promo-card[data-cta-style="indigo-gloss"] { --prm-cta-bg: linear-gradient(180deg, #744BFF 0%, #4E27E3 100%); --prm-cta-lip: #3516AD; --prm-cta-fg: #FFFFFF; }
+.fz-promo-card[data-cta-style="navy-editorial"] { --prm-cta-bg: linear-gradient(180deg, #253A73 0%, #15244E 100%); --prm-cta-lip: #0B1533; --prm-cta-fg: #FFFFFF; }
+.fz-promo-card[data-cta-style="amber-gold"] { --prm-cta-bg: linear-gradient(180deg, #FFE066 0%, #F59E0B 100%); --prm-cta-lip: #B45309; --prm-cta-fg: #1F160A; }
+.fz-promo-card[data-cta-style="obsidian-dark"] { --prm-cta-bg: linear-gradient(180deg, #272025 0%, #141013 100%); --prm-cta-lip: #070507; --prm-cta-fg: #FFFDF7; }
+
+.fz-promo-art-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.fz-promo-copy { position: relative; z-index: 2; flex: 1 1 58%; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.prm-phone-stage.is-wide-stage .fz-promo-copy { gap: 7px; }
+.fz-prm-head-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fz-prm-brand { display: inline-flex; align-items: center; gap: 5px; margin-right: 2px; }
+.fz-prm-brand-word { font-size: 12px; font-weight: 800; letter-spacing: 0.03em; line-height: 1; }
+.prm-phone-stage.is-wide-stage .fz-prm-brand-word { font-size: 14px; }
+.fz-promo-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2.5px 9px; border-radius: 999px;
+  font-size: 9.5px; font-weight: 800; line-height: 1.15; background: rgba(255,255,255,0.92); color: #23180C;
+  box-shadow: 0 2px 5px rgba(15,23,42,0.08);
+}
+.fz-promo-badge.is-rib-gold-speech {
+  background: linear-gradient(180deg, #FFE169 0%, #FFC42D 100%); color: #24180B;
+  border: 1px solid rgba(180,110,0,0.22); box-shadow: 0 2px 0 #D99B16, 0 4px 10px rgba(217,119,6,0.18);
+  transform: rotate(-1.2deg); padding: 2.5px 10px 2.5px 6px;
+}
+.fz-promo-badge.is-rib-accent-tag { background: var(--prm-accent); color: #FFFFFF; }
+.fz-prm-rib-ico { flex-shrink: 0; margin-top: -2px; margin-bottom: -2px; }
+.fz-promo-title { margin: 0; font-size: 16px; font-weight: 800; line-height: 1.22; letter-spacing: -0.02em; color: inherit; }
+.prm-phone-stage.is-wide-stage .fz-promo-title { font-size: 21px; line-height: 1.18; }
+.fz-prm-hl { position: relative; display: inline-block; vertical-align: baseline; }
+.fz-prm-hl.is-hl-tilted-accent {
+  background: var(--prm-hl-bg); color: var(--prm-hl-fg); padding: 1px 7px 2px; border-radius: 7px;
+  transform: rotate(-1.8deg); box-shadow: 0 2px 0 rgba(0,0,0,0.2); margin: 0 1px;
+}
+.fz-prm-hl.is-hl-gold-pill {
+  background: linear-gradient(180deg, #FFDC5E 0%, #FFC632 100%); color: #15234E;
+  padding: 1px 8px 2px; border-radius: 8px; box-shadow: 0 2px 0 rgba(180,115,0,0.24); margin: 0 1px;
+}
+.fz-prm-hl.is-hl-brush-underline { color: var(--prm-accent); padding-bottom: 3px; }
+.fz-prm-brush-svg { position: absolute; left: 0; right: 0; bottom: -2px; width: 100%; height: 6px; pointer-events: none; }
+.fz-prm-burst-title { display: inline-block; vertical-align: top; margin-left: 3px; margin-top: -2px; }
+.fz-promo-sub { margin: 0; font-size: 10.5px; font-weight: 600; line-height: 1.3; opacity: 0.85; color: inherit; }
+.prm-phone-stage.is-wide-stage .fz-promo-sub { font-size: 12px; }
+.fz-prm-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4.5px; margin: 2px 0 1px; width: 100%; }
+.fz-prm-chips.is-chips-elevated-cards .fz-prm-chip {
+  display: inline-flex; align-items: center; gap: 4.5px; padding: 3.5px 7px; border-radius: 9px;
+  background: var(--prm-chip-bg); border: 1px solid var(--prm-chip-bdr); box-shadow: 0 2px 5px rgba(15,23,42,0.05);
+}
+.fz-prm-chips.is-chips-divider-strip .fz-prm-chip {
+  display: inline-flex; align-items: center; gap: 4.5px; padding: 2px 7px 2px 0; margin-right: 7px;
+  border-right: 1px solid rgba(15,23,42,0.14);
+}
+.fz-prm-chips.is-chips-divider-strip .fz-prm-chip:last-child { border-right: none; margin-right: 0; padding-right: 0; }
+.fz-prm-chip-ico { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.fz-prm-chip-lbl { font-size: 9.2px; font-weight: 700; line-height: 1.15; color: inherit; max-width: 84px; }
+.prm-phone-stage.is-wide-stage .fz-prm-chip-lbl { font-size: 11px; max-width: 114px; }
+.fz-prm-cta-wrap { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; }
+.fz-prm-burst-cta { flex-shrink: 0; transform: rotate(-110deg); width: 13px; height: 13px; }
+.fz-promo-cta {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5.5px 13px; border-radius: 999px;
+  font-size: 11px; font-weight: 800; background: var(--prm-cta-bg); color: var(--prm-cta-fg);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 2.5px 0 var(--prm-cta-lip), 0 6px 14px -4px rgba(15,23,42,0.26);
+}
+.prm-phone-stage.is-wide-stage .fz-promo-cta { padding: 7.5px 17px; font-size: 12.5px; }
+.fz-promo-cta i { font-style: normal; }
+.fz-promo-visual {
+  position: relative; z-index: 2; flex: 0 0 120px; width: 120px; height: 126px;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.fz-promo-visual.is-vector-scene { margin-right: -4px; margin-bottom: -10px; }
+.prm-phone-stage.is-wide-stage .fz-promo-visual { flex: 0 0 198px; width: 198px; height: 168px; }
+.prm-phone-stage.is-wide-stage .fz-promo-visual.is-vector-scene { margin-right: -6px; margin-bottom: -15px; }
+.fz-prm-scene-svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 6px 12px rgba(15,23,42,0.10)); }
+.fz-prm-scene-underlay { position: absolute; inset: -6px; opacity: 0.72; pointer-events: none; z-index: 0; }
+.fz-promo-visual img { position: relative; z-index: 1; max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.fz-promo-visual[data-frame="cutout-float"] img { filter: drop-shadow(0 8px 14px rgba(22,18,24,0.22)); }
+.fz-promo-visual[data-frame="polaroid-tilt"] { align-items: center; background: #FFFFFF; padding: 5px 5px 10px; border-radius: 12px; transform: rotate(-3.5deg); box-shadow: 0 8px 18px rgba(22,18,24,0.18); height: 108px; }
+.fz-promo-visual[data-frame="polaroid-tilt"] img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+.fz-promo-visual[data-frame="glass-medallion"] { width: 104px; height: 104px; flex: 0 0 104px; align-items: center; border-radius: 50%; background: rgba(255,255,255,0.68); border: 3px solid #FFFFFF; box-shadow: 0 8px 18px rgba(22,18,24,0.15); overflow: hidden; }
+.fz-promo-visual[data-frame="glass-medallion"] img { width: 100%; height: 100%; object-fit: cover; }
+.fz-promo-visual[data-frame="split-banner"], .fz-promo-visual[data-frame="full-bleed"] { border-radius: 15px; overflow: hidden; align-items: center; border: 2px solid rgba(255,255,255,0.90); box-shadow: 0 8px 18px rgba(22,18,24,0.15); }
+.fz-promo-visual[data-frame="split-banner"] img, .fz-promo-visual[data-frame="full-bleed"] img { width: 100%; height: 100%; object-fit: cover; }
+
+.prm-modal-mock {
+  background: #FFFDF7;
+  border: 1px solid #EBD8B3;
+  border-radius: 22px;
+  padding: 18px;
+  color: #24171C;
+  box-shadow: 0 18px 40px -12px rgba(24, 18, 22, 0.22);
+}
+
 .prm-saved-list {
   display: flex;
   flex-direction: column;
@@ -4327,8 +4540,8 @@ body.fz-cmd-body main {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 13px;
-  border-radius: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
   border: 1px solid var(--card-border);
   background: var(--bg-subtle);
   flex-wrap: wrap;
@@ -6288,10 +6501,24 @@ const CLIENT_COMMAND_SCRIPT = `
     promosMasterEnabled: true,
     promoItems: [],
     promoEditId: '',
-    promoTplId: 'sunburst-fiesta',
+    promoPresetId: 'ref-global-horizon',
+    promoPreviewDevice: 'mobile',
+    promoTplId: 'horizon-world-explorer',
+    promoLayoutMode: 'editorial-split',
+    promoShowBrand: true,
+    promoRibbonStyle: 'none',
+    promoRibbonIcon: 'megaphone',
+    promoHighlightStyle: 'brush-underline',
+    promoChipStyle: 'elevated-cards',
+    promoScenePreset: 'explorer-globe',
+    promoCtaStyle: 'auto-theme',
+    promoShowSparkles: true,
+    promoTargetCourse: 'all',
     promoPhotoFrame: 'cutout-float',
     promoImageDataUrl: '',
-    promoImageScale: 100
+    promoImageScale: 100,
+    promoImageOffsetX: 0,
+    promoImageOffsetY: 0
   };
 
   function qs(sel, root) { return (root || document).querySelector(sel); }
@@ -7620,124 +7847,591 @@ const CLIENT_COMMAND_SCRIPT = `
     });
   }
 
-  // Studio Promosi Beranda — Live Vector Art, JPG/PNG Retina Optimizer, & Campaign Actions
+  // Studio Papan Informasi & Promosi Beranda v2 — 8 Reference Blueprints, Vector Scene Engine, Retina Uploader & Multi-Device Preview
+  var PROMO_PRESETS = [
+    {
+      presetId: 'ref-pte-emerald',
+      presetTitle: '1. Kenali PTE Academic',
+      presetTag: 'EMERALD UJIAN',
+      tagBg: '#DCFCE7', tagFg: '#065F46',
+      tplId: 'pte-emerald-global', layoutMode: 'editorial-split', showBrandLockup: false,
+      ribbonStyle: 'gold-speech', ribbonIcon: 'megaphone', badge: 'Raih Skor Terbaik!',
+      title: 'Kenali lebih dalam tentang', titleHighlight: 'PTE!', highlightStyle: 'tilted-accent', subtitle: '',
+      chipStyle: 'divider-strip',
+      chips: [
+        { icon: 'chart', label: 'Strategi Persiapan' },
+        { icon: 'checklist', label: 'Format Ujian' },
+        { icon: 'bulb', label: 'Tips Sukses' }
+      ],
+      scenePreset: 'achiever-thumb', ctaLabel: 'Pelajari Sekarang', ctaStyle: 'emerald-3d',
+      showSparkles: true, targetCourse: 'en', actionType: 'internal', internalView: 'pte'
+    },
+    {
+      presetId: 'ref-study-smart',
+      presetTitle: '2. Belajar Mudah & Terarah',
+      presetTag: 'INDIGO SMART',
+      tagBg: '#E0E7FF', tagFg: '#3730A3',
+      tplId: 'indigo-study-smart', layoutMode: 'editorial-split', showBrandLockup: false,
+      ribbonStyle: 'gold-speech', ribbonIcon: 'lightbulb', badge: 'Tips Belajar Efektif!',
+      title: 'Belajar Lebih Mudah dan', titleHighlight: 'Terarah', highlightStyle: 'brush-underline', subtitle: '',
+      chipStyle: 'elevated-cards',
+      chips: [
+        { icon: 'calendar', label: 'Atur Jadwal' },
+        { icon: 'target', label: 'Fokus pada Target' },
+        { icon: 'chart', label: 'Pantau Progress' }
+      ],
+      scenePreset: 'scholar-laptop', ctaLabel: 'Mulai Sekarang', ctaStyle: 'indigo-gloss',
+      showSparkles: true, targetCourse: 'all', actionType: 'internal', internalView: 'progress'
+    },
+    {
+      presetId: 'ref-productive',
+      presetTitle: '3. Belajar Lebih Produktif',
+      presetTag: 'LAVENDER PRODUKTIF',
+      tagBg: '#EDE9FE', tagFg: '#5B21B6',
+      tplId: 'lavender-productive', layoutMode: 'editorial-split', showBrandLockup: false,
+      ribbonStyle: 'gold-speech', ribbonIcon: 'lightbulb', badge: 'Tips Belajar',
+      title: 'Belajar Lebih', titleHighlight: 'Produktif!', highlightStyle: 'brush-underline', subtitle: '',
+      chipStyle: 'divider-strip',
+      chips: [
+        { icon: 'calendar', label: 'Atur Jadwal' },
+        { icon: 'target', label: 'Capai Target' },
+        { icon: 'chart', label: 'Lihat Progress' }
+      ],
+      scenePreset: 'scholar-laptop', ctaLabel: 'Mulai Sekarang', ctaStyle: 'indigo-gloss',
+      showSparkles: true, targetCourse: 'all', actionType: 'internal', internalView: 'latihan'
+    },
+    {
+      presetId: 'ref-3-bahasa',
+      presetTitle: '4. Belajar 3 Bahasa',
+      presetTag: 'TRILINGUAL SKY',
+      tagBg: '#DBEAFE', tagFg: '#1E40AF',
+      tplId: 'trilingual-sky-hello', layoutMode: 'editorial-split', showBrandLockup: true,
+      ribbonStyle: 'none', ribbonIcon: 'none', badge: '',
+      title: 'Belajar 3 Bahasa,', titleHighlight: 'Sesuai Caramu!', highlightStyle: 'brush-underline', subtitle: '',
+      chipStyle: 'elevated-cards',
+      chips: [
+        { icon: 'flag-en', label: 'Bahasa Inggris' },
+        { icon: 'flag-ja', label: 'Bahasa Jepang' },
+        { icon: 'flag-zh', label: 'Bahasa Mandarin' }
+      ],
+      scenePreset: 'scholar-laptop', ctaLabel: 'Mulai Belajar', ctaStyle: 'indigo-gloss',
+      showSparkles: true, targetCourse: 'all', actionType: 'internal', internalView: 'latihan'
+    },
+    {
+      presetId: 'ref-smart-4pilar',
+      presetTitle: '5. Pintar 4-Pilar FIEZEL',
+      presetTag: 'VIOLET 4-PILAR',
+      tagBg: '#F3E8FF', tagFg: '#6B21A8',
+      tplId: 'smart-violet-quad', layoutMode: 'editorial-split', showBrandLockup: true,
+      ribbonStyle: 'gold-speech', ribbonIcon: 'plane', badge: 'Belajar Bahasa Lebih Pintar',
+      title: 'dengan', titleHighlight: 'FIEZEL!', highlightStyle: 'brush-underline', subtitle: '',
+      chipStyle: 'elevated-cards',
+      chips: [
+        { icon: 'target', label: 'Pembelajaran Adaptif' },
+        { icon: 'chart', label: 'Progress Real-Time' },
+        { icon: 'star', label: 'Materi Berkualitas' },
+        { icon: 'devices', label: 'Semua Perangkat' }
+      ],
+      scenePreset: 'scholar-laptop', ctaLabel: 'Mulai Sekarang', ctaStyle: 'indigo-gloss',
+      showSparkles: true, targetCourse: 'all', actionType: 'internal', internalView: 'latihan'
+    },
+    {
+      presetId: 'ref-global-horizon',
+      presetTitle: '6. Jelajahi Dunia Deluxe',
+      presetTag: 'GLOBAL HORIZON',
+      tagBg: '#DBEAFE', tagFg: '#1D4ED8',
+      tplId: 'horizon-world-explorer', layoutMode: 'editorial-split', showBrandLockup: true,
+      ribbonStyle: 'none', ribbonIcon: 'none', badge: '',
+      title: 'Jelajahi Dunia dengan', titleHighlight: 'Bahasa!', highlightStyle: 'brush-underline',
+      subtitle: 'Belajar Inggris, Jepang, dan Mandarin lebih mudah, lebih menyenangkan!',
+      chipStyle: 'elevated-cards',
+      chips: [
+        { icon: 'brain', label: 'Adaptive Learning' },
+        { icon: 'chart', label: 'Progress Real-Time' },
+        { icon: 'star', label: 'Materi Berkualitas' }
+      ],
+      scenePreset: 'explorer-globe', ctaLabel: 'Mulai Belajar Sekarang', ctaStyle: 'auto-theme',
+      showSparkles: true, targetCourse: 'all', actionType: 'internal', internalView: 'scholarships'
+    },
+    {
+      presetId: 'ref-world-orbit',
+      presetTitle: '7. World Orbit Gold',
+      presetTag: 'ORBIT EDITORIAL',
+      tagBg: '#FEF3C7', tagFg: '#92400E',
+      tplId: 'world-orbit-gold', layoutMode: 'editorial-split', showBrandLockup: true,
+      ribbonStyle: 'none', ribbonIcon: 'none', badge: '',
+      title: 'Jelajahi Dunia dengan', titleHighlight: 'Bahasa!', highlightStyle: 'gold-pill',
+      subtitle: 'Belajar Inggris, Jepang, dan Mandarin lebih mudah bersama FIEZEL.',
+      chipStyle: 'elevated-cards',
+      chips: [
+        { icon: 'flag-en', label: 'Bahasa Inggris' },
+        { icon: 'flag-ja', label: 'Bahasa Jepang' },
+        { icon: 'flag-zh', label: 'Bahasa Mandarin' }
+      ],
+      scenePreset: 'explorer-globe', ctaLabel: 'Mulai Belajar Sekarang', ctaStyle: 'navy-editorial',
+      showSparkles: true, targetCourse: 'all', actionType: 'internal', internalView: 'scholarships'
+    },
+    {
+      presetId: 'ref-adaptive-mastery',
+      presetTitle: '8. Sesuai Kemampuanmu',
+      presetTag: 'ADAPTIVE NAVY',
+      tagBg: '#E0E7FF', tagFg: '#1E3A8A',
+      tplId: 'adaptive-mastery-navy', layoutMode: 'editorial-split', showBrandLockup: true,
+      ribbonStyle: 'none', ribbonIcon: 'none', badge: '',
+      title: 'Belajar Bahasa Sesuai', titleHighlight: 'Kemampuanmu', highlightStyle: 'gold-pill',
+      subtitle: 'Mulai dari dasar, naik ke level berikutnya bersama FIEZEL!',
+      chipStyle: 'elevated-cards',
+      chips: [
+        { icon: 'book', label: 'Materi Lengkap' },
+        { icon: 'chart', label: 'Progress Terukur' },
+        { icon: 'brain', label: 'Metode Adaptif' },
+        { icon: 'headset', label: 'Listening & Speaking' }
+      ],
+      scenePreset: 'scholar-laptop', ctaLabel: 'Mulai Sekarang', ctaStyle: 'navy-editorial',
+      showSparkles: true, targetCourse: 'all', actionType: 'internal', internalView: 'listening'
+    }
+  ];
+
+  function prmBrandLockupSvg(isDark) {
+    var wf = isDark ? '#FFFDF7' : '#1E2D67';
+    return '<span class="fz-prm-brand" aria-hidden="true">' +
+      '<svg class="fz-prm-brand-mark" viewBox="0 0 28 28" width="18" height="18" fill="none">' +
+        '<path d="M5 7.5C5 5.57 6.57 4 8.5 4H22.2C23.75 4 25 5.25 25 6.8C25 8.35 23.75 9.6 22.2 9.6H11.2V12.5H19.4C20.84 12.5 22 13.66 22 15.1C22 16.54 20.84 17.7 19.4 17.7H11.2V21.2C11.2 22.75 9.95 24 8.4 24H7.8C6.25 24 5 22.75 5 21.2V7.5Z" fill="#3B66F5"/>' +
+        '<path d="M5 14.5H15.8C17.24 14.5 18.4 15.66 18.4 17.1C18.4 18.54 17.24 19.7 15.8 19.7H11.2V21.4C11.2 22.84 10.04 24 8.6 24H7.6C6.16 24 5 22.84 5 21.4V14.5Z" fill="#FFC83B"/>' +
+        '<circle cx="19.6" cy="21.4" r="2.6" fill="#283B8A"/>' +
+      '</svg>' +
+      '<span class="fz-prm-brand-word" style="color:' + wf + ';">FIEZEL</span>' +
+    '</span>';
+  }
+
+  function prmRibbonIconSvg(iconId) {
+    if (!iconId || iconId === 'none') return '';
+    if (iconId === 'megaphone') {
+      return '<svg class="fz-prm-rib-ico" viewBox="0 0 32 32" width="22" height="22" fill="none"><path d="M7 13.5L21.5 7.2V23.8L7 17.5V13.5Z" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.4"/><path d="M5.2 13C4 13 3 14 3 15.2V15.8C3 17 4 18 5.2 18H8.5V13H5.2Z" fill="#2563EB"/><path d="M8.5 17.8L10.4 24.5C10.7 25.5 9.9 26.4 8.9 26.4H7.8C6.9 26.4 6.2 25.8 6 24.9L4.8 18" fill="#93C5FD" stroke="#1E40AF" stroke-width="1.2"/><ellipse cx="21.8" cy="15.5" rx="2.6" ry="8.3" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.4"/><path d="M26 11.2L29.2 9.4M26.6 15.5H30M26 19.8L29.2 21.6" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/></svg>';
+    }
+    if (iconId === 'lightbulb') {
+      return '<svg class="fz-prm-rib-ico" viewBox="0 0 32 32" width="22" height="22" fill="none"><circle cx="16" cy="14" r="10.5" fill="#FEF08A" fill-opacity="0.55"/><path d="M16 5.5C11.58 5.5 8 9.08 8 13.5C8 16.38 9.53 18.9 11.82 20.31C12.42 20.68 12.8 21.33 12.8 22.04V23.2H19.2V22.04C19.2 21.33 19.58 20.68 20.18 20.31C22.47 18.9 24 16.38 24 13.5C24 9.08 20.42 5.5 16 5.5Z" fill="#FFD43B" stroke="#B45309" stroke-width="1.4"/><rect x="13" y="23.2" width="6" height="3.6" rx="1.5" fill="#64748B"/><path d="M16 1.8V3.6M5.8 6.4L7.2 7.8M26.2 6.4L24.8 7.8" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    }
+    if (iconId === 'trophy') {
+      return '<svg class="fz-prm-rib-ico" viewBox="0 0 32 32" width="21" height="21" fill="none"><path d="M10 6H22V14C22 17.31 19.31 20 16 20C12.69 20 10 17.31 10 14V6Z" fill="#FACC15" stroke="#B45309" stroke-width="1.5"/><path d="M10 8.5H6.5C5.67 8.5 5 9.17 5 10V11.5C5 13.71 6.79 15.5 9 15.5H10.3M22 8.5H25.5C26.33 8.5 27 9.17 27 10V11.5C27 13.71 25.21 15.5 23 15.5H21.7" stroke="#B45309" stroke-width="1.5"/><path d="M16 20V24.5M11.5 25H20.5" stroke="#92400E" stroke-width="2" stroke-linecap="round"/></svg>';
+    }
+    if (iconId === 'plane') {
+      return '<svg class="fz-prm-rib-ico" viewBox="0 0 32 32" width="21" height="21" fill="none"><path d="M4 15.5L27.5 5.5L21.5 26L14.5 19.5L4 15.5Z" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.4"/><path d="M27.5 5.5L14.5 19.5V25L18.2 21.4" fill="#2563EB"/></svg>';
+    }
+    if (iconId === 'globe') {
+      return '<svg class="fz-prm-rib-ico" viewBox="0 0 32 32" width="21" height="21" fill="none"><circle cx="16" cy="16" r="11" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.4"/><path d="M9 11.5C11.5 11 13 13 14.5 12C16 11 17 8.5 19.5 9.5C21.5 10.3 22 13 20.5 15C19 17 16 16.5 15 19C14 21.5 11 22 9.5 19.5" fill="#34D399"/><ellipse cx="16" cy="16" rx="5" ry="11" stroke="#EFF6FF" stroke-opacity="0.65" stroke-width="1.1"/></svg>';
+    }
+    return '<svg class="fz-prm-rib-ico" viewBox="0 0 32 32" width="20" height="20" fill="none"><path d="M16 3L18.9 12.1L28 15L18.9 17.9L16 27L13.1 17.9L4 15L13.1 12.1L16 3Z" fill="#FBBF24" stroke="#B45309" stroke-width="1.3"/></svg>';
+  }
+
+  function prmChipIconSvg(iconId) {
+    if (iconId === 'flag-en') return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><circle cx="12" cy="12" r="10" fill="#1E3A8A"/><path d="M4.8 4.8L19.2 19.2M19.2 4.8L4.8 19.2" stroke="#FFFFFF" stroke-width="2.8"/><path d="M12 2V22M2 12H22" stroke="#FFFFFF" stroke-width="4.4"/><path d="M12 2V22M2 12H22" stroke="#DC2626" stroke-width="2.6"/><circle cx="12" cy="12" r="10" stroke="rgba(15,23,42,0.14)" stroke-width="1"/></svg>';
+    if (iconId === 'flag-ja') return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><circle cx="12" cy="12" r="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/><circle cx="12" cy="12" r="4.6" fill="#E11D48"/></svg>';
+    if (iconId === 'flag-zh') return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><circle cx="12" cy="12" r="10" fill="#E11D48"/><polygon points="8.2,7.2 9.1,9.7 11.7,9.7 9.6,11.2 10.4,13.7 8.2,12.1 6.0,13.7 6.8,11.2 4.7,9.7 7.3,9.7" fill="#FACC15"/><circle cx="13.8" cy="6.6" r="1" fill="#FACC15"/><circle cx="15.6" cy="8.6" r="1" fill="#FACC15"/><circle cx="15.5" cy="11.3" r="1" fill="#FACC15"/><circle cx="13.6" cy="13.2" r="1" fill="#FACC15"/></svg>';
+    if (iconId === 'target') return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><circle cx="11.5" cy="12.5" r="8.5" fill="#FFE4E6" stroke="#F43F5E" stroke-width="1.8"/><circle cx="11.5" cy="12.5" r="5" fill="#FFFFFF" stroke="#F43F5E" stroke-width="1.8"/><circle cx="11.5" cy="12.5" r="2.1" fill="#E11D48"/><path d="M12.5 11.5L19.5 4.5M19.5 4.5H16.2M19.5 4.5V7.8" stroke="#2563EB" stroke-width="1.9" stroke-linecap="round"/></svg>';
+    if (iconId === 'chart') return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><rect x="3.5" y="13.5" width="4" height="7" rx="1.4" fill="#A78BFA"/><rect x="10" y="10" width="4" height="10.5" rx="1.4" fill="#7C3AED"/><rect x="16.5" y="6.5" width="4" height="14" rx="1.4" fill="#4F46E5"/><path d="M4 10.5L10.5 6.8L14 8.2L20 3.5M20 3.5H16.4M20 3.5V7.1" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/></svg>';
+    if (iconId === 'calendar') return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><rect x="3" y="4.5" width="18" height="16.5" rx="3.5" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.6"/><path d="M3 8.5C3 6.29 4.79 4.5 7 4.5H17C19.21 4.5 21 6.29 21 8.5V9.5H3V8.5Z" fill="#7C3AED"/><circle cx="8" cy="13.5" r="1.3" fill="#F59E0B"/><circle cx="12" cy="13.5" r="1.3" fill="#8B5CF6"/><circle cx="16" cy="13.5" r="1.3" fill="#8B5CF6"/></svg>';
+    if (iconId === 'checklist') return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><rect x="4.5" y="4" width="15" height="17.5" rx="3" fill="#ECFDF5" stroke="#059669" stroke-width="1.6"/><rect x="8.5" y="2.4" width="7" height="3.4" rx="1.5" fill="#10B981"/><path d="M7.8 10.2L9.3 11.7L11.8 9.2M13.5 10.6H16.5M7.8 15.2L9.3 16.7L11.8 14.2M13.5 15.6H16.5" stroke="#047857" stroke-width="1.7" stroke-linecap="round"/></svg>';
+    if (iconId === 'bulb') return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M12 3.5C8.41 3.5 5.5 6.41 5.5 10C5.5 12.38 6.78 14.46 8.69 15.6C9.19 15.9 9.5 16.44 9.5 17.02V18H14.5V17.02C14.5 16.44 14.81 15.9 15.31 15.6C17.22 14.46 18.5 12.38 18.5 10C18.5 6.41 15.59 3.5 12 3.5Z" fill="#FACC15" stroke="#B45309" stroke-width="1.5"/><rect x="9.5" y="18" width="5" height="3" rx="1.2" fill="#475569"/></svg>';
+    if (iconId === 'brain') return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><rect x="5.5" y="5.5" width="13" height="13" rx="3.5" fill="#EDE9FE" stroke="#6D28D9" stroke-width="1.6"/><circle cx="9.8" cy="10" r="1.4" fill="#7C3AED"/><circle cx="14.2" cy="10" r="1.4" fill="#4F46E5"/><circle cx="12" cy="14.2" r="1.5" fill="#F59E0B"/><path d="M9.8 10L12 14.2L14.2 10M12 2.8V5.5M12 18.5V21.2M2.8 12H5.5M18.5 12H21.2" stroke="#6D28D9" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    if (iconId === 'book') return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M3.5 6.2C3.5 5.1 4.4 4.2 5.5 4.2H10.2C11.2 4.2 12 5 12 6V19.2C12 18.4 11.3 17.8 10.5 17.8H5.5C4.4 17.8 3.5 16.9 3.5 15.8V6.2Z" fill="#3B82F6"/><path d="M20.5 6.2C20.5 5.1 19.6 4.2 18.5 4.2H13.8C12.8 4.2 12 5 12 6V19.2C12 18.4 12.7 17.8 13.5 17.8H18.5C19.6 17.8 20.5 16.9 20.5 15.8V6.2Z" fill="#1D4ED8"/><path d="M15.5 4.2V10.5L17 9.3L18.5 10.5V4.2" fill="#FACC15"/></svg>';
+    if (iconId === 'headset') return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M4.5 13V12C4.5 7.86 7.86 4.5 12 4.5C16.14 4.5 19.5 7.86 19.5 12V13" stroke="#1E3A8A" stroke-width="2.1" stroke-linecap="round"/><rect x="3" y="12" width="4" height="7" rx="2" fill="#3B82F6"/><rect x="17" y="12" width="4" height="7" rx="2" fill="#3B82F6"/></svg>';
+    if (iconId === 'devices') return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><rect x="2.5" y="5" width="14" height="10" rx="2" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.6"/><path d="M6.5 18H12.5M9.5 15V18" stroke="#1D4ED8" stroke-width="1.6" stroke-linecap="round"/><rect x="15.5" y="9.5" width="6" height="10" rx="1.6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/></svg>';
+    if (iconId === 'grad') return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M12 4L2.5 9L12 14L21.5 9L12 4Z" fill="#1E293B"/><path d="M6.5 11.5V16.2C6.5 17.8 9 19.2 12 19.2C15 19.2 17.5 17.8 17.5 16.2V11.5" fill="#334155"/><path d="M20 9.8V15.8" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    if (iconId === 'globe') return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><circle cx="12" cy="12" r="9" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="4.2" ry="9" stroke="#2563EB" stroke-width="1.4"/><path d="M3.5 12H20.5" stroke="#2563EB" stroke-width="1.4"/></svg>';
+    if (iconId === 'mic') return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><rect x="9" y="3.5" width="6" height="10.5" rx="3" fill="#10B981"/><path d="M6 11.5C6 14.81 8.69 17.5 12 17.5C15.31 17.5 18 14.81 18 11.5M12 17.5V20.5M8.5 20.5H15.5" stroke="#047857" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M12 2.8L14.8 8.6L21.2 9.5L16.5 14L17.6 20.4L12 17.4L6.4 20.4L7.5 14L2.8 9.5L9.2 8.6L12 2.8Z" fill="#FACC15" stroke="#D97706" stroke-width="1.3"/></svg>';
+  }
+
   function promoArtSvgJs(tplId) {
-    if (tplId === 'mint-carnival') {
-      return '<svg class="prm-live-art" viewBox="0 0 360 110" preserveAspectRatio="none"><circle cx="315" cy="18" r="58" fill="#6EE7B7" fill-opacity="0.45"/><path d="M0,88 C65,70 120,104 190,84 C260,64 310,92 360,76 L360,110 L0,110 Z" fill="#34D399" fill-opacity="0.28"/><polygon points="248,18 252,26 261,27 254,33 256,42 248,37 240,42 242,33 235,27 244,26" fill="#FBBF24"/><circle cx="222" cy="54" r="4" fill="#10B981" fill-opacity="0.5"/></svg>';
+    if (tplId === 'pte-emerald-global' || tplId === 'mint-carnival') {
+      return '<svg class="fz-promo-art-svg" viewBox="0 0 640 240" preserveAspectRatio="none"><path d="M352,240 C358,150 408,58 510,22 C565,3 612,6 640,18 L640,240 Z" fill="#BCEAD5"/><path d="M378,240 C392,162 442,76 534,42 C582,24 618,28 640,42 L640,240 Z" fill="#68D3A8" fill-opacity="0.65"/><path d="M294,104 C314,76 340,62 368,48" fill="none" stroke="#0F766E" stroke-opacity="0.42" stroke-width="1.8" stroke-dasharray="4 4"/><path d="M370,40 L386,35 L379,48 L374,44 Z" fill="#0F766E" fill-opacity="0.68"/><path d="M260,240 C338,204 446,192 640,152 L640,240 Z" fill="#FACC15"/><path d="M286,240 C366,210 472,204 640,174 L640,240 Z" fill="#0D7A52"/></svg>';
+    }
+    if (tplId === 'indigo-study-smart' || tplId === 'lavender-spark') {
+      return '<svg class="fz-promo-art-svg" viewBox="0 0 640 240" preserveAspectRatio="none"><circle cx="92" cy="36" r="88" fill="#E0E7FF" fill-opacity="0.5"/><path d="M358,0 C318,62 384,142 326,240 L640,240 L640,0 Z" fill="#B9B8FF" fill-opacity="0.58"/><path d="M406,0 C366,74 424,154 368,240 L640,240 L640,0 Z" fill="#8B80F9" fill-opacity="0.46"/><path d="M304,240 C376,204 484,196 640,214 L640,240 Z" fill="#5B3DF5" fill-opacity="0.82"/></svg>';
+    }
+    if (tplId === 'lavender-productive') {
+      return '<svg class="fz-promo-art-svg" viewBox="0 0 640 240" preserveAspectRatio="none"><path d="M404,0 C346,56 392,148 338,240 L640,240 L640,0 Z" fill="#CCCFFC" fill-opacity="0.72"/><path d="M282,240 C344,198 468,188 640,198 L640,240 Z" fill="#5846DC"/></svg>';
+    }
+    if (tplId === 'trilingual-sky-hello' || tplId === 'smart-violet-quad') {
+      return '<svg class="fz-promo-art-svg" viewBox="0 0 640 240" preserveAspectRatio="none"><path d="M366,0 C318,58 386,138 322,240 L640,240 L640,0 Z" fill="#D4E7FF" fill-opacity="0.82"/><path d="M424,0 C384,72 436,148 380,240 L640,240 L640,0 Z" fill="#B5D4FF" fill-opacity="0.58"/><path d="M280,46 C306,28 332,22 356,20" fill="none" stroke="#60A5FA" stroke-width="1.7" stroke-dasharray="4 4"/><path d="M352,14 L374,16 L360,29 L357,21 Z" fill="#60A5FA"/></svg>';
+    }
+    if (tplId === 'horizon-world-explorer' || tplId === 'royal-sky') {
+      return '<svg class="fz-promo-art-svg" viewBox="0 0 640 240" preserveAspectRatio="none"><path d="M332,0 C292,68 362,146 296,240 L640,240 L640,0 Z" fill="#B9D5FF" fill-opacity="0.62"/><circle cx="484" cy="118" r="102" fill="#60A5FA" fill-opacity="0.34"/><path d="M320,206 C408,186 522,132 612,56 C628,42 622,26 594,32" fill="none" stroke="#FBBF24" stroke-width="4.2" stroke-linecap="round"/><path d="M268,240 C342,206 462,202 640,216 L640,240 Z" fill="#3B66F5" fill-opacity="0.28"/></svg>';
+    }
+    if (tplId === 'world-orbit-gold') {
+      return '<svg class="fz-promo-art-svg" viewBox="0 0 640 240" preserveAspectRatio="none"><circle cx="486" cy="122" r="92" fill="#93C5FD" fill-opacity="0.48"/><ellipse cx="492" cy="126" rx="126" ry="34" transform="rotate(-16 492 126)" fill="none" stroke="#FCD34D" stroke-width="4.5" stroke-opacity="0.82"/><path d="M324,240 C392,204 510,196 640,214 L640,240 Z" fill="#D1FAE5" fill-opacity="0.72"/></svg>';
+    }
+    if (tplId === 'adaptive-mastery-navy') {
+      return '<svg class="fz-promo-art-svg" viewBox="0 0 640 240" preserveAspectRatio="none"><path d="M402,0 C348,54 412,138 336,240 L640,240 L640,0 Z" fill="#B5C7FC" fill-opacity="0.76"/><circle cx="598" cy="40" r="24" fill="none" stroke="#64748B" stroke-opacity="0.28" stroke-width="1.4"/><path d="M302,240 C358,202 468,196 640,204 L640,240 Z" fill="#1E3A8A"/></svg>';
     }
     if (tplId === 'berry-pop') {
-      return '<svg class="prm-live-art" viewBox="0 0 360 110" preserveAspectRatio="none"><circle cx="322" cy="24" r="56" fill="#FDA4AF" fill-opacity="0.42"/><circle cx="268" cy="92" r="38" fill="#FDBA74" fill-opacity="0.42"/><rect x="234" y="14" width="12" height="12" rx="4" transform="rotate(22 240 20)" fill="#FB7185" fill-opacity="0.55"/><circle cx="215" cy="72" r="5" fill="#F43F5E" fill-opacity="0.38"/></svg>';
-    }
-    if (tplId === 'royal-sky') {
-      return '<svg class="prm-live-art" viewBox="0 0 360 110" preserveAspectRatio="none"><circle cx="326" cy="20" r="54" fill="#93C5FD" fill-opacity="0.52"/><path d="M210,96 C222,76 248,76 260,90 C272,72 304,74 316,92 C328,82 348,86 360,98 L360,110 L210,110 Z" fill="#FFFFFF" fill-opacity="0.62"/><polygon points="252,20 255,28 263,31 255,34 252,42 249,34 241,31 249,28" fill="#FACC15"/></svg>';
-    }
-    if (tplId === 'lavender-spark') {
-      return '<svg class="prm-live-art" viewBox="0 0 360 110" preserveAspectRatio="none"><circle cx="318" cy="52" r="56" fill="#C4B5FD" fill-opacity="0.45"/><ellipse cx="310" cy="54" rx="68" ry="26" transform="rotate(-18 310 54)" fill="none" stroke="#8B5CF6" stroke-opacity="0.28" stroke-width="2"/><polygon points="242,20 245,28 253,31 245,34 242,42 239,34 231,31 239,28" fill="#F59E0B"/></svg>';
+      return '<svg class="fz-promo-art-svg" viewBox="0 0 640 240" preserveAspectRatio="none"><path d="M372,0 C324,62 390,146 326,240 L640,240 L640,0 Z" fill="#FECDD3" fill-opacity="0.72"/><path d="M296,240 C368,204 484,194 640,210 L640,240 Z" fill="#F43F5E" fill-opacity="0.28"/></svg>';
     }
     if (tplId === 'obsidian-gold-vip') {
-      return '<svg class="prm-live-art" viewBox="0 0 360 110" preserveAspectRatio="none"><circle cx="320" cy="24" r="64" fill="#FACC15" fill-opacity="0.14"/><circle cx="320" cy="24" r="42" fill="none" stroke="#FDE047" stroke-opacity="0.25" stroke-width="1.5"/><path d="M190,110 C230,68 290,58 360,82 L360,110 Z" fill="#F59E0B" fill-opacity="0.16"/><polygon points="248,22 251,30 259,33 251,36 248,44 245,36 237,33 245,30" fill="#FDE047"/></svg>';
+      return '<svg class="fz-promo-art-svg" viewBox="0 0 640 240" preserveAspectRatio="none"><path d="M376,0 C330,66 392,148 330,240 L640,240 L640,0 Z" fill="#FACC15" fill-opacity="0.12"/><ellipse cx="500" cy="120" rx="116" ry="34" transform="rotate(-16 500 120)" fill="none" stroke="#FDE047" stroke-opacity="0.32" stroke-width="2.2"/><path d="M294,240 C368,202 486,192 640,210 L640,240 Z" fill="#F59E0B" fill-opacity="0.22"/></svg>';
     }
-    return '<svg class="prm-live-art" viewBox="0 0 360 110" preserveAspectRatio="none"><circle cx="318" cy="54" r="66" fill="#FDE047" fill-opacity="0.52"/><g stroke="#F59E0B" stroke-opacity="0.24" stroke-width="4" stroke-linecap="round"><line x1="318" y1="-8" x2="318" y2="14"/><line x1="262" y1="12" x2="276" y2="26"/><line x1="246" y1="54" x2="266" y2="54"/><line x1="262" y1="96" x2="276" y2="82"/></g><rect x="230" y="16" width="11" height="11" rx="3" transform="rotate(24 235 21)" fill="#FF5A4E" fill-opacity="0.72"/><circle cx="216" cy="82" r="4.5" fill="#10B981" fill-opacity="0.68"/></svg>';
+    return '<svg class="fz-promo-art-svg" viewBox="0 0 640 240" preserveAspectRatio="none"><path d="M368,0 C322,64 386,144 322,240 L640,240 L640,0 Z" fill="#FDE047" fill-opacity="0.62"/><path d="M286,240 C364,202 482,194 640,210 L640,240 Z" fill="#F59E0B" fill-opacity="0.32"/></svg>';
+  }
+
+  function prmSceneSvg(scenePreset, tplId) {
+    if (scenePreset === 'none') return '';
+    if (scenePreset === 'achiever-thumb') {
+      return '<svg class="fz-prm-scene-svg" viewBox="0 0 230 196" fill="none"><g opacity="0.92"><path d="M188 22L194 6L200 22H188Z" fill="#B45309"/><rect x="184" y="22" width="20" height="78" rx="2" fill="#EAB308" stroke="#A16207" stroke-width="1.2"/><circle cx="194" cy="40" r="6" fill="#FFFBEB" stroke="#92400E" stroke-width="1.2"/><path d="M16 122C20 100 34 94 42 122Z" fill="#FFFDF7"/><path d="M30 122C36 96 54 90 64 122Z" fill="#FFFFFF"/><rect x="12" y="121" width="58" height="8" rx="2" fill="#E2E8F0"/></g><path d="M68 192C70 148 92 128 122 128C152 128 172 148 176 192H68Z" fill="#0D8A5E"/><path d="M92 128C102 138 142 138 152 128L146 118H98L92 128Z" fill="#065F46"/><rect x="113" y="106" width="18" height="18" rx="7" fill="#FDBA8C"/><circle cx="122" cy="82" r="31" fill="#FFE0C2"/><path d="M89 78C87 52 104 38 126 40C146 38 160 54 155 78C150 64 139 58 126 60C112 56 97 64 89 78Z" fill="#5C3A21"/><circle cx="109" cy="83" r="10.5" stroke="#1E293B" stroke-width="2.2" fill="#FFFFFF" fill-opacity="0.35"/><circle cx="136" cy="83" r="10.5" stroke="#1E293B" stroke-width="2.2" fill="#FFFFFF" fill-opacity="0.35"/><path d="M119.5 83H125.5" stroke="#1E293B" stroke-width="2.2"/><circle cx="109" cy="83" r="4.2" fill="#3B2314"/><path d="M131 83C133.5 79.5 138.5 79.5 141 83" stroke="#3B2314" stroke-width="2.4" stroke-linecap="round"/><path d="M113 96C116 103 128 103 131 96H113Z" fill="#E11D48"/><rect x="52" y="114" width="11" height="20" rx="5.5" fill="#FFE0C2"/><rect x="48" y="128" width="24" height="24" rx="9" fill="#FFE0C2"/><g transform="rotate(8 176 152)"><rect x="148" y="122" width="56" height="68" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><rect x="156" y="134" width="32" height="8" rx="3" fill="#0D8A5E"/><rect x="156" y="149" width="40" height="4.5" rx="2" fill="#CBD5E1"/><rect x="156" y="158" width="34" height="4.5" rx="2" fill="#CBD5E1"/></g></svg>';
+    }
+    if (scenePreset === 'explorer-globe') {
+      return '<svg class="fz-prm-scene-svg" viewBox="0 0 236 196" fill="none"><circle cx="96" cy="96" r="68" fill="#60A5FA" fill-opacity="0.42"/><ellipse cx="104" cy="102" rx="92" ry="24" transform="rotate(-18 104 102)" stroke="#FBBF24" stroke-width="3.6" fill="none"/><g transform="rotate(-9 36 52)"><rect x="14" y="34" width="44" height="32" rx="7" fill="#FFFFFF" stroke="#DBEAFE" stroke-width="1.4"/><circle cx="36" cy="46" r="6.5" fill="#1E3A8A"/><path d="M36 39.5V52.5M29.5 46H42.5" stroke="#DC2626" stroke-width="2.2"/><rect x="23" y="57" width="26" height="3.5" rx="1.7" fill="#94A3B8"/></g><g transform="rotate(8 202 64)"><rect x="180" y="48" width="42" height="30" rx="7" fill="#FFFFFF" stroke="#DBEAFE" stroke-width="1.4"/><circle cx="201" cy="60" r="5.5" fill="#E11D48"/><rect x="189" y="70" width="24" height="3" rx="1.5" fill="#94A3B8"/></g><g transform="rotate(-6 204 114)"><rect x="182" y="98" width="42" height="30" rx="7" fill="#FFFFFF" stroke="#FEE2E2" stroke-width="1.4"/><circle cx="203" cy="110" r="5.8" fill="#E11D48"/><circle cx="201" cy="109" r="2" fill="#FACC15"/><rect x="191" y="120" width="24" height="3" rx="1.5" fill="#94A3B8"/></g><path d="M84 194C86 150 106 130 136 130C166 130 184 150 188 194H84Z" fill="#FBBF24"/><path d="M104 134V186M168 134V186" stroke="#1E293B" stroke-width="6.5" stroke-linecap="round"/><rect x="127" y="110" width="18" height="18" rx="7" fill="#FDBA8C"/><circle cx="136" cy="84" r="29" fill="#FFE0C2"/><path d="M106 80C104 54 120 40 140 42C158 40 172 56 166 80C161 67 151 61 138 63C124 59 113 67 106 80Z" fill="#3B2820"/><circle cx="125" cy="84" r="3.6" fill="#1E293B"/><circle cx="147" cy="84" r="3.6" fill="#1E293B"/><path d="M128 96C131 102 141 102 144 96H128Z" fill="#E11D48"/><path d="M84 148L74 112" stroke="#FBBF24" stroke-width="15" stroke-linecap="round"/><rect x="68" y="92" width="9" height="18" rx="4.5" fill="#FFE0C2"/><circle cx="73" cy="108" r="8.5" fill="#FFE0C2"/><g transform="rotate(-10 148 164)"><rect x="126" y="140" width="42" height="50" rx="6" fill="#1E3A8A" stroke="#EFF6FF" stroke-width="1.5"/><path d="M141 156H153M141 156V172M141 163.5H150" stroke="#93C5FD" stroke-width="3.2" stroke-linecap="round"/></g></svg>';
+    }
+    if (scenePreset === 'trilingual-bubbles') {
+      return '<svg class="fz-prm-scene-svg" viewBox="0 0 230 190" fill="none"><circle cx="118" cy="108" r="62" fill="#60A5FA" fill-opacity="0.5"/><ellipse cx="118" cy="108" rx="30" ry="62" stroke="#EFF6FF" stroke-opacity="0.7" stroke-width="1.5"/><path d="M56 108H180" stroke="#EFF6FF" stroke-opacity="0.7" stroke-width="1.5"/><g transform="rotate(-7 64 46)"><rect x="22" y="26" width="82" height="36" rx="11" fill="#3B82F6"/><text x="63" y="49" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">Hello!</text></g><g transform="rotate(6 174 48)"><rect x="130" y="28" width="88" height="34" rx="11" fill="#FB7185"/><text x="174" y="49" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="800">こんにちは!</text></g><g transform="rotate(5 178 116)"><rect x="140" y="98" width="76" height="34" rx="11" fill="#FBBF24"/><text x="178" y="119" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="800">你好!</text></g></svg>';
+    }
+    var hf = (tplId === 'smart-violet-quad') ? '#6D28D9' : '#FBBF24';
+    var wg = (tplId === 'indigo-study-smart' || tplId === 'obsidian-gold-vip');
+    var sb = (tplId === 'trilingual-sky-hello' || tplId === 'smart-violet-quad' || tplId === 'adaptive-mastery-navy');
+    return '<svg class="fz-prm-scene-svg" viewBox="0 0 236 196" fill="none">' +
+      (sb
+        ? '<g transform="rotate(-8 48 44)"><rect x="12" y="26" width="68" height="28" rx="9" fill="#3B82F6"/><text x="46" y="44" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="800">Hello!</text></g><g transform="rotate(7 196 42)"><rect x="158" y="24" width="72" height="26" rx="9" fill="#FB7185"/><text x="194" y="41" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="800">こんにちは!</text></g><g transform="rotate(6 200 94)"><rect x="168" y="78" width="60" height="26" rx="9" fill="#F59E0B"/><text x="198" y="95" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">你好!</text></g>'
+        : '<g transform="rotate(-8 44 58)"><rect x="18" y="30" width="48" height="56" rx="8" fill="#FFFFFF" stroke="#E0E7FF" stroke-width="1.5"/><rect x="34" y="25" width="16" height="8" rx="2" fill="#FACC15"/><circle cx="29" cy="45" r="4" fill="#7C3AED"/><rect x="37" y="43" width="20" height="3.5" rx="1.7" fill="#CBD5E1"/><circle cx="29" cy="58" r="4" fill="#7C3AED"/><rect x="37" y="56" width="18" height="3.5" rx="1.7" fill="#CBD5E1"/><circle cx="29" cy="71" r="4" fill="#7C3AED"/><rect x="37" y="69" width="16" height="3.5" rx="1.7" fill="#CBD5E1"/></g><g transform="rotate(14 198 40)"><path d="M198 24L178 33L198 42L218 33L198 24Z" fill="#1E293B"/><path d="M215 35V46" stroke="#FACC15" stroke-width="2" stroke-linecap="round"/></g>') +
+      '<path d="M74 184C78 140 98 120 130 120C162 120 182 140 186 184H74Z" fill="' + hf + '"/><path d="M120 130V152M140 130V152" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/><rect x="121" y="102" width="18" height="17" rx="7" fill="#FDBA8C"/><circle cx="130" cy="77" r="29" fill="#FFE0C2"/><path d="M99 74C96 47 113 33 134 35C154 33 168 49 162 74C157 60 146 54 133 56C119 52 107 60 99 74Z" fill="#4A2E1B"/>' +
+      (wg ? '<circle cx="118" cy="78" r="9.5" stroke="#1E293B" stroke-width="2" fill="#FFFFFF" fill-opacity="0.3"/><circle cx="143" cy="78" r="9.5" stroke="#1E293B" stroke-width="2" fill="#FFFFFF" fill-opacity="0.3"/><path d="M127.5 78H133.5" stroke="#1E293B" stroke-width="2"/>' : '') +
+      '<circle cx="118" cy="78" r="3.6" fill="#291810"/><circle cx="143" cy="78" r="3.6" fill="#291810"/><path d="M122 90C125 96.5 135 96.5 138 90H122Z" fill="#E11D48"/><circle cx="88" cy="112" r="9" fill="#FFE0C2"/><path d="M78 96L96 122" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round"/><rect x="18" y="166" width="44" height="10" rx="3" fill="#2563EB"/><rect x="16" y="176" width="48" height="11" rx="3" fill="#F59E0B"/><path d="M56 132H144L154 186H66L56 132Z" fill="#CBD5E1" stroke="#94A3B8" stroke-width="1.4"/><circle cx="105" cy="159" r="8" fill="#F8FAFC" fill-opacity="0.85"/><rect x="48" y="185" width="122" height="5" rx="2.5" fill="#94A3B8"/><rect x="186" y="162" width="24" height="26" rx="5" fill="#FFFDF7" stroke="#CBD5E1" stroke-width="1.4"/></svg>';
+  }
+
+  function readEditorChips() {
+    var chips = [];
+    for (var idx = 1; idx <= 4; idx++) {
+      var chk = qs('#prmChipOn' + idx);
+      var ico = qs('#prmChipIcon' + idx);
+      var lbl = qs('#prmChipLabel' + idx);
+      if (chk && chk.checked && lbl && lbl.value.trim()) {
+        chips.push({
+          icon: (ico && ico.value) || 'star',
+          label: lbl.value.trim().slice(0, 34)
+        });
+      }
+    }
+    return chips;
+  }
+
+  function writeEditorChips(chips) {
+    var list = Array.isArray(chips) ? chips : [];
+    for (var idx = 1; idx <= 4; idx++) {
+      var item = list[idx - 1] || null;
+      var chk = qs('#prmChipOn' + idx);
+      var ico = qs('#prmChipIcon' + idx);
+      var lbl = qs('#prmChipLabel' + idx);
+      if (chk) chk.checked = Boolean(item && item.label);
+      if (ico && item && item.icon) ico.value = item.icon;
+      if (lbl) lbl.value = (item && item.label) ? item.label : '';
+    }
+  }
+
+  function epochToLocalInput(ms) {
+    var n = Number(ms);
+    if (!n || !isFinite(n)) return '';
+    var d = new Date(n - (new Date().getTimezoneOffset() * 60000));
+    return d.toISOString().slice(0, 16);
+  }
+
+  function localInputToEpoch(val) {
+    var s = String(val || '').trim();
+    if (!s) return null;
+    var ms = Date.parse(s);
+    return (isFinite(ms) && ms > 0) ? ms : null;
+  }
+
+  function collectCurrentPromoDraft() {
+    var scaleNum = Math.max(70, Math.min(150, Number((qs('#prmInputScale') && qs('#prmInputScale').value) || state.promoImageScale || 100)));
+    var offX = Math.max(-40, Math.min(40, Number((qs('#prmInputOffsetX') && qs('#prmInputOffsetX').value) || state.promoImageOffsetX || 0)));
+    var offY = Math.max(-40, Math.min(40, Number((qs('#prmInputOffsetY') && qs('#prmInputOffsetY').value) || state.promoImageOffsetY || 0)));
+    state.promoImageScale = scaleNum;
+    state.promoImageOffsetX = offX;
+    state.promoImageOffsetY = offY;
+    state.promoLayoutMode = (qs('#prmInputLayoutMode') && qs('#prmInputLayoutMode').value) || 'editorial-split';
+    state.promoShowBrand = Boolean(qs('#prmInputShowBrand') && qs('#prmInputShowBrand').checked);
+    state.promoRibbonStyle = (qs('#prmInputRibbonStyle') && qs('#prmInputRibbonStyle').value) || 'gold-speech';
+    state.promoRibbonIcon = (qs('#prmInputRibbonIcon') && qs('#prmInputRibbonIcon').value) || 'megaphone';
+    state.promoHighlightStyle = (qs('#prmInputHighlightStyle') && qs('#prmInputHighlightStyle').value) || 'brush-underline';
+    state.promoChipStyle = (qs('#prmInputChipStyle') && qs('#prmInputChipStyle').value) || 'elevated-cards';
+    state.promoScenePreset = (qs('#prmInputScenePreset') && qs('#prmInputScenePreset').value) || 'explorer-globe';
+    state.promoCtaStyle = (qs('#prmInputCtaStyle') && qs('#prmInputCtaStyle').value) || 'auto-theme';
+    state.promoShowSparkles = Boolean(!qs('#prmInputShowSparkles') || qs('#prmInputShowSparkles').checked);
+    state.promoTargetCourse = (qs('#prmInputTargetCourse') && qs('#prmInputTargetCourse').value) || 'all';
+    state.promoPhotoFrame = (qs('#prmInputFrame') && qs('#prmInputFrame').value) || 'cutout-float';
+
+    var extUrl = (qs('#prmInputExternalUrl') && qs('#prmInputExternalUrl').value.trim()) || '';
+    return {
+      id: state.promoEditId || '',
+      tplId: state.promoTplId || 'horizon-world-explorer',
+      layoutMode: state.promoLayoutMode,
+      showBrandLockup: state.promoShowBrand,
+      ribbonStyle: state.promoRibbonStyle,
+      ribbonIcon: state.promoRibbonIcon,
+      badge: (qs('#prmInputBadge') && qs('#prmInputBadge').value.trim()) || '',
+      title: (qs('#prmInputTitle') && qs('#prmInputTitle').value.trim()) || '',
+      titleHighlight: (qs('#prmInputTitleHighlight') && qs('#prmInputTitleHighlight').value.trim()) || '',
+      highlightStyle: state.promoHighlightStyle,
+      subtitle: (qs('#prmInputSubtitle') && qs('#prmInputSubtitle').value.trim()) || '',
+      chipStyle: state.promoChipStyle,
+      chips: readEditorChips(),
+      scenePreset: state.promoScenePreset,
+      photoFrame: state.promoPhotoFrame,
+      ctaLabel: (qs('#prmInputCta') && qs('#prmInputCta').value.trim()) || 'Mulai Sekarang',
+      ctaStyle: state.promoCtaStyle,
+      showSparkles: state.promoShowSparkles,
+      targetCourse: state.promoTargetCourse,
+      imageDataUrl: state.promoImageDataUrl || '',
+      imageScale: scaleNum,
+      imageOffsetX: offX,
+      imageOffsetY: offY,
+      startsAt: localInputToEpoch(qs('#prmInputStartsAt') && qs('#prmInputStartsAt').value),
+      endsAt: localInputToEpoch(qs('#prmInputEndsAt') && qs('#prmInputEndsAt').value),
+      actionType: (qs('#prmInputActionType') && qs('#prmInputActionType').value) || 'internal',
+      internalView: (qs('#prmInputInternalView') && qs('#prmInputInternalView').value) || 'scholarships',
+      externalUrl: extUrl,
+      modalBody: (qs('#prmInputModalBody') && qs('#prmInputModalBody').value.trim()) || '',
+      modalCtaLabel: (qs('#prmInputModalCta') && qs('#prmInputModalCta').value.trim()) || '',
+      modalFollowType: extUrl ? 'external' : 'internal',
+      active: Boolean(qs('#prmInputMakeActive') && qs('#prmInputMakeActive').checked)
+    };
+  }
+
+  function renderStudioCardHtml(p) {
+    var titleTxt = p.title || 'Jelajahi Dunia dengan';
+    var hlTxt = p.titleHighlight || '';
+    var isDark = p.tplId === 'obsidian-gold-vip';
+
+    if (p.layoutMode === 'full-banner-image' && p.imageDataUrl) {
+      return '<div class="fz-promo-card is-full-banner" data-tpl="' + escHtml(p.tplId) + '">' +
+        '<div class="fz-promo-full-bezel"><img class="fz-promo-full-img" src="' + escHtml(p.imageDataUrl) + '" alt=""></div>' +
+      '</div>';
+    }
+
+    var headHtml = '';
+    if (p.showBrandLockup) headHtml += prmBrandLockupSvg(isDark);
+    if (p.badge && p.ribbonStyle !== 'none') {
+      headHtml += '<span class="fz-promo-badge is-rib-' + escHtml(p.ribbonStyle) + '">' +
+        prmRibbonIconSvg(p.ribbonIcon) +
+        '<span>' + escHtml(p.badge) + '</span>' +
+      '</span>';
+    }
+
+    var brushSvg = '<svg class="fz-prm-brush-svg" viewBox="0 0 180 12" preserveAspectRatio="none"><path d="M3 8.5C46 3.2 118 2.4 177 6.8" stroke="#FBBF24" stroke-width="4.2" stroke-linecap="round" fill="none"/></svg>';
+    var burstTitle = p.showSparkles ? '<svg class="fz-prm-burst-title" viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M4 10L11 3M7 15L18 10M8 20L19 18" stroke="#FBBF24" stroke-width="2.6" stroke-linecap="round"/></svg>' : '';
+    var burstCta = p.showSparkles ? '<svg class="fz-prm-burst-cta" viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M4 10L11 3M7 15L18 10M8 20L19 18" stroke="#FBBF24" stroke-width="2.6" stroke-linecap="round"/></svg>' : '';
+
+    var hlSpan = hlTxt
+      ? ' <span class="fz-prm-hl is-hl-' + escHtml(p.highlightStyle) + '"><span>' + escHtml(hlTxt) + '</span>' + (p.highlightStyle === 'brush-underline' ? brushSvg : '') + '</span>'
+      : '';
+
+    var chipsHtml = '';
+    if (p.chipStyle !== 'none' && p.chips && p.chips.length && p.layoutMode !== 'compact-strip') {
+      chipsHtml = '<div class="fz-prm-chips is-chips-' + escHtml(p.chipStyle) + '">' +
+        p.chips.map(function(c) {
+          return '<span class="fz-prm-chip"><span class="fz-prm-chip-ico">' + prmChipIconSvg(c.icon) + '</span><span class="fz-prm-chip-lbl">' + escHtml(c.label) + '</span></span>';
+        }).join('') +
+      '</div>';
+    }
+
+    var visualHtml = '';
+    if (p.imageDataUrl) {
+      visualHtml = '<div class="fz-promo-visual has-custom-img" data-frame="' + escHtml(p.photoFrame) + '">' +
+        (p.scenePreset !== 'none' && p.photoFrame === 'cutout-float' ? '<div class="fz-prm-scene-underlay">' + prmSceneSvg('trilingual-bubbles', p.tplId) + '</div>' : '') +
+        '<img src="' + escHtml(p.imageDataUrl) + '" alt="" style="transform:translate(' + p.imageOffsetX + 'px,' + p.imageOffsetY + 'px) scale(' + (p.imageScale / 100).toFixed(2) + ');">' +
+      '</div>';
+    } else if (p.scenePreset !== 'none') {
+      visualHtml = '<div class="fz-promo-visual is-vector-scene">' + prmSceneSvg(p.scenePreset, p.tplId) + '</div>';
+    }
+
+    return '<div class="fz-promo-card is-layout-' + escHtml(p.layoutMode) + '" data-tpl="' + escHtml(p.tplId) + '" data-cta-style="' + escHtml(p.ctaStyle) + '">' +
+      promoArtSvgJs(p.tplId) +
+      '<div class="fz-promo-copy">' +
+        (headHtml ? '<div class="fz-prm-head-row">' + headHtml + '</div>' : '') +
+        '<h3 class="fz-promo-title"><span>' + escHtml(titleTxt) + '</span>' + hlSpan + burstTitle + '</h3>' +
+        (p.subtitle ? '<p class="fz-promo-sub">' + escHtml(p.subtitle) + '</p>' : '') +
+        chipsHtml +
+        '<div class="fz-prm-cta-wrap">' + burstCta + '<span class="fz-promo-cta"><span>' + escHtml(p.ctaLabel) + '</span><i>&rarr;</i></span></div>' +
+      '</div>' +
+      visualHtml +
+    '</div>';
   }
 
   function updatePromoLivePreview() {
-    var card = qs('#prmLivePreviewCard');
-    if (!card) return;
-    var badge = (qs('#prmInputBadge') && qs('#prmInputBadge').value.trim()) || 'PROMO CERIA';
-    var title = (qs('#prmInputTitle') && qs('#prmInputTitle').value.trim()) || 'Judul Promosi Eksklusif FIEZEL';
-    var sub = (qs('#prmInputSubtitle') && qs('#prmInputSubtitle').value.trim()) || 'Tulis ajakan singkat yang menarik perhatian murid di beranda.';
-    var cta = (qs('#prmInputCta') && qs('#prmInputCta').value.trim()) || 'Lihat Info';
-    var actType = (qs('#prmInputActionType') && qs('#prmInputActionType').value) || 'internal';
-    var scaleNum = Math.max(80, Math.min(135, Number((qs('#prmInputScale') && qs('#prmInputScale').value) || state.promoImageScale || 100)));
-    state.promoImageScale = scaleNum;
-    var scaleLbl = qs('#prmScaleValLabel');
-    if (scaleLbl) scaleLbl.textContent = scaleNum + '%';
+    var host = qs('#prmLivePreviewHost');
+    if (!host) return;
+    var p = collectCurrentPromoDraft();
+
+    if (qs('#prmScaleValLabel')) qs('#prmScaleValLabel').textContent = p.imageScale + '%';
+    if (qs('#prmOffXValLabel')) qs('#prmOffXValLabel').textContent = (p.imageOffsetX >= 0 ? '+' : '') + p.imageOffsetX + 'px';
+    if (qs('#prmOffYValLabel')) qs('#prmOffYValLabel').textContent = (p.imageOffsetY >= 0 ? '+' : '') + p.imageOffsetY + 'px';
 
     qsa('.prm-tpl-chip').forEach(function(btn) {
       btn.classList.toggle('is-picked', btn.getAttribute('data-prm-tpl') === state.promoTplId);
+    });
+    qsa('.prm-preset-btn').forEach(function(btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-prm-preset') === state.promoPresetId);
+    });
+    qsa('.prm-dev-tab').forEach(function(btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-prm-dev') === state.promoPreviewDevice);
     });
 
     var rowInt = qs('#prmFieldInternalWrap');
     var rowExt = qs('#prmFieldExternalWrap');
     var rowMod = qs('#prmFieldModalWrap');
-    if (rowInt) rowInt.style.display = (actType === 'internal' || actType === 'modal') ? '' : 'none';
-    if (rowExt) rowExt.style.display = (actType === 'external' || actType === 'modal') ? '' : 'none';
-    if (rowMod) rowMod.style.display = (actType === 'modal') ? '' : 'none';
+    if (rowInt) rowInt.style.display = (p.actionType === 'internal' || p.actionType === 'modal') ? '' : 'none';
+    if (rowExt) rowExt.style.display = (p.actionType === 'external' || p.actionType === 'modal') ? '' : 'none';
+    if (rowMod) rowMod.style.display = (p.actionType === 'modal') ? '' : 'none';
 
-    card.setAttribute('data-tpl', state.promoTplId);
-    var visualHtml = '';
-    if (state.promoImageDataUrl) {
-      visualHtml = '<div class="prm-live-visual" data-frame="' + escHtml(state.promoPhotoFrame) + '">' +
-        '<img src="' + escHtml(state.promoImageDataUrl) + '" alt="" style="transform:scale(' + (scaleNum / 100).toFixed(2) + ');">' +
-      '</div>';
-    } else {
-      visualHtml = '<div class="prm-live-visual" data-frame="cutout-float">' +
-        '<svg viewBox="0 0 80 80" width="68" height="68" fill="none"><circle cx="40" cy="40" r="32" fill="#FFFFFF" fill-opacity="0.72"/><path d="M40 16l6.2 14.3 15.5 1.5-11.7 10.3 3.4 15.2L40 49.4 26.6 57.3l3.4-15.2-11.7-10.3 15.5-1.5L40 16z" fill="#F59E0B" stroke="#B45309" stroke-width="2" stroke-linejoin="round"/></svg>' +
-      '</div>';
+    var stageEl = qs('#prmPhoneStageWrap');
+    if (stageEl) {
+      stageEl.classList.toggle('is-wide-stage', state.promoPreviewDevice === 'desktop');
     }
 
-    card.innerHTML = promoArtSvgJs(state.promoTplId) +
-      '<div class="prm-live-copy">' +
-        '<span class="prm-live-badge">' + escHtml(badge) + '</span>' +
-        '<h4 class="prm-live-title">' + escHtml(title) + '</h4>' +
-        (sub ? '<p class="prm-live-sub">' + escHtml(sub) + '</p>' : '') +
-        '<span class="prm-live-cta">' + escHtml(cta) + ' &rarr;</span>' +
-      '</div>' +
-      visualHtml;
+    if (state.promoPreviewDevice === 'modal') {
+      var fullHeading = (p.title || 'Judul Kampanye') + (p.titleHighlight ? ' ' + p.titleHighlight : '');
+      host.innerHTML = '<div class="prm-modal-mock">' +
+        (p.imageDataUrl ? '<div style="background:#FFF9ED;border:1px solid #EBD8B3;border-radius:14px;padding:8px;margin-bottom:10px;text-align:center;"><img src="' + escHtml(p.imageDataUrl) + '" alt="" style="max-width:100%;max-height:150px;object-fit:contain;"></div>' : '') +
+        (p.badge ? '<span class="fz-promo-badge is-rib-gold-speech" style="margin-bottom:8px;">' + prmRibbonIconSvg(p.ribbonIcon) + '<span>' + escHtml(p.badge) + '</span></span>' : '') +
+        '<h3 style="margin:0 0 6px;font-size:18px;font-weight:800;">' + escHtml(fullHeading) + '</h3>' +
+        (p.subtitle ? '<p style="margin:0 0 10px;font-size:13px;color:#5E4E4A;">' + escHtml(p.subtitle) + '</p>' : '') +
+        '<div style="background:#FFF9ED;border:1px solid #EBD8B3;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45;margin-bottom:12px;">' + escHtml(p.modalBody || 'Rincian informasi promosi / jadwal event tampil di popup ini saat kartu diketuk murid.') + '</div>' +
+        '<div style="background:linear-gradient(180deg,#1E8A6E,#146852);color:#fff;text-align:center;padding:11px;border-radius:12px;font-weight:800;font-size:13.5px;">' + escHtml(p.modalCtaLabel || p.ctaLabel) + ' &rarr;</div>' +
+      '</div>';
+    } else {
+      host.innerHTML = renderStudioCardHtml(p);
+    }
+
+    var diagHost = qs('#prmLiveDiagStrip');
+    if (diagHost) {
+      var imgKb = p.imageDataUrl ? Math.round((p.imageDataUrl.length * 0.75) / 1024) + ' KB Retina' : 'Vektor Murni 0 KB';
+      var courseMap = { all: 'Semua Bahasa', en: 'Khusus Inggris', ja: 'Khusus Jepang', zh: 'Khusus Mandarin' };
+      diagHost.innerHTML =
+        '<span class="prm-diag-pill">Template: <b>' + escHtml(p.tplId) + '</b></span>' +
+        '<span class="prm-diag-pill">Mode: <b>' + escHtml(p.layoutMode) + '</b></span>' +
+        '<span class="prm-diag-pill">Chip Fitur: <b>' + p.chips.length + ' pilar</b></span>' +
+        '<span class="prm-diag-pill">Target: <b>' + escHtml(courseMap[p.targetCourse] || 'Semua') + '</b></span>' +
+        '<span class="prm-diag-pill">Aset: <b>' + escHtml(imgKb) + '</b></span>';
+    }
+  }
+
+  function applyPromoObjectToForm(item, isPreset) {
+    var src = item || PROMO_PRESETS[5];
+    if (!isPreset) {
+      state.promoEditId = (item && item.id) || '';
+    }
+    state.promoTplId = src.tplId || 'horizon-world-explorer';
+    state.promoLayoutMode = src.layoutMode || 'editorial-split';
+    state.promoShowBrand = src.showBrandLockup === true;
+    state.promoRibbonStyle = src.ribbonStyle || (src.badge ? 'gold-speech' : 'none');
+    state.promoRibbonIcon = src.ribbonIcon || 'megaphone';
+    state.promoHighlightStyle = src.highlightStyle || 'brush-underline';
+    state.promoChipStyle = src.chipStyle || 'elevated-cards';
+    state.promoScenePreset = src.scenePreset || 'explorer-globe';
+    state.promoCtaStyle = src.ctaStyle || 'auto-theme';
+    state.promoShowSparkles = src.showSparkles !== false;
+    state.promoTargetCourse = src.targetCourse || 'all';
+    state.promoPhotoFrame = src.photoFrame || 'cutout-float';
+    if (!isPreset) {
+      state.promoImageDataUrl = src.imageDataUrl || '';
+    }
+    state.promoImageScale = Number(src.imageScale) || 100;
+    state.promoImageOffsetX = Number(src.imageOffsetX) || 0;
+    state.promoImageOffsetY = Number(src.imageOffsetY) || 0;
+
+    if (qs('#prmInputLayoutMode')) qs('#prmInputLayoutMode').value = state.promoLayoutMode;
+    if (qs('#prmInputShowBrand')) qs('#prmInputShowBrand').checked = state.promoShowBrand;
+    if (qs('#prmInputRibbonStyle')) qs('#prmInputRibbonStyle').value = state.promoRibbonStyle;
+    if (qs('#prmInputRibbonIcon')) qs('#prmInputRibbonIcon').value = state.promoRibbonIcon;
+    if (qs('#prmInputBadge')) qs('#prmInputBadge').value = src.badge || '';
+    if (qs('#prmInputTitle')) qs('#prmInputTitle').value = src.title || '';
+    if (qs('#prmInputTitleHighlight')) qs('#prmInputTitleHighlight').value = src.titleHighlight || '';
+    if (qs('#prmInputHighlightStyle')) qs('#prmInputHighlightStyle').value = state.promoHighlightStyle;
+    if (qs('#prmInputSubtitle')) qs('#prmInputSubtitle').value = src.subtitle || '';
+    if (qs('#prmInputChipStyle')) qs('#prmInputChipStyle').value = state.promoChipStyle;
+    writeEditorChips(src.chips || []);
+    if (qs('#prmInputScenePreset')) qs('#prmInputScenePreset').value = state.promoScenePreset;
+    if (qs('#prmInputFrame')) qs('#prmInputFrame').value = state.promoPhotoFrame;
+    if (qs('#prmInputScale')) qs('#prmInputScale').value = String(state.promoImageScale);
+    if (qs('#prmInputOffsetX')) qs('#prmInputOffsetX').value = String(state.promoImageOffsetX);
+    if (qs('#prmInputOffsetY')) qs('#prmInputOffsetY').value = String(state.promoImageOffsetY);
+    if (qs('#prmInputCta')) qs('#prmInputCta').value = src.ctaLabel || 'Mulai Sekarang';
+    if (qs('#prmInputCtaStyle')) qs('#prmInputCtaStyle').value = state.promoCtaStyle;
+    if (qs('#prmInputShowSparkles')) qs('#prmInputShowSparkles').checked = state.promoShowSparkles;
+    if (qs('#prmInputTargetCourse')) qs('#prmInputTargetCourse').value = state.promoTargetCourse;
+    if (qs('#prmInputStartsAt')) qs('#prmInputStartsAt').value = epochToLocalInput(src.startsAt);
+    if (qs('#prmInputEndsAt')) qs('#prmInputEndsAt').value = epochToLocalInput(src.endsAt);
+    if (qs('#prmInputActionType')) qs('#prmInputActionType').value = src.actionType || 'internal';
+    if (qs('#prmInputInternalView')) qs('#prmInputInternalView').value = src.internalView || 'scholarships';
+    if (qs('#prmInputExternalUrl')) qs('#prmInputExternalUrl').value = src.externalUrl || '';
+    if (qs('#prmInputModalBody')) qs('#prmInputModalBody').value = src.modalBody || '';
+    if (qs('#prmInputModalCta')) qs('#prmInputModalCta').value = src.modalCtaLabel || '';
+    if (!isPreset && qs('#prmInputMakeActive')) {
+      qs('#prmInputMakeActive').checked = item ? (item.active === true) : true;
+    }
+
+    var formLbl = qs('#prmEditorModeLabel');
+    if (formLbl) {
+      formLbl.textContent = (!isPreset && item && item.id)
+        ? ('Mengedit Kampanye: ' + (item.title || item.id))
+        : 'Rancang Kampanye Papan Informasi Baru';
+    }
+    updatePromoLivePreview();
   }
 
   function loadPromoIntoEditor(item) {
     if (!item) {
       state.promoEditId = '';
-      state.promoTplId = 'sunburst-fiesta';
-      state.promoPhotoFrame = 'cutout-float';
+      state.promoPresetId = 'ref-global-horizon';
       state.promoImageDataUrl = '';
-      state.promoImageScale = 100;
-      if (qs('#prmInputBadge')) qs('#prmInputBadge').value = 'SPESIAL MINGGU INI';
-      if (qs('#prmInputTitle')) qs('#prmInputTitle').value = '';
-      if (qs('#prmInputSubtitle')) qs('#prmInputSubtitle').value = '';
-      if (qs('#prmInputCta')) qs('#prmInputCta').value = 'Cek Sekarang';
-      if (qs('#prmInputFrame')) qs('#prmInputFrame').value = 'cutout-float';
-      if (qs('#prmInputScale')) qs('#prmInputScale').value = '100';
-      if (qs('#prmInputActionType')) qs('#prmInputActionType').value = 'internal';
-      if (qs('#prmInputInternalView')) qs('#prmInputInternalView').value = 'scholarships';
-      if (qs('#prmInputExternalUrl')) qs('#prmInputExternalUrl').value = '';
-      if (qs('#prmInputModalBody')) qs('#prmInputModalBody').value = '';
+      applyPromoObjectToForm(PROMO_PRESETS[5], true);
       if (qs('#prmInputMakeActive')) qs('#prmInputMakeActive').checked = true;
-      var formLbl = qs('#prmEditorModeLabel');
-      if (formLbl) formLbl.textContent = 'Buat Kampanye Baru';
-      updatePromoLivePreview();
       return;
     }
-    state.promoEditId = item.id || '';
-    state.promoTplId = item.tplId || 'sunburst-fiesta';
-    state.promoPhotoFrame = item.photoFrame || 'cutout-float';
-    state.promoImageDataUrl = item.imageDataUrl || '';
-    state.promoImageScale = Number(item.imageScale) || 100;
-    if (qs('#prmInputBadge')) qs('#prmInputBadge').value = item.badge || '';
-    if (qs('#prmInputTitle')) qs('#prmInputTitle').value = item.title || '';
-    if (qs('#prmInputSubtitle')) qs('#prmInputSubtitle').value = item.subtitle || '';
-    if (qs('#prmInputCta')) qs('#prmInputCta').value = item.ctaLabel || 'Lihat Info';
-    if (qs('#prmInputFrame')) qs('#prmInputFrame').value = state.promoPhotoFrame;
-    if (qs('#prmInputScale')) qs('#prmInputScale').value = String(state.promoImageScale);
-    if (qs('#prmInputActionType')) qs('#prmInputActionType').value = item.actionType || 'internal';
-    if (qs('#prmInputInternalView')) qs('#prmInputInternalView').value = item.internalView || 'scholarships';
-    if (qs('#prmInputExternalUrl')) qs('#prmInputExternalUrl').value = item.externalUrl || '';
-    if (qs('#prmInputModalBody')) qs('#prmInputModalBody').value = item.modalBody || '';
-    if (qs('#prmInputMakeActive')) qs('#prmInputMakeActive').checked = item.active === true;
-    var formLbl2 = qs('#prmEditorModeLabel');
-    if (formLbl2) formLbl2.textContent = 'Mengedit: ' + (item.title || item.id);
-    updatePromoLivePreview();
+    state.promoPresetId = '';
+    applyPromoObjectToForm(item, false);
+  }
+
+  function renderPresetGalleryOnce() {
+    var host = qs('#prmPresetGalleryHost');
+    if (!host || host.getAttribute('data-built') === '1') return;
+    host.setAttribute('data-built', '1');
+    host.innerHTML = PROMO_PRESETS.map(function(pr) {
+      return '<button type="button" class="prm-preset-btn' + (pr.presetId === state.promoPresetId ? ' is-active' : '') + '" data-prm-preset="' + escHtml(pr.presetId) + '">' +
+        '<div class="prm-preset-top">' +
+          '<span class="prm-preset-pill" style="background:' + pr.tagBg + ';color:' + pr.tagFg + ';">' + escHtml(pr.presetTag) + '</span>' +
+          '<span style="font-size:10.5px;font-weight:800;color:#4f46e5;">Pakai &rarr;</span>' +
+        '</div>' +
+        '<div class="prm-preset-title">' + escHtml(pr.presetTitle) + '</div>' +
+        '<div class="prm-preset-sub">' + escHtml(pr.title + ' ' + pr.titleHighlight) + '</div>' +
+      '</button>';
+    }).join('');
+    host.addEventListener('click', function(ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('[data-prm-preset]') : null;
+      if (!btn) return;
+      var pid = btn.getAttribute('data-prm-preset');
+      for (var k = 0; k < PROMO_PRESETS.length; k++) {
+        if (PROMO_PRESETS[k].presetId === pid) {
+          state.promoPresetId = pid;
+          applyPromoObjectToForm(PROMO_PRESETS[k], true);
+          showToast('Blueprint "' + PROMO_PRESETS[k].presetTitle + '" diterapkan!');
+          break;
+        }
+      }
+    });
   }
 
   function renderPromoStudioPane() {
+    renderPresetGalleryOnce();
     var navBadge = qs('#navBadgePromo');
+    var nowMs = Date.now();
     var activeItem = null;
     for (var i = 0; i < state.promoItems.length; i++) {
-      if (state.promoItems[i] && state.promoItems[i].active && state.promosMasterEnabled) {
-        activeItem = state.promoItems[i];
-        break;
-      }
+      var cand = state.promoItems[i];
+      if (!cand || !cand.active || !state.promosMasterEnabled) continue;
+      if (cand.startsAt && Number(cand.startsAt) > nowMs) continue;
+      if (cand.endsAt && Number(cand.endsAt) < nowMs) continue;
+      activeItem = cand;
+      break;
     }
     if (navBadge) {
       navBadge.textContent = activeItem ? 'ON' : 'OFF';
@@ -7746,32 +8440,43 @@ const CLIENT_COMMAND_SCRIPT = `
     var statusBanner = qs('#prmMasterStatusBanner');
     if (statusBanner) {
       if (activeItem) {
-        statusBanner.innerHTML = '<span style="color:#059669;font-weight:800;">● TAYANG AKTIF DI BERANDA MURID:</span> <b>' + escHtml(activeItem.title) + '</b> <small style="color:#64748b;">(Template: ' + escHtml(activeItem.tplId) + ')</small>';
+        var fullActiveTitle = activeItem.title + (activeItem.titleHighlight ? ' ' + activeItem.titleHighlight : '');
+        statusBanner.innerHTML = '<span style="color:#059669;font-weight:800;">● TAYANG AKTIF DI BERANDA MURID:</span> <b>' + escHtml(fullActiveTitle) + '</b> <small style="color:#64748b;">(Template: ' + escHtml(activeItem.tplId) + ' · Target: ' + escHtml((activeItem.targetCourse || 'all').toUpperCase()) + ')</small>';
       } else {
-        statusBanner.innerHTML = '<span style="color:#64748b;font-weight:800;">○ PROMOSI MATI (OFF):</span> Area bawah beranda murid saat ini disembunyikan bersih tanpa kotak kosong.';
+        statusBanner.innerHTML = '<span style="color:#64748b;font-weight:800;">○ PAPAN INFORMASI MATI (OFF):</span> Slot bawah beranda murid saat ini disembunyikan bersih tanpa ruang kosong.';
       }
     }
     var listHost = qs('#prmSavedCampaignsHost');
     if (listHost) {
       if (!state.promoItems.length) {
-        listHost.innerHTML = '<div style="padding:18px;text-align:center;color:#64748b;font-size:13px;">Belum ada kampanye promosi tersimpan. Silakan rancang di formulir atas lalu klik <b>Simpan &amp; Terbitkan</b>.</div>';
+        listHost.innerHTML = '<div style="padding:18px;text-align:center;color:#64748b;font-size:13px;">Belum ada kampanye tersimpan. Pilih salah satu dari <b>8 Blueprint Referensi</b> di atas lalu klik <b>Simpan &amp; Terbitkan</b>.</div>';
       } else {
         listHost.innerHTML = state.promoItems.map(function(it) {
-          var isLive = Boolean(it.active && state.promosMasterEnabled);
+          var isScheduled = Boolean(it.active && state.promosMasterEnabled && it.startsAt && Number(it.startsAt) > nowMs);
+          var isExpired = Boolean(it.endsAt && Number(it.endsAt) < nowMs);
+          var isLive = Boolean(it.active && state.promosMasterEnabled && !isScheduled && !isExpired);
+          var statusBadge = isLive
+            ? '<span style="background:#10b981;color:#fff;font-size:10px;padding:2px 7px;border-radius:999px;margin-left:5px;">TAYANG AKTIF</span>'
+            : (isScheduled
+              ? '<span style="background:#3b82f6;color:#fff;font-size:10px;padding:2px 7px;border-radius:999px;margin-left:5px;">TERJADWAL</span>'
+              : (isExpired
+                ? '<span style="background:#fee2e2;color:#b91c1c;font-size:10px;padding:2px 7px;border-radius:999px;margin-left:5px;">BERAKHIR</span>'
+                : '<span style="background:#e2e8f0;color:#475569;font-size:10px;padding:2px 7px;border-radius:999px;margin-left:5px;">ARSIP</span>'));
+          var fullItTitle = (it.title || '') + (it.titleHighlight ? ' ' + it.titleHighlight : '');
+          var chipCnt = Array.isArray(it.chips) ? it.chips.length : 0;
           return '<div class="prm-saved-item' + (isLive ? ' is-live-now' : '') + '">' +
             '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
               (it.imageDataUrl
-                ? '<img src="' + escHtml(it.imageDataUrl) + '" alt="" style="width:42px;height:42px;object-fit:contain;border-radius:9px;background:#fff;border:1px solid #e2e8f0;padding:2px;">'
-                : '<span style="width:42px;height:42px;border-radius:9px;background:#fef3c7;display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:#b45309;font-size:11px;">SVG</span>') +
+                ? '<img src="' + escHtml(it.imageDataUrl) + '" alt="" style="width:48px;height:44px;object-fit:cover;border-radius:10px;background:#fff;border:1px solid #e2e8f0;">'
+                : '<span style="width:48px;height:44px;border-radius:10px;background:linear-gradient(135deg,#EEF2FF,#C7D2FE);display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:#3730A3;font-size:10.5px;">VEKTOR</span>') +
               '<div style="min-width:0;">' +
-                '<div style="font-weight:800;font-size:13.5px;color:var(--text-main);">' + escHtml(it.title) + ' ' +
-                  (isLive ? '<span style="background:#10b981;color:#fff;font-size:10px;padding:2px 7px;border-radius:999px;margin-left:4px;">AKTIF</span>' : '<span style="background:#e2e8f0;color:#475569;font-size:10px;padding:2px 7px;border-radius:999px;margin-left:4px;">ARSIP</span>') +
-                '</div>' +
-                '<div style="font-size:11.5px;color:var(--text-muted);">Template: <code>' + escHtml(it.tplId) + '</code> · Aksi: <b>' + escHtml(it.actionType) + '</b></div>' +
+                '<div style="font-weight:800;font-size:13.5px;color:var(--text-main);">' + escHtml(fullItTitle) + statusBadge + '</div>' +
+                '<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">Tema: <code>' + escHtml(it.tplId) + '</code> · ' + chipCnt + ' chip · Target: <b>' + escHtml((it.targetCourse || 'all').toUpperCase()) + '</b> · Aksi: <b>' + escHtml(it.actionType) + '</b></div>' +
               '</div>' +
             '</div>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
               '<button type="button" class="btn-soft" data-prm-act="edit" data-prm-id="' + escHtml(it.id) + '">Edit</button>' +
+              '<button type="button" class="btn-soft" data-prm-act="duplicate" data-prm-id="' + escHtml(it.id) + '">Duplikat</button>' +
               (isLive
                 ? '<button type="button" class="btn-soft" data-prm-act="deactivate" data-prm-id="' + escHtml(it.id) + '">Matikan</button>'
                 : '<button type="button" class="btn-soft" style="border-color:#10b981;color:#059669;" data-prm-act="activate" data-prm-id="' + escHtml(it.id) + '">Tayangkan</button>') +
@@ -7781,7 +8486,16 @@ const CLIENT_COMMAND_SCRIPT = `
         }).join('');
       }
     }
-    updatePromoLivePreview();
+    if (!state.promoLoadedServerActiveOnce && activeItem) {
+      state.promoLoadedServerActiveOnce = true;
+      state.promoLoadedDefaultOnce = true;
+      applyPromoObjectToForm(activeItem, false);
+    } else if (!state.promoLoadedDefaultOnce) {
+      state.promoLoadedDefaultOnce = true;
+      applyPromoObjectToForm(PROMO_PRESETS[5], true);
+    } else {
+      updatePromoLivePreview();
+    }
   }
 
   function compressPromoFileToDataUrl(file, cb) {
@@ -7791,19 +8505,26 @@ const CLIENT_COMMAND_SCRIPT = `
     var isPng = fType.indexOf('image/png') >= 0 || fName.slice(-4) === '.png';
     var isJpg = fType.indexOf('image/jp') >= 0 || fName.slice(-4) === '.jpg' || fName.slice(-5) === '.jpeg';
     if (!isPng && !isJpg) {
-      showToast('Format foto harus .JPG atau .PNG', true);
+      showToast('Format gambar harus .JPG atau .PNG', true);
       return;
     }
+    var isFullBanner = ((qs('#prmInputLayoutMode') && qs('#prmInputLayoutMode').value) === 'full-banner-image');
     var reader = new FileReader();
     reader.onload = function(ev) {
       var rawUrl = String((ev.target && ev.target.result) || '');
       var img = new Image();
       img.onload = function() {
-        var maxSide = isPng ? 420 : 520;
-        var w = img.naturalWidth || img.width || 320;
+        var w = img.naturalWidth || img.width || 420;
         var h = img.naturalHeight || img.height || 320;
-        if (w > maxSide || h > maxSide) {
-          var ratio = Math.min(maxSide / w, maxSide / h);
+        if (!isFullBanner && w / Math.max(1, h) >= 2.15 && qs('#prmInputLayoutMode')) {
+          qs('#prmInputLayoutMode').value = 'full-banner-image';
+          isFullBanner = true;
+          showToast('Rasio banner lebar terdeteksi — otomatis beralih ke Mode Poster Banner Penuh!');
+        }
+        var maxW = isFullBanner ? 1160 : (isPng ? 520 : 620);
+        var maxH = isFullBanner ? 520 : (isPng ? 520 : 620);
+        if (w > maxW || h > maxH) {
+          var ratio = Math.min(maxW / w, maxH / h);
           w = Math.max(1, Math.round(w * ratio));
           h = Math.max(1, Math.round(h * ratio));
         }
@@ -7813,21 +8534,25 @@ const CLIENT_COMMAND_SCRIPT = `
         var ctx2d = canvas.getContext('2d');
         ctx2d.clearRect(0, 0, w, h);
         ctx2d.drawImage(img, 0, 0, w, h);
-        var outUrl = isPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.86);
-        if (isPng && outUrl.length > 225000) {
-          var shrink = Math.sqrt(200000 / outUrl.length);
-          var w2 = Math.max(64, Math.round(w * shrink));
+        var outPng = isPng && !isFullBanner;
+        var outUrl = outPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.88);
+        if (outUrl.length > 680000) {
+          outUrl = canvas.toDataURL('image/jpeg', 0.82);
+        }
+        if (outUrl.length > 680000) {
+          var shrink = Math.sqrt(620000 / outUrl.length);
+          var w2 = Math.max(96, Math.round(w * shrink));
           var h2 = Math.max(64, Math.round(h * shrink));
           canvas.width = w2;
           canvas.height = h2;
           ctx2d = canvas.getContext('2d');
           ctx2d.clearRect(0, 0, w2, h2);
           ctx2d.drawImage(img, 0, 0, w2, h2);
-          outUrl = canvas.toDataURL('image/png');
+          outUrl = canvas.toDataURL('image/jpeg', 0.82);
         }
         cb(outUrl);
       };
-      img.onerror = function() { showToast('Gagal memuat gambar', true); };
+      img.onerror = function() { showToast('Gagal memuat berkas gambar', true); };
       img.src = rawUrl;
     };
     reader.readAsDataURL(file);
@@ -7835,26 +8560,36 @@ const CLIENT_COMMAND_SCRIPT = `
 
   qsa('.prm-tpl-chip').forEach(function(btn) {
     btn.addEventListener('click', function() {
-      state.promoTplId = btn.getAttribute('data-prm-tpl') || 'sunburst-fiesta';
+      state.promoTplId = btn.getAttribute('data-prm-tpl') || 'horizon-world-explorer';
       updatePromoLivePreview();
     });
   });
 
-  ['#prmInputBadge', '#prmInputTitle', '#prmInputSubtitle', '#prmInputCta', '#prmInputActionType', '#prmInputScale'].forEach(function(sel) {
+  qsa('.prm-dev-tab').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      state.promoPreviewDevice = btn.getAttribute('data-prm-dev') || 'mobile';
+      updatePromoLivePreview();
+    });
+  });
+
+  [
+    '#prmInputLayoutMode', '#prmInputShowBrand', '#prmInputRibbonStyle', '#prmInputRibbonIcon',
+    '#prmInputBadge', '#prmInputTitle', '#prmInputTitleHighlight', '#prmInputHighlightStyle',
+    '#prmInputSubtitle', '#prmInputChipStyle',
+    '#prmChipOn1', '#prmChipIcon1', '#prmChipLabel1',
+    '#prmChipOn2', '#prmChipIcon2', '#prmChipLabel2',
+    '#prmChipOn3', '#prmChipIcon3', '#prmChipLabel3',
+    '#prmChipOn4', '#prmChipIcon4', '#prmChipLabel4',
+    '#prmInputScenePreset', '#prmInputFrame', '#prmInputScale', '#prmInputOffsetX', '#prmInputOffsetY',
+    '#prmInputCta', '#prmInputCtaStyle', '#prmInputShowSparkles', '#prmInputTargetCourse',
+    '#prmInputStartsAt', '#prmInputEndsAt', '#prmInputActionType', '#prmInputModalBody', '#prmInputModalCta'
+  ].forEach(function(sel) {
     var el = qs(sel);
     if (el) {
       el.addEventListener('input', updatePromoLivePreview);
       el.addEventListener('change', updatePromoLivePreview);
     }
   });
-
-  var prmFrameSel = qs('#prmInputFrame');
-  if (prmFrameSel) {
-    prmFrameSel.addEventListener('change', function() {
-      state.promoPhotoFrame = prmFrameSel.value || 'cutout-float';
-      updatePromoLivePreview();
-    });
-  }
 
   var prmFileIn = qs('#prmPhotoFileInput');
   var prmDropZone = qs('#prmUploadDropZone');
@@ -7866,7 +8601,7 @@ const CLIENT_COMMAND_SCRIPT = `
       var f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
       if (f) compressPromoFileToDataUrl(f, function(url) {
         state.promoImageDataUrl = url;
-        showToast('Foto berhasil dimuat ke pratinjau!');
+        showToast('Gambar Retina berhasil dimuat ke pratinjau!');
         updatePromoLivePreview();
       });
     });
@@ -7874,7 +8609,7 @@ const CLIENT_COMMAND_SCRIPT = `
       var f = prmFileIn.files && prmFileIn.files[0];
       if (f) compressPromoFileToDataUrl(f, function(url) {
         state.promoImageDataUrl = url;
-        showToast('Foto siap ditampilkan!');
+        showToast('Gambar Retina siap ditampilkan!');
         updatePromoLivePreview();
       });
     });
@@ -7884,14 +8619,26 @@ const CLIENT_COMMAND_SCRIPT = `
   if (btnClearPhoto) {
     btnClearPhoto.addEventListener('click', function() {
       state.promoImageDataUrl = '';
+      state.promoImageScale = 100;
+      state.promoImageOffsetX = 0;
+      state.promoImageOffsetY = 0;
       if (prmFileIn) prmFileIn.value = '';
+      if (qs('#prmInputScale')) qs('#prmInputScale').value = '100';
+      if (qs('#prmInputOffsetX')) qs('#prmInputOffsetX').value = '0';
+      if (qs('#prmInputOffsetY')) qs('#prmInputOffsetY').value = '0';
+      if (qs('#prmInputLayoutMode') && qs('#prmInputLayoutMode').value === 'full-banner-image') {
+        qs('#prmInputLayoutMode').value = 'editorial-split';
+      }
       updatePromoLivePreview();
     });
   }
 
   var btnNewPromo = qs('#btnPrmResetNew');
   if (btnNewPromo) {
-    btnNewPromo.addEventListener('click', function() { loadPromoIntoEditor(null); });
+    btnNewPromo.addEventListener('click', function() {
+      loadPromoIntoEditor(null);
+      showToast('Editor siap untuk kampanye baru');
+    });
   }
 
   var btnAllOff = qs('#btnPrmAllOff');
@@ -7899,10 +8646,10 @@ const CLIENT_COMMAND_SCRIPT = `
     btnAllOff.addEventListener('click', function() {
       postOwnerAction({ op: 'promo_toggle', mode: 'activate', id: '__all_off__', active: false }).then(function(r) {
         if (r.ok) {
-          showToast('Semua promosi beranda dimatikan (OFF)');
+          showToast('Semua papan informasi beranda dimatikan (OFF)');
           loadCommandData(true);
         } else {
-          showToast('Gagal mematikan promosi', true);
+          showToast('Gagal mematikan papan informasi', true);
         }
       });
     });
@@ -7912,38 +8659,30 @@ const CLIENT_COMMAND_SCRIPT = `
   if (prmEditorForm) {
     prmEditorForm.addEventListener('submit', function(ev) {
       ev.preventDefault();
-      var titleVal = (qs('#prmInputTitle') && qs('#prmInputTitle').value.trim()) || '';
-      if (!titleVal) { showToast('Judul promosi wajib diisi', true); return; }
-      var actKind = (qs('#prmInputActionType') && qs('#prmInputActionType').value) || 'internal';
-      var extUrl = (qs('#prmInputExternalUrl') && qs('#prmInputExternalUrl').value.trim()) || '';
-      if (actKind === 'external' && extUrl.indexOf('https' + '://') !== 0) {
+      var promoPayload = collectCurrentPromoDraft();
+      if (!promoPayload.title) {
+        showToast('Judul utama papan informasi wajib diisi', true);
+        return;
+      }
+      if (promoPayload.layoutMode === 'full-banner-image' && !promoPayload.imageDataUrl) {
+        showToast('Mode Poster Banner Penuh memerlukan unggahan gambar .PNG / .JPG', true);
+        return;
+      }
+      if (promoPayload.actionType === 'external' && promoPayload.externalUrl.indexOf('https' + '://') !== 0) {
         showToast('Link eksternal wajib diawali protokol aman HTTPS', true);
         return;
       }
-      var promoPayload = {
-        id: state.promoEditId || '',
-        tplId: state.promoTplId || 'sunburst-fiesta',
-        photoFrame: state.promoPhotoFrame || 'cutout-float',
-        badge: (qs('#prmInputBadge') && qs('#prmInputBadge').value.trim()) || 'PROMO CERIA',
-        title: titleVal,
-        subtitle: (qs('#prmInputSubtitle') && qs('#prmInputSubtitle').value.trim()) || '',
-        ctaLabel: (qs('#prmInputCta') && qs('#prmInputCta').value.trim()) || 'Lihat Info',
-        imageDataUrl: state.promoImageDataUrl || '',
-        imageScale: Number((qs('#prmInputScale') && qs('#prmInputScale').value) || 100),
-        actionType: actKind,
-        internalView: (qs('#prmInputInternalView') && qs('#prmInputInternalView').value) || 'scholarships',
-        externalUrl: extUrl,
-        modalBody: (qs('#prmInputModalBody') && qs('#prmInputModalBody').value.trim()) || '',
-        modalFollowType: extUrl ? 'external' : 'internal',
-        active: Boolean(qs('#prmInputMakeActive') && qs('#prmInputMakeActive').checked)
-      };
+      if (promoPayload.startsAt && promoPayload.endsAt && promoPayload.endsAt <= promoPayload.startsAt) {
+        showToast('Waktu berakhir jadwal harus sesudah waktu mulai', true);
+        return;
+      }
       postOwnerAction({ op: 'promo_save', promo: promoPayload }).then(function(r) {
         if (r.ok) {
           state.promoEditId = (r.body && r.body.item && r.body.item.id) || state.promoEditId;
-          showToast(promoPayload.active ? 'Promosi berhasil diterbitkan ke Beranda Murid!' : 'Draf promosi tersimpan!');
+          showToast(promoPayload.active ? 'Papan informasi diterbitkan ke Beranda Murid!' : 'Kampanye disimpan sebagai draf arsip!');
           loadCommandData(true);
         } else {
-          showToast('Gagal menyimpan promosi: ' + ((r.body && r.body.error) || 'periksa input'), true);
+          showToast('Gagal menyimpan kampanye: ' + ((r.body && r.body.error) || 'periksa input'), true);
         }
       });
     });
@@ -7962,20 +8701,29 @@ const CLIENT_COMMAND_SCRIPT = `
       }
       if (act === 'edit' && found) {
         loadPromoIntoEditor(found);
-        showToast('Kampanye dimuat ke editor');
+        showToast('Kampanye dimuat ke Studio');
+      } else if (act === 'duplicate' && pid) {
+        postOwnerAction({ op: 'promo_duplicate', id: pid }).then(function(r) {
+          if (r.ok) {
+            showToast('Salinan kampanye berhasil dibuat!');
+            loadCommandData(true);
+          } else {
+            showToast('Gagal menduplikasi kampanye', true);
+          }
+        });
       } else if (act === 'activate' && pid) {
         postOwnerAction({ op: 'promo_toggle', mode: 'activate', id: pid, active: true }).then(function(r) {
-          if (r.ok) { showToast('Promosi ditayangkan di Beranda!'); loadCommandData(true); }
+          if (r.ok) { showToast('Papan informasi ditayangkan aktif di Beranda!'); loadCommandData(true); }
         });
       } else if (act === 'deactivate' && pid) {
         postOwnerAction({ op: 'promo_toggle', mode: 'activate', id: pid, active: false }).then(function(r) {
-          if (r.ok) { showToast('Promosi disembunyikan dari Beranda'); loadCommandData(true); }
+          if (r.ok) { showToast('Papan informasi disembunyikan dari Beranda'); loadCommandData(true); }
         });
       } else if (act === 'delete' && pid) {
         postOwnerAction({ op: 'promo_delete', id: pid }).then(function(r) {
           if (r.ok) {
             if (state.promoEditId === pid) loadPromoIntoEditor(null);
-            showToast('Kampanye promosi dihapus');
+            showToast('Kampanye dihapus dari pustaka');
             loadCommandData(true);
           }
         });
@@ -8005,6 +8753,7 @@ const CLIENT_COMMAND_SCRIPT = `
     defaultPane = urlFrag;
   }
   switchPane(defaultPane, false);
+  renderPromoStudioPane();
   loadCommandData(false);
 })();
 `;
@@ -8427,115 +9176,389 @@ function renderDashboard(m, cspNonce) {
         </div>
       </div>
 
-      <!-- ==================== WORKSPACE 4B: STUDIO PROMOSI BERANDA (6 TEMPLATE + JPG/PNG) ==================== -->
+      <!-- ==================== WORKSPACE 4B: STUDIO PAPAN INFORMASI & PROMOSI BERANDA V2 ==================== -->
       <div class="fz-workspace-pane" data-pane="promo-hub">
         <div class="cmd-pane-head">
           <div>
-            <h1 class="cmd-pane-title">Studio Promosi Beranda (1 Kartu Eksklusif di Bawah Progres &amp; KelasKu)</h1>
-            <p class="cmd-pane-sub">Kendalikan banner promosi di beranda murid secara instan: pilih 1 dari 6 desain grafis ceria, unggah foto JPG/PNG transparan, dan atur tujuan tombolnya.</p>
+            <h1 class="cmd-pane-title">Studio Papan Informasi &amp; Promosi Beranda v2</h1>
+            <p class="cmd-pane-sub">Arsitektur banner editorial tingkat tinggi: 8 blueprint referensi siap pakai, tipografi dua-nada dengan highlight kuas/kotak 3D, 4 pilar chip ikon vektor, panggung ilustrasi karakter berlapis, dan unggah poster Retina 16:6.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn-soft" id="btnPrmResetNew">${ICONS.plus} Buat Promo Baru</button>
+            <button type="button" class="btn-soft" id="btnPrmResetNew">${ICONS.plus} Kampanye Baru</button>
             <button type="button" class="btn-emergency" id="btnPrmAllOff">Matikan Semua Promo (OFF)</button>
           </div>
         </div>
 
-        <div class="cmd-card" style="padding:12px 16px;margin-bottom:16px;" id="prmMasterStatusBanner">
-          Memeriksa status tayangan promosi beranda...
+        <div class="cmd-card" style="padding:12px 16px;margin-bottom:14px;" id="prmMasterStatusBanner">
+          Memeriksa status tayangan papan informasi beranda...
+        </div>
+
+        <div class="cmd-card prm-preset-bar">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div>
+              <h3 class="cmd-card-title" style="margin:0;"><span>Galeri 8 Blueprint Referensi Eksklusif (1-Klik Terapkan Desain Lengkap)</span></h3>
+              <p class="cmd-card-desc" style="margin:3px 0 0;">Klik salah satu blueprint di bawah untuk langsung mengisi kanvas, pita 3D, highlight judul, pilar chip fitur, karakter ilustrasi, dan tombol CTA — lalu sesuaikan sesuka Anda.</p>
+            </div>
+          </div>
+          <div class="prm-preset-grid" id="prmPresetGalleryHost"></div>
         </div>
 
         <div class="prm-studio-grid">
           <form class="cmd-card" id="prmStudioForm">
-            <h3 class="cmd-card-title"><span id="prmEditorModeLabel">Buat Kampanye Baru</span></h3>
+            <h3 class="cmd-card-title" style="margin-bottom:12px;"><span id="prmEditorModeLabel">Rancang Kampanye Papan Informasi Baru</span></h3>
 
-            <div style="margin-bottom:14px;">
-              <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">1. Pilih Template Desain Grafis Eksklusif &amp; Ceria</label>
-              <div class="prm-tpl-grid">
-                <button type="button" class="prm-tpl-chip is-picked" data-prm-tpl="sunburst-fiesta">
-                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#FFF8D6,#FFD25A);"></span>
-                  <span class="prm-tpl-meta"><b>Mentari Fiesta</b><small>Kuning Ceria &amp; Konfeti</small></span>
+            <!-- BAGIAN 01: TEMA KANVAS & MODE TATA LETAK -->
+            <div class="prm-sec-box">
+              <div class="prm-sec-head">
+                <h4 class="prm-sec-title"><span class="prm-sec-num">01</span><span>Tema Kanvas Editorial &amp; Mode Tata Letak</span></h4>
+              </div>
+              <div class="prm-tpl-grid" style="margin-bottom:10px;">
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="pte-emerald-global">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#FFFDF5,#0D7A52);"></span>
+                  <span class="prm-tpl-meta"><b>Emerald Ujian</b><small>PTE &amp; Landmark</small></span>
                 </button>
-                <button type="button" class="prm-tpl-chip" data-prm-tpl="mint-carnival">
-                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#E6FAF3,#6EE7B7);"></span>
-                  <span class="prm-tpl-meta"><b>Toska Tropis</b><small>Segar &amp; Ombak 3D</small></span>
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="indigo-study-smart">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#F6F7FF,#5538F5);"></span>
+                  <span class="prm-tpl-meta"><b>Indigo Smart</b><small>Tips &amp; Fokus</small></span>
+                </button>
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="lavender-productive">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#FFFDF6,#5846DC);"></span>
+                  <span class="prm-tpl-meta"><b>Krem Produktif</b><small>Krem &amp; Violet</small></span>
+                </button>
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="trilingual-sky-hello">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#F8FBFF,#3B82F6);"></span>
+                  <span class="prm-tpl-meta"><b>3-Bahasa Sky</b><small>Inggris·Jepang·Mandarin</small></span>
+                </button>
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="smart-violet-quad">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#FFFDF7,#6D4AFF);"></span>
+                  <span class="prm-tpl-meta"><b>Pintar 4-Pilar</b><small>Pesawat &amp; Globe</small></span>
+                </button>
+                <button type="button" class="prm-tpl-chip is-picked" data-prm-tpl="horizon-world-explorer">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#EEF5FF,#2563EB);"></span>
+                  <span class="prm-tpl-meta"><b>Global Horizon</b><small>Bola Dunia Deluxe</small></span>
+                </button>
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="world-orbit-gold">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#FDFBF4,#FBBF24);"></span>
+                  <span class="prm-tpl-meta"><b>World Orbit</b><small>Cincin Emas &amp; Navy</small></span>
+                </button>
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="adaptive-mastery-navy">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#FCFBF6,#1E3A8A);"></span>
+                  <span class="prm-tpl-meta"><b>Adaptive Navy</b><small>Level &amp; Kemampuan</small></span>
+                </button>
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="sunburst-fiesta">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#FFF8D6,#FFD25A);"></span>
+                  <span class="prm-tpl-meta"><b>Mentari Fiesta</b><small>Kuning Hangat</small></span>
                 </button>
                 <button type="button" class="prm-tpl-chip" data-prm-tpl="berry-pop">
                   <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#FFF1EE,#FDA4AF);"></span>
-                  <span class="prm-tpl-meta"><b>Sakura Koral</b><small>Hangat &amp; Ceria</small></span>
-                </button>
-                <button type="button" class="prm-tpl-chip" data-prm-tpl="royal-sky">
-                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#EAF4FF,#93C5FD);"></span>
-                  <span class="prm-tpl-meta"><b>Langit Awan 3D</b><small>Beasiswa &amp; Global</small></span>
-                </button>
-                <button type="button" class="prm-tpl-chip" data-prm-tpl="lavender-spark">
-                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#F5F0FF,#C4B5FD);"></span>
-                  <span class="prm-tpl-meta"><b>Ungu Kejora</b><small>Fitur AI &amp; Bintang</small></span>
+                  <span class="prm-tpl-meta"><b>Sakura Koral</b><small>Koral Lembut</small></span>
                 </button>
                 <button type="button" class="prm-tpl-chip" data-prm-tpl="obsidian-gold-vip">
                   <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#27222B,#FACC15);"></span>
-                  <span class="prm-tpl-meta"><b>Hitam Emas VIP</b><small>Kontras Mewah</small></span>
+                  <span class="prm-tpl-meta"><b>Obsidian VIP</b><small>Hitam &amp; Emas</small></span>
+                </button>
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="mint-carnival">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#ECFDF5,#34D399);"></span>
+                  <span class="prm-tpl-meta"><b>Mint Carnival</b><small>Hijau Segar</small></span>
+                </button>
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="sky-breeze">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#EFF6FF,#60A5FA);"></span>
+                  <span class="prm-tpl-meta"><b>Sky Breeze</b><small>Biru Cerah</small></span>
+                </button>
+                <button type="button" class="prm-tpl-chip" data-prm-tpl="lavender-spark">
+                  <span class="prm-tpl-swatch" style="background:linear-gradient(135deg,#F5F3FF,#A78BFA);"></span>
+                  <span class="prm-tpl-meta"><b>Lavender Spark</b><small>Ungu Pastel</small></span>
                 </button>
               </div>
-            </div>
-
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
               <div>
-                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Lencana Kecil Atas</label>
-                <input type="text" id="prmInputBadge" maxlength="36" value="SPESIAL MINGGU INI" placeholder="Mis: EVENT SERU / BEASISWA">
-              </div>
-              <div>
-                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Teks Tombol CTA</label>
-                <input type="text" id="prmInputCta" maxlength="28" value="Cek Sekarang" placeholder="Mis: Ikut Sekarang">
+                <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Mode Tata Letak Papan Informasi</label>
+                <select id="prmInputLayoutMode">
+                  <option value="editorial-split">Banner Editorial Lengkap (Teks + Pilar Chip + Panggung Ilustrasi Kanan)</option>
+                  <option value="compact-strip">Strip Pengumuman Ringkas (Tanpa Deret Chip)</option>
+                  <option value="full-banner-image">Poster Banner Gambar Penuh 16:6 (Unggah Desain .JPG/.PNG Siap Tayang)</option>
+                </select>
               </div>
             </div>
 
-            <div style="margin-bottom:12px;">
-              <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Judul Utama Promosi (Wajib)</label>
-              <input type="text" id="prmInputTitle" maxlength="76" placeholder="Mis: Beasiswa SMA ke Jepang &amp; Amerika Dibuka!">
-            </div>
-
-            <div style="margin-bottom:12px;">
-              <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Subjudul Singkat</label>
-              <input type="text" id="prmInputSubtitle" maxlength="120" placeholder="Mis: Latihan speaking 10 menit sehari bareng Coach AI.">
-            </div>
-
-            <div style="margin-bottom:14px;">
-              <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">2. Foto Pendukung (.JPG atau .PNG Transparan)</label>
-              <div class="prm-upload-drop" id="prmUploadDropZone">
-                <input type="file" id="prmPhotoFileInput" accept="image/png,image/jpeg" style="display:none;">
-                <div style="font-weight:700;font-size:13px;color:var(--text-main);">Klik atau seret foto <code>.PNG</code> / <code>.JPG</code> ke sini</div>
-                <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">Mendukung PNG tanpa background (cutout) maupun foto penuh — otomatis tajam Retina.</div>
+            <!-- BAGIAN 02: BRAND LOCKUP, PITA LENCANA 3D & TIPOGRAFI HIGHLIGHT -->
+            <div class="prm-sec-box">
+              <div class="prm-sec-head">
+                <h4 class="prm-sec-title"><span class="prm-sec-num">02</span><span>Header Brand, Lencana Pita 3D &amp; Tipografi Highlight</span></h4>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;cursor:pointer;">
+                  <input type="checkbox" id="prmInputShowBrand" checked>
+                  <span>Tampilkan Logo FIEZEL</span>
+                </label>
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:8px;">
+
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
                 <div>
-                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Gaya Bingkai Foto</label>
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Gaya Pita Lencana</label>
+                  <select id="prmInputRibbonStyle">
+                    <option value="gold-speech">Pita Bicara Emas 3D</option>
+                    <option value="glass-pill">Kapsul Putih Bersih</option>
+                    <option value="accent-tag">Tag Warna Aksen</option>
+                    <option value="none">Tanpa Pita Lencana</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Ikon 3D Pita</label>
+                  <select id="prmInputRibbonIcon">
+                    <option value="megaphone">Megafon Pengumuman 3D</option>
+                    <option value="lightbulb">Lampu Ide Bersinar 3D</option>
+                    <option value="sparkle">Kilau Bintang Emas</option>
+                    <option value="trophy">Piala Juara Emas</option>
+                    <option value="plane">Pesawat Kertas Biru</option>
+                    <option value="globe">Bola Dunia Mini</option>
+                    <option value="none">Tanpa Ikon</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Teks Pita Atas</label>
+                  <input type="text" id="prmInputBadge" maxlength="44" placeholder="Mis: Raih Skor Terbaik!">
+                </div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1.25fr 0.9fr 0.85fr;gap:8px;margin-bottom:10px;">
+                <div>
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Judul Utama (Awalan)</label>
+                  <input type="text" id="prmInputTitle" maxlength="84" value="Jelajahi Dunia dengan" placeholder="Mis: Kenali lebih dalam tentang">
+                </div>
+                <div>
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Kata Kunci Highlight</label>
+                  <input type="text" id="prmInputTitleHighlight" maxlength="42" value="Bahasa!" placeholder="Mis: PTE! / Terarah">
+                </div>
+                <div>
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Gaya Highlight</label>
+                  <select id="prmInputHighlightStyle">
+                    <option value="brush-underline">Tinta Aksen + Kuas Emas</option>
+                    <option value="tilted-accent">Kotak 3D Miring (PTE)</option>
+                    <option value="gold-pill">Stabilisator Kapsul Emas</option>
+                    <option value="plain">Teks Menyatu Biasa</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Subjudul Pendukung (Opsional)</label>
+                <input type="text" id="prmInputSubtitle" maxlength="140" value="Belajar Inggris, Jepang, dan Mandarin lebih mudah, lebih menyenangkan!" placeholder="Mis: Mulai dari dasar, naik ke level berikutnya bersama FIEZEL!">
+              </div>
+            </div>
+
+            <!-- BAGIAN 03: PILAR FITUR & KEUNGGULAN (0-4 CHIP IKON VEKTOR) -->
+            <div class="prm-sec-box">
+              <div class="prm-sec-head">
+                <h4 class="prm-sec-title"><span class="prm-sec-num">03</span><span>Pilar Keunggulan &amp; Fitur (0–4 Chip Ikon Vektor)</span></h4>
+                <select id="prmInputChipStyle" style="width:auto;min-width:170px;padding:4px 8px;font-size:11.5px;">
+                  <option value="elevated-cards">Kartu Timbul Putih/Pastel</option>
+                  <option value="divider-strip">Garis Pemisah Editorial</option>
+                  <option value="none">Sembunyikan Semua Chip</option>
+                </select>
+              </div>
+              <div class="prm-chip-builder">
+                <div class="prm-chip-row">
+                  <input type="checkbox" id="prmChipOn1" checked title="Aktifkan Chip 1">
+                  <select id="prmChipIcon1">
+                    <option value="brain" selected>Otak AI Adaptif</option>
+                    <option value="flag-en">Bendera Inggris</option>
+                    <option value="flag-ja">Bendera Jepang</option>
+                    <option value="flag-zh">Bendera Mandarin</option>
+                    <option value="target">Target Panah</option>
+                    <option value="chart">Grafik Naik</option>
+                    <option value="calendar">Kalender Jadwal</option>
+                    <option value="checklist">Clipboard Ujian</option>
+                    <option value="bulb">Lampu Tips</option>
+                    <option value="book">Buku Materi</option>
+                    <option value="headset">Headset Audio</option>
+                    <option value="star">Bintang Mutu</option>
+                    <option value="devices">Multi-Perangkat</option>
+                    <option value="grad">Toga Beasiswa</option>
+                    <option value="globe">Bola Dunia</option>
+                    <option value="mic">Mikrofon Suara</option>
+                  </select>
+                  <input type="text" id="prmChipLabel1" maxlength="34" value="Adaptive Learning" placeholder="Label pilar 1">
+                </div>
+                <div class="prm-chip-row">
+                  <input type="checkbox" id="prmChipOn2" checked title="Aktifkan Chip 2">
+                  <select id="prmChipIcon2">
+                    <option value="chart" selected>Grafik Naik</option>
+                    <option value="flag-en">Bendera Inggris</option>
+                    <option value="flag-ja">Bendera Jepang</option>
+                    <option value="flag-zh">Bendera Mandarin</option>
+                    <option value="target">Target Panah</option>
+                    <option value="calendar">Kalender Jadwal</option>
+                    <option value="checklist">Clipboard Ujian</option>
+                    <option value="bulb">Lampu Tips</option>
+                    <option value="brain">Otak AI Adaptif</option>
+                    <option value="book">Buku Materi</option>
+                    <option value="headset">Headset Audio</option>
+                    <option value="star">Bintang Mutu</option>
+                    <option value="devices">Multi-Perangkat</option>
+                    <option value="grad">Toga Beasiswa</option>
+                    <option value="globe">Bola Dunia</option>
+                    <option value="mic">Mikrofon Suara</option>
+                  </select>
+                  <input type="text" id="prmChipLabel2" maxlength="34" value="Progress Real-Time" placeholder="Label pilar 2">
+                </div>
+                <div class="prm-chip-row">
+                  <input type="checkbox" id="prmChipOn3" checked title="Aktifkan Chip 3">
+                  <select id="prmChipIcon3">
+                    <option value="star" selected>Bintang Mutu</option>
+                    <option value="flag-en">Bendera Inggris</option>
+                    <option value="flag-ja">Bendera Jepang</option>
+                    <option value="flag-zh">Bendera Mandarin</option>
+                    <option value="target">Target Panah</option>
+                    <option value="chart">Grafik Naik</option>
+                    <option value="calendar">Kalender Jadwal</option>
+                    <option value="checklist">Clipboard Ujian</option>
+                    <option value="bulb">Lampu Tips</option>
+                    <option value="brain">Otak AI Adaptif</option>
+                    <option value="book">Buku Materi</option>
+                    <option value="headset">Headset Audio</option>
+                    <option value="devices">Multi-Perangkat</option>
+                    <option value="grad">Toga Beasiswa</option>
+                    <option value="globe">Bola Dunia</option>
+                    <option value="mic">Mikrofon Suara</option>
+                  </select>
+                  <input type="text" id="prmChipLabel3" maxlength="34" value="Materi Berkualitas" placeholder="Label pilar 3">
+                </div>
+                <div class="prm-chip-row">
+                  <input type="checkbox" id="prmChipOn4" title="Aktifkan Chip 4">
+                  <select id="prmChipIcon4">
+                    <option value="devices" selected>Multi-Perangkat</option>
+                    <option value="headset">Headset Audio</option>
+                    <option value="flag-en">Bendera Inggris</option>
+                    <option value="flag-ja">Bendera Jepang</option>
+                    <option value="flag-zh">Bendera Mandarin</option>
+                    <option value="target">Target Panah</option>
+                    <option value="chart">Grafik Naik</option>
+                    <option value="calendar">Kalender Jadwal</option>
+                    <option value="checklist">Clipboard Ujian</option>
+                    <option value="bulb">Lampu Tips</option>
+                    <option value="brain">Otak AI Adaptif</option>
+                    <option value="book">Buku Materi</option>
+                    <option value="star">Bintang Mutu</option>
+                    <option value="grad">Toga Beasiswa</option>
+                    <option value="globe">Bola Dunia</option>
+                    <option value="mic">Mikrofon Suara</option>
+                  </select>
+                  <input type="text" id="prmChipLabel4" maxlength="34" value="" placeholder="Label pilar 4 (opsional)">
+                </div>
+              </div>
+            </div>
+
+            <!-- BAGIAN 04: PANGGUNG ILUSTRASI KANAN & UNGGAH GAMBAR RETINA -->
+            <div class="prm-sec-box">
+              <div class="prm-sec-head">
+                <h4 class="prm-sec-title"><span class="prm-sec-num">04</span><span>Ilustrasi Karakter Vektor &amp; Unggah Gambar Retina (.PNG / .JPG)</span></h4>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+                <div>
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Ilustrasi Panggung Kanan Bawaan</label>
+                  <select id="prmInputScenePreset">
+                    <option value="explorer-globe">Penjelajah Dunia, Globe Orbit &amp; Bendera</option>
+                    <option value="scholar-laptop">Siswa Hoodie, Laptop FIEZEL &amp; Buku</option>
+                    <option value="achiever-thumb">Juara Ujian PTE, Jempol &amp; Landmark</option>
+                    <option value="trilingual-bubbles">Globe &amp; Gelembung Hello / こんにちは / 你好</option>
+                    <option value="none">Tanpa Karakter Vektor (Khusus Foto Kustom)</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Bingkai Saat Mengunggah Foto</label>
                   <select id="prmInputFrame">
                     <option value="cutout-float">Cutout Melayang 3D (PNG Transparan)</option>
                     <option value="polaroid-tilt">Polaroid Putih Miring 3D</option>
                     <option value="glass-medallion">Medali Kaca Lingkaran</option>
                     <option value="split-banner">Kartu Foto Samping Penuh</option>
+                    <option value="full-bleed">Bingkai Penuh Halus</option>
                   </select>
                 </div>
+              </div>
+
+              <div class="prm-upload-drop" id="prmUploadDropZone">
+                <input type="file" id="prmPhotoFileInput" accept="image/png,image/jpeg" style="display:none;">
+                <div style="font-weight:800;font-size:12.5px;color:var(--text-main);">Klik atau seret gambar <code>.PNG</code> transparan / poster banner penuh <code>.JPG</code> ke sini</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">Mendukung PNG cutout karakter maupun desain banner lebar 1280px siap tayang (otomatis dioptimalkan tajam Retina hingga ~520 KB).</div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:end;margin-top:9px;">
                 <div>
-                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Ukuran Foto (<span id="prmScaleValLabel">100%</span>)</label>
-                  <input type="range" id="prmInputScale" min="80" max="135" value="100">
+                  <label style="display:block;font-size:11px;font-weight:700;margin-bottom:2px;">Skala (<span id="prmScaleValLabel">100%</span>)</label>
+                  <input type="range" id="prmInputScale" min="70" max="150" value="100">
                 </div>
-                <button type="button" class="btn-soft" id="btnPrmClearPhoto">Hapus Foto</button>
+                <div>
+                  <label style="display:block;font-size:11px;font-weight:700;margin-bottom:2px;">Geser X (<span id="prmOffXValLabel">0px</span>)</label>
+                  <input type="range" id="prmInputOffsetX" min="-40" max="40" value="0">
+                </div>
+                <div>
+                  <label style="display:block;font-size:11px;font-weight:700;margin-bottom:2px;">Geser Y (<span id="prmOffYValLabel">0px</span>)</label>
+                  <input type="range" id="prmInputOffsetY" min="-40" max="40" value="0">
+                </div>
+                <button type="button" class="btn-soft" id="btnPrmClearPhoto">Reset Foto</button>
               </div>
             </div>
 
-            <div style="margin-bottom:14px;">
-              <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">3. Aksi Saat Kartu Diketuk Murid</label>
-              <select id="prmInputActionType" style="margin-bottom:8px;">
-                <option value="internal">Buka Fitur di Dalam Aplikasi FIEZEL</option>
-                <option value="external">Buka Link Eksternal (WhatsApp / Instagram / Website)</option>
-                <option value="modal">Buka Popup Poster Detail Penuh di Aplikasi</option>
-              </select>
+            <!-- BAGIAN 05: TOMBOL CTA, JADWAL TAYANG, TARGET KURSUS & AKSI -->
+            <div class="prm-sec-box">
+              <div class="prm-sec-head">
+                <h4 class="prm-sec-title"><span class="prm-sec-num">05</span><span>Tombol CTA 3D, Penjadwalan Tayang, Target Bahasa &amp; Aksi</span></h4>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;cursor:pointer;">
+                  <input type="checkbox" id="prmInputShowSparkles" checked>
+                  <span>Percikan Sinar Emas</span>
+                </label>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
+                <div>
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Teks Tombol CTA</label>
+                  <input type="text" id="prmInputCta" maxlength="32" value="Mulai Belajar Sekarang" placeholder="Mis: Pelajari Sekarang">
+                </div>
+                <div>
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Warna Tombol CTA</label>
+                  <select id="prmInputCtaStyle">
+                    <option value="auto-theme">Otomatis Sesuai Tema</option>
+                    <option value="emerald-3d">Emerald Hijau 3D</option>
+                    <option value="indigo-gloss">Indigo Ungu Glossy</option>
+                    <option value="navy-editorial">Navy Biru Editorial</option>
+                    <option value="amber-gold">Emas Amber Cerah</option>
+                    <option value="obsidian-dark">Obsidian Hitam Pekat</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Target Bahasa Murid</label>
+                  <select id="prmInputTargetCourse">
+                    <option value="all">Semua Bahasa (Universal)</option>
+                    <option value="en">Khusus Murid Bahasa Inggris</option>
+                    <option value="ja">Khusus Murid Bahasa Jepang</option>
+                    <option value="zh">Khusus Murid Bahasa Mandarin</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+                <div>
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Jadwal Mulai Tayang (Opsional)</label>
+                  <input type="datetime-local" id="prmInputStartsAt">
+                </div>
+                <div>
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Jadwal Berakhir Otomatis (Opsional)</label>
+                  <input type="datetime-local" id="prmInputEndsAt">
+                </div>
+              </div>
+
+              <div style="margin-bottom:8px;">
+                <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Aksi Saat Papan Informasi Diketuk Murid</label>
+                <select id="prmInputActionType">
+                  <option value="internal">Buka Fitur / Halaman di Dalam Aplikasi FIEZEL</option>
+                  <option value="external">Buka Link Eksternal (WhatsApp / Instagram / Website Resmi)</option>
+                  <option value="modal">Buka Popup Poster Detail Informasi Lengkap</option>
+                </select>
+              </div>
 
               <div id="prmFieldInternalWrap" style="margin-bottom:8px;">
-                <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Tujuan Halaman Aplikasi</label>
+                <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Tujuan Halaman Internal FIEZEL</label>
                 <select id="prmInputInternalView">
                   <option value="scholarships">Radar Beasiswa Luar Negeri</option>
+                  <option value="pte">PTE Academic Exam Prep</option>
                   <option value="chat">Kawan Bicara (AI Voice Studio)</option>
                   <option value="classroom">KelasKu</option>
                   <option value="latihan">Pusat Latihan</option>
@@ -8544,8 +9567,9 @@ function renderDashboard(m, cspNonce) {
                   <option value="listening">Listening</option>
                   <option value="speaking">Speaking</option>
                   <option value="reading">Reading</option>
+                  <option value="writing">Writing</option>
                   <option value="kana">Hiragana &amp; Katakana</option>
-                  <option value="pte">PTE Academic</option>
+                  <option value="story">Cerita Interaktif</option>
                   <option value="progress">Peta Progres</option>
                 </select>
               </div>
@@ -8556,37 +9580,49 @@ function renderDashboard(m, cspNonce) {
               </div>
 
               <div id="prmFieldModalWrap" style="display:none;">
-                <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Rincian Informasi di Dalam Popup Poster</label>
-                <textarea id="prmInputModalBody" rows="3" maxlength="600" placeholder="Tuliskan syarat, jadwal event, atau penjelasan lengkap promosi di sini..."></textarea>
+                <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Isi Penjelasan Lengkap di Dalam Popup Poster</label>
+                <textarea id="prmInputModalBody" rows="3" maxlength="600" placeholder="Tuliskan syarat pendaftaran, jadwal webinar/event, atau rincian program secara lengkap..."></textarea>
+                <div style="margin-top:6px;">
+                  <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;">Teks Tombol Lanjutan di Bawah Popup</label>
+                  <input type="text" id="prmInputModalCta" maxlength="32" placeholder="Mis: Daftar Sekarang">
+                </div>
               </div>
             </div>
 
             <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;margin-bottom:14px;cursor:pointer;">
               <input type="checkbox" id="prmInputMakeActive" checked style="width:16px;height:16px;">
-              <span>Langsung tayangkan aktif di Beranda Murid (menggantikan promo aktif sebelumnya)</span>
+              <span>Langsung tayangkan aktif di Beranda Murid (menggantikan papan informasi aktif sebelumnya)</span>
             </label>
 
-            <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:11px 16px;font-size:13.5px;">
-              Simpan &amp; Terbitkan Promosi
+            <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:12px 16px;font-size:13.5px;">
+              Simpan &amp; Terbitkan Papan Informasi
             </button>
           </form>
 
-          <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="prm-preview-sticky">
             <div class="cmd-card">
-              <h3 class="cmd-card-title"><span>Pratinjau Langsung 1:1 di Layar Beranda HP Murid</span></h3>
-              <p class="cmd-card-desc">Posisi persis di bawah kartu <b>Progres | KelasKu</b> dan di atas navigasi hitam <b>Kawan Bicara</b>.</p>
-              <div class="prm-phone-stage">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <h3 class="cmd-card-title" style="margin:0;"><span>Pratinjau Langsung 1:1 Multi-Perangkat</span></h3>
+                <div class="prm-device-tabs">
+                  <button type="button" class="prm-dev-tab is-active" data-prm-dev="mobile">HP (390px)</button>
+                  <button type="button" class="prm-dev-tab" data-prm-dev="desktop">Desktop Lebar</button>
+                  <button type="button" class="prm-dev-tab" data-prm-dev="modal">Popup Detail</button>
+                </div>
+              </div>
+              <p class="cmd-card-desc" style="margin-bottom:10px;">Render vektor &amp; CSS identik 100% dengan posisi di bawah <b>Progres | KelasKu</b> pada aplikasi murid.</p>
+              <div class="prm-phone-stage" id="prmPhoneStageWrap">
                 <div class="prm-phone-mock-bento">
                   <div class="prm-phone-mock-pill">Progres</div>
                   <div class="prm-phone-mock-pill">KelasKu</div>
                 </div>
-                <div class="prm-live-card" id="prmLivePreviewCard" data-tpl="sunburst-fiesta"></div>
+                <div id="prmLivePreviewHost"></div>
                 <div class="prm-phone-mock-dock">● Navigasi Bawah FIEZEL ●</div>
               </div>
+              <div class="prm-diag-strip" id="prmLiveDiagStrip"></div>
             </div>
 
             <div class="cmd-card">
-              <h3 class="cmd-card-title"><span>Pustaka Kampanye Promosi Tersimpan</span></h3>
+              <h3 class="cmd-card-title"><span>Pustaka Kampanye Papan Informasi Tersimpan (Maks 20)</span></h3>
               <div class="prm-saved-list" id="prmSavedCampaignsHost"></div>
             </div>
           </div>
@@ -10314,6 +11350,17 @@ async function handle(request, env, ctx, nowMs) {
           active: Boolean(body.active),
           enabled: Boolean(body.enabled)
         }
+      });
+      if (pRes.state !== 'ok' || !pRes.body || !pRes.body.ok) {
+        return json({ ok: false, error: (pRes.body && (pRes.body.reason || pRes.body.error)) || pRes.state }, pRes.status || 400);
+      }
+      return json(pRes.body, 200);
+    }
+
+    if (op === 'promo_duplicate') {
+      const pRes = await ownerApiFetch(env, '/api/owner/promos', fetchImpl, {
+        method: 'POST',
+        body: { mode: 'duplicate', id: body.id || '' }
       });
       if (pRes.state !== 'ok' || !pRes.body || !pRes.body.ok) {
         return json({ ok: false, error: (pRes.body && (pRes.body.reason || pRes.body.error)) || pRes.state }, pRes.status || 400);

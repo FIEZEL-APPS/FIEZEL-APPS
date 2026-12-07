@@ -1670,8 +1670,115 @@ CRITICAL RELEVANCE MANDATE FOR OPTION 1 (easy / Singkat):
 }
 
 /**
- * Deteksi apakah murid sedang bertanya penjelasan tata bahasa, perbedaan kata, atau mengungkapkan kebingungan.
- * Dalam kasus ini, coach wajib beralih 100% ke bahasa murid (Indonesia/Thai) agar penjelasannya langsung dipahami!
+ * Deteksi apakah murid SECARA EKSPLISIT meminta papan tulis, diagram visual,
+ * latihan soal tertulis, atau penjelasan aturan/konsep mendalam.
+ * Pertanyaan obrolan santai sehari-hari ("Why do you like ramen?", "How was your day?",
+ * "Gimana kabarmu?") TIDAK memicu papan tulis.
+ */
+export function isExplicitWhiteboardRequest(userText) {
+  const raw = String(userText || '').trim();
+  if (!raw) return false;
+  if (/\[WHITEBOARD_REQUEST\]|\[REMEDIATION_DIFFERENT_ANGLE\]/i.test(raw)) return true;
+  const s = raw.toLowerCase();
+  if (
+    /\b(pop[\s-]?up|papan\s*(?:tulis|belajar)|whiteboard|latihan\s+tulis|tulis\s+(?:di\s+papan|langsung)|ajarin\s+tertulis|buka(?:kan|in)?\s+(?:papan|kartu\s+belajar)|tampilkan\s+(?:di\s+)?papan|munculkan\s+latihan|secara\s+visual|dengan\s+diagram|pakai\s+diagram|visually|with\s+a\s+(?:\w+\s+)?diagram|step[\s-]by[\s-]step|read\s*aloud|baca\s*nyaring|tes\s+aku|uji\s+aku|kasih\s+(?:aku\s+)?soal|buatkan\s+(?:aku\s+)?latihan|test\s+me|quiz\s+me)\b/i.test(
+      s
+    )
+  ) {
+    return true;
+  }
+  if (
+    /\b(tolong\s+(?:jelas(?:in|kan)|ajar(?:in|kan)|bahas|terangkan|uraikan|gambarkan)|bisa\s+(?:jelas(?:in|kan)|ajar(?:in|kan))|coba\s+(?:jelas(?:in|kan)|ajar(?:in|kan))|jelas(?:in|kan)\s+(?:dong|lebih\s+lanjut|detail|bedanya|perbedaan|tentang|kenapa|gimana|cara|rumus|aturan|pola|arti)|ajar(?:in|kan)\s+(?:aku|dong|lebih\s+lanjut|cara|tentang|rumus|grammar|partikel|tense|kanji|hanzi|nada)|apa\s+(?:bedanya|perbedaan|fungsi\s+dari)|bedanya\s+.+\s+(?:sama|dan|dengan|vs|atau)\s+|perbedaan\s+antara\s+|cara\s+(?:menggunakan|memakai|menulis|menghitung|menyelesaikan|melipat)\s+|gimana\s+cara\s+(?:pakai|pake|menulis|tulis|hitung|kerja)\s+|bagaimana\s+cara\s+(?:pakai|menggunakan|menulis|menghitung|membedakan)\s+|kapan\s+(?:kita\s+|harus\s+)?(?:pakai|pake|menggunakan)\s+|kenapa\s+(?:tadi\s+|kalimatku\s+|itu\s+)?salah|mengapa\s+(?:tadi\s+|itu\s+)?salah|hitung(?:lah)?\s+|tentukan\s+(?:nilai|luas|volume|keliling|hasil)|selesaikan\s+persamaan|setarakan\s+reaksi|jaring[- ]?jaring\s+(?:kubus|balok)|explain\s+(?:to\s+me|the\s+difference|how\s+to|why|more|further)|teach\s+me\s+(?:how|about|more)|can\s+you\s+(?:explain|teach)|what\s+is\s+the\s+difference\s+between|how\s+do\s+i\s+(?:use|write|conjugate)|why\s+is\s+(?:my\s+sentence|that|it)\s+wrong)\b/i.test(
+      s
+    )
+  ) {
+    return true;
+  }
+  if (
+    /(?:詳しく教えて|文法を教えて|違いを教えて|ホワイトボードで|説明して|使い方を教えて)/u.test(raw) ||
+    /(?:教我一下|详细讲讲|解释一下|有什么区别|怎么写这个字|用白板)/u.test(raw) ||
+    /(?:ช่วยอธิบาย|สอนหน่อย|ต่างกันยังไง|อธิบายบนกระดาน)/u.test(raw)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function isNegativeWhiteboardDeclineServer(userText) {
+  const raw = String(userText || '').trim();
+  if (!raw) return false;
+  const s = raw.toLowerCase();
+  return (
+    /\b(nggak\s*(?:usah|perlu|dulu|mau)?|gak\s*(?:usah|perlu|dulu|mau)?|enggak\s*(?:usah|perlu|dulu)?|jangan\s*(?:dulu|sekarang)?|nanti\s+aja|lanjut\s+(?:ngobrol|cerita|chat|bicara)|ngobrol\s+aja|skip\s+dulu|udah\s+paham|sudah\s+ngerti|no\s+thanks?|not\s+now|no\s+need|just\s+(?:chat|keep\s+talking|continue)|later|skip)\b/i.test(
+      s
+    ) ||
+    /(?:いいえ|大丈夫|そのままで|続けよう|今はいい|不用了|先不用|继续聊|不用讲|ไม่ต้อง|คุยต่อเลย)/u.test(raw)
+  );
+}
+
+export function isAffirmativeWhiteboardConsentServer(userText) {
+  const raw = String(userText || '').trim();
+  if (!raw || isNegativeWhiteboardDeclineServer(raw)) return false;
+  const s = raw
+    .toLowerCase()
+    .replace(/[!?.।,，。！？~]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!s) return false;
+  const words = s.split(' ').filter(Boolean);
+  const mentionsTeachOrBoard =
+    /\b(jelas\w*|ajar\w*|papan|whiteboard|explain|teach|show\s+me|break\s+it\s+down|lebih\s+lanjut)\b/i.test(s) ||
+    /(?:教えて|説明して|お願い|讲一下|教我|อธิบาย)/u.test(raw);
+  if (words.length > 10 && !mentionsTeachOrBoard) return false;
+  const affirmativeSequenceRe =
+    /^(?:(?:iya+|ya+|yap|yup|yoi|boleh|mau|ayo|oke|ok|okay|sip|gas|silakan|yes|yeah|yep|sure|alright|aight)(?:\s+(?:iya+|ya+|boleh|mau|ayo|oke|ok|okay|sip|sure|please|do|go\s+ahead|banget|dong|deh|aja|saja|lah|nih|kak|mochi|sensei|coach|bro))*)(?:\s+(?:tolong\s+|coba\s+|lanjut\s+)?(?:jelas\w*|ajar\w*|bahas\w*|terang\w*|buka\w*|tampil\w*|explain|teach|show)(?:\s+(?:aku|me|it|dong|deh|aja|saja|lebih\s+lanjut|further|more|on\s+the\s+whiteboard|di\s+papan(?:\s+tulis)?))*)?$/i;
+  return (
+    affirmativeSequenceRe.test(s) ||
+    /^(?:boleh\s+jelas\w*|mau\s+dijelas\w*|lanjut\s+jelas\w*|coba\s+jelas\w*|tolong\s+jelas\w*|jelas\w*\s+dong|ajar\w*\s+dong|buka\s+aja|tampil\w*\s+aja|please\s+do|go\s+ahead|teach\s+me|explain\s+please|show\s+me|let'?s\s+do\s+it)(?:\s+(?:dong|kak|mochi|sensei|coach|please|deh|aja|saja|lebih\s+lanjut|di\s+papan(?:\s+tulis)?))?$/i.test(
+      s
+    ) ||
+    (words.length <= 8 && mentionsTeachOrBoard && /\b(iya|ya|boleh|mau|oke|ok|yes|yeah|sure|please|ayo|coba)\b/i.test(s)) ||
+    /^(?:はい|うん|ええ|いいよ|いいですよ|お願いします|お願い|教えて|詳しく教えて|ぜひ)(?:[！!。、\s]*(?:いいよ|教えて|詳しく教えて|お願いします|お願い|先生))?[！!。、？?~\s]*$/u.test(
+      raw
+    ) ||
+    /^(?:好|好的|好呀|好啊|行|可以|可以啊|教我吧|讲一下吧|来吧|好嘞)(?:[！!。，\s]*(?:可以|教我|教我吧|讲讲|讲一下吧|老师))?[！!。，？?~\s]*$/u.test(raw) ||
+    /^(?:ใช่|ได้|ได้เลย|เอาสิ|เอาเลย|โอเค|อธิบายเลย|สอนเลย)(?:[\s!！]*(?:ครับ|ค่ะ|นะ|อธิบายเลย|สอนเลย))*[！!.?\s]*$/u.test(raw)
+  );
+}
+
+export function didAiOfferFurtherExplanationServer(aiText) {
+  const combined = String(aiText || '').trim();
+  if (!combined) return false;
+  const s = combined.toLowerCase();
+  return (
+    /\b(want\s+me\s+to\s+(?:explain|break\s+it\s+down|show|teach)|would\s+you\s+like\s+(?:me\s+to\s+explain|a\s+quick\s+breakdown|to\s+see\s+it\s+on\s+the\s+whiteboard|more\s+explanation)|shall\s+i\s+(?:explain|open\s+the\s+whiteboard|show\s+you)|should\s+i\s+explain|on\s+the\s+whiteboard|mau\s+(?:aku|saya|gua|kakak)?\s*(?:jelas(?:in|kan)|ajar(?:in|kan)|bahas|buka(?:kan)?\s+papan)|ingin\s+(?:dijelaskan|dibahas)\s+lebih\s+lanjut|perlu\s+(?:aku\s+)?jelas(?:in|kan)|di\s+papan\s+tulis)\b/i.test(
+      s
+    ) ||
+    /(?:もっと詳しく説明しようか|ホワイトボードで説明しようか|詳しく教えようか|説明する？|教えようか？|要不要我详细讲讲|需要我用白板讲一下吗|要我多解释一下吗|想让我细讲吗|ให้ช่วยอธิบายเพิ่มเติมไหม|เปิดกระดานอธิบายไหม)/u.test(
+      combined
+    ) ||
+    (/[?？]\s*$/.test(combined) &&
+      /\b(more\s+natural\s+to\s+say|instead\s+of\b|better\s+to\s+say|you\s+can\s+say|small\s+grammar\s+tip|quick\s+tip|lebih\s+(?:tepat|pas|alami)\s+(?:pakai|bilang)|harusnya\s+pakai)\b|(?:正しくは|じゃなくて|って言うともっと自然|应该说|更自然)/iu.test(
+        combined
+      ))
+  );
+}
+
+export function isGenuineLearnerStruggleServer(userText) {
+  const raw = String(userText || '').trim();
+  if (!raw) return false;
+  const s = raw.toLowerCase();
+  return (
+    /\b(aku\s+(?:masih\s+)?(?:bingung|nggak\s+paham|gak\s+paham|belum\s+paham|nggak\s+ngerti|gak\s+ngerti|pusing)|masih\s+(?:bingung|belum\s+paham|gak\s+ngerti)|kenapa\s+bisa\s+gitu|i\s+(?:really\s+|still\s+)?don'?t\s+(?:understand|get\s+it)|i'?m\s+(?:so\s+|still\s+)?confused)\b/i.test(
+      s
+    ) ||
+    /(?:ぜんぜんわからない|まだよくわからない|どういう意味か分からない|我还是不懂|完全没搞懂|งงมาก|ยังไม่เข้าใจเลย)/u.test(raw)
+  );
+}
+
+/**
+ * Deteksi apakah murid sedang bertanya penjelasan tata bahasa, perbedaan kata, atau mengungkapkan kebingungan
+ * (dipakai pada mode tutor_coach eksplisit).
  */
 export function isExplanationQuestion(userText) {
   const s = String(userText || '').toLowerCase();
@@ -2169,7 +2276,7 @@ async function executePartnerTurnCore(ctx, streamHooks = null) {
   }
   const forcePopup = Boolean(body.forcePopup) || /\[WHITEBOARD_REQUEST\]/i.test(rawUserInput);
   const isRemediationRequest = /\[REMEDIATION_DIFFERENT_ANGLE\]/i.test(rawUserInput);
-  const userText = rawUserInput
+  let userText = rawUserInput
     .replace(/\[WHITEBOARD_REQUEST\]\s*/gi, '')
     .replace(/\[REMEDIATION_DIFFERENT_ANGLE\]\s*/gi, '')
     .trim() || rawUserInput;
@@ -2191,11 +2298,26 @@ async function executePartnerTurnCore(ctx, streamHooks = null) {
   const boardExplanationLocale = explicitCourseExplain ? targetLang : locale;
   const targetLocaleName = WHITEBOARD_LOCALE_LABELS[boardExplanationLocale] || WHITEBOARD_LOCALE_LABELS[locale] || 'Indonesian (Bahasa Indonesia)';
 
+  const personaId = cleanSpokenText(body.personaId || '').toLowerCase();
+  const rawScenarioId = cleanSpokenText(body.scenarioId || '').toLowerCase();
+  const isSswSensei = personaId === 'ssw_sensei' || rawScenarioId.startsWith('scen_ssw_');
+  const isClinicalExaminer =
+    Boolean(body.isCambridge) ||
+    personaId === 'dr_julian' ||
+    personaId === 'cambridge_examiner' ||
+    rawScenarioId.startsWith('scen_pte') ||
+    rawScenarioId.startsWith('scen_ielts');
   const requestedSwitchMode = forcePopup ? '' : detectCallModeSwitchIntent(userText);
   const effectiveCallMode =
-    requestedSwitchMode || (body.callMode === 'casual_chat' ? 'casual_chat' : 'tutor_coach');
+    requestedSwitchMode ||
+    (body.callMode === 'tutor_coach'
+      ? 'tutor_coach'
+      : body.callMode === 'casual_chat'
+        ? 'casual_chat'
+        : isSswSensei || isClinicalExaminer
+          ? 'tutor_coach'
+          : 'casual_chat');
 
-  const personaId = cleanSpokenText(body.personaId || '').toLowerCase();
   const activePopupTargetText = cleanSpokenText(body.activePopupTargetText || '').slice(0, 600);
   const activePopupMode = cleanSpokenText(body.activePopupMode || '').slice(0, 80);
   const isReadAloudPopupActive =
@@ -2207,8 +2329,6 @@ async function executePartnerTurnCore(ctx, streamHooks = null) {
           : ' Reference and evaluate directly against this visible screen exercise.'
       }`
     : '';
-  const rawScenarioId = cleanSpokenText(body.scenarioId || '').toLowerCase();
-  const isSswSensei = personaId === 'ssw_sensei' || rawScenarioId.startsWith('scen_ssw_');
 
   // MANDATE #3: Deterministic Unapologetic Refusal if User Demands AI Switch Language
   if (!isSswSensei && !forcePopup && detectLanguageSwitchDemand(userText, targetLang)) {
@@ -2280,8 +2400,32 @@ async function executePartnerTurnCore(ctx, streamHooks = null) {
         .filter(Boolean)
         .join('\n')
     : '';
+  const historyLines = normalizeHistory(body.history);
+  const lastAiInHistory = [...historyLines].reverse().find((h) => h.speaker === 'ai');
+  const lastUserInHistory = [...historyLines].reverse().find((h) => h.speaker === 'user');
+  const lastAiOfferedBoard = didAiOfferFurtherExplanationServer(lastAiInHistory?.text || '');
+  const isConsentTriggeredBoard =
+    !forcePopup &&
+    !boardOnly &&
+    lastAiOfferedBoard &&
+    isAffirmativeWhiteboardConsentServer(userText);
+  if (isConsentTriggeredBoard && (lastUserInHistory?.text || lastAiInHistory?.text)) {
+    userText = lastUserInHistory?.text
+      ? `Penjelasan grammar untuk kalimat "${lastUserInHistory.text}"${
+          lastAiInHistory?.text ? ` (${lastAiInHistory.text})` : ''
+        }`
+      : `Penjelasan grammar dari percakapan: ${lastAiInHistory.text}`;
+  }
+
   const isProfanityTurn = !forcePopup && !boardOnly && detectProfanityOrTrashTalk(userText);
-  const isExplanationTurn = forcePopup || boardOnly || hasBoardFollowUpContext || isExplanationQuestion(userText);
+  const isExplanationTurn =
+    forcePopup ||
+    boardOnly ||
+    hasBoardFollowUpContext ||
+    isExplicitWhiteboardRequest(userText) ||
+    isConsentTriggeredBoard ||
+    isGenuineLearnerStruggleServer(userText) ||
+    (effectiveCallMode === 'tutor_coach' && isExplanationQuestion(userText));
 
   const PERSONA_DISPLAY_MAP = {
     dr_julian: 'Dr. Julian',
@@ -2302,7 +2446,6 @@ async function executePartnerTurnCore(ctx, streamHooks = null) {
   const scenarioTitle = cleanSpokenText(body.scenarioTitle || 'Free Talk').slice(0, 100);
   const learnerDossier =
     typeof body.learnerDossier === 'string' ? body.learnerDossier.slice(0, 1800) : '';
-  const historyLines = normalizeHistory(body.history);
 
   const bypassBoardCache = Boolean(body.noCache || body.skipCache || body.forceFresh);
   const isCacheableStandaloneBoard =
@@ -2378,9 +2521,13 @@ async function executePartnerTurnCore(ctx, streamHooks = null) {
 - Communicate in clear Bahasa Indonesia mixed with key Japanese exam words (Kanji/Kana + romaji + meaning). NEVER lecture the candidate for speaking Indonesian.
 - Always point to exact OTAFF Ver 5.1 PDF pages (Hal. 1-91), the 13 Angka Emas, or Wakai Papa trap contrasts (such as yukkuri, kaifuu, seisan vs seisou). Remember April 2026 Allergen Law (OTAFF Ver 5.1): 9 item Wajib Label (termasuk kurumi/kenari & cashew nut/kacang mede sebagai ke-9), sementara pistachio (viral Coklat Dubai) mengisi slot ke-20 pada 20 Anjuran Label (bukan wajib label).`
     : effectiveCallMode === 'casual_chat'
-      ? `[CURRENT CALL MODE: CASUAL HANGOUT CHAT ("casual_chat")]:
-- The learner wants a chill, fun, street-real casual conversation like talking to a close friend.
-- Do NOT open the teaching whiteboard popup (keep uiAction.actionType="none" or "switch_call_mode") UNLESS the learner explicitly asks you to explain a grammar rule or open the popup!`
+      ? `[CURRENT CALL MODE: NATURAL TWO-WAY CONVERSATION ("casual_chat" — DEFAULT)]:
+- Talk WITH the learner like a warm, witty close friend having a real two-way conversation, NOT like a classroom lecturer! Respond naturally to their story, topic, or question first.
+- INLINE VERBAL GRAMMAR RECAST + CONSENT OFFER: If "${userText}" contains a grammar, particle, conjugation, tense, or tone mistake:
+  1) Keep uiAction.actionType="none" (NEVER force-open the whiteboard popup unprompted during casual chat!).
+  2) React naturally to what they meant, briefly tell them the natural phrasing directly inside your spoken "aiReply" (e.g. "Oh nice! Quick tip though, say 'I went there yesterday' instead of 'I go yesterday'" / "ちなみに今のは『食べました』って言うともっと自然だよ" / "顺便提一句，说‘我昨天去了’会更自然哦"), AND gently ask at the end if they want you to explain it further on the whiteboard or just keep chatting!
+  3) In "replies", make Option 1 ("easy") a clean natural continuation / ECHO REDEMPTION using the corrected phrase, Option 2 ("mission") accepting the whiteboard offer ("Yes, please explain it on the whiteboard!" / "うん、ホワイトボードで詳しく教えて！" / "好呀，用白板给我细讲一下吧！"), and Option 3 ("rescue") continuing the casual chat ("Got it, thanks! Let's keep chatting.").
+- If "${userText}" has NO grammar mistake, simply enjoy the two-way conversation and ask a natural follow-up question!`
       : `[CURRENT CALL MODE: ACTIVE MENTOR & TUTOR ("tutor_coach")]:
 - MANDATORY LIVE GRAMMAR/TONE INTERCEPTION: If "${userText}" has ANY grammar, particle, conjugation, tone, or stiff translation mistake:
   1) Call it out immediately with sharp, funny mentor sarcasm (if they admit confusion, switch to razor-clear coaching).
@@ -2759,10 +2906,9 @@ JSON only: {"aiReply":"...","aiReplyTranslation":"...","diagnosis":{"ok":true,"m
   } else if (
     effectiveCallMode === 'casual_chat' &&
     actionType === 'open_learning_popup' &&
-    !isExplanationTurn &&
-    !/\b(pop[\s-]?up|papan tulis|latihan tulis|jelasin|jelaskan|ajarin|bedah|contoh)\b/i.test(userText)
+    !isExplanationTurn
   ) {
-    // In casual_chat mode, never interrupt with unrequested popups
+    // In casual_chat mode, never interrupt with unrequested popups until learner requests or answers YES
     actionType = 'none';
   }
 
