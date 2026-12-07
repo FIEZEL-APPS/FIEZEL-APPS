@@ -16337,7 +16337,7 @@ html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-water-rebound {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
-  height: 100% !important;
+  block-size: 100% !important;
   pointer-events: none !important;
   z-index: 0 !important;
 }
@@ -16658,7 +16658,7 @@ html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-water-rebound {
 
 .fz-prm-scene-svg {
   width: 100% !important;
-  height: 100% !important;
+  block-size: 100% !important;
   display: block !important;
   overflow: visible !important;
   filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.10)) !important;
@@ -16688,7 +16688,7 @@ html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-water-rebound {
   position: relative !important;
   z-index: 1 !important;
   max-width: 100% !important;
-  max-height: 100% !important;
+  max-block-size: 100% !important;
   object-fit: contain !important;
   display: block !important;
 }
@@ -16709,7 +16709,7 @@ html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-water-rebound {
 
 .fz-promo-visual[data-frame="polaroid-tilt"] img {
   width: 100% !important;
-  height: 100% !important;
+  block-size: 100% !important;
   object-fit: cover !important;
   border-radius: 8px !important;
 }
@@ -16728,7 +16728,7 @@ html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-water-rebound {
 
 .fz-promo-visual[data-frame="glass-medallion"] img {
   width: 100% !important;
-  height: 100% !important;
+  block-size: 100% !important;
   object-fit: cover !important;
 }
 
@@ -16744,7 +16744,7 @@ html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-water-rebound {
 .fz-promo-visual[data-frame="split-banner"] img,
 .fz-promo-visual[data-frame="full-bleed"] img {
   width: 100% !important;
-  height: 100% !important;
+  block-size: 100% !important;
   object-fit: cover !important;
 }
 
