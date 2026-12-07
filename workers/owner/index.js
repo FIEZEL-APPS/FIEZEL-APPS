@@ -4131,9 +4131,13 @@ body.fz-cmd-body main {
 .prm-sec-box {
   border: 1px solid var(--card-border);
   background: var(--bg-subtle);
+  color: var(--text-main);
   border-radius: 15px;
   padding: 13px 14px;
   margin-bottom: 13px;
+}
+.prm-sec-box label {
+  color: var(--text-main);
 }
 .prm-sec-head {
   display: flex;

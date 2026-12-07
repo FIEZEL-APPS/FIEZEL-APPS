@@ -56,7 +56,7 @@ export const BYTE_LIMITS = Object.freeze({
   '/api/username/check': 1024,
   '/api/username/claim': 1024,
   '/api/promos/active': 512,
-  '/api/owner/promos': 262144,
+  '/api/owner/promos': 1048576, // 1 MB untuk poster/cutout Retina PNG/JPG hingga 720 KB dataURL + metadata Studio Promosi v2
   // --- endpoint fase ini -----------------------------------------------------
   '/api/auth/anon': 512,
   '/api/auth/claim': 2048,

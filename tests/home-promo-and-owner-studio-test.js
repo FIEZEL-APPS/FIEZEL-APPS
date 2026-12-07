@@ -215,6 +215,37 @@ function makeDummyD1() {
   assert.strictEqual(liveNow.json.activePromo.id, 'prm-2');
   assert.strictEqual(liveNow.json.activePromo.tplId, 'mint-carnival');
 
+  // Regression: Retina 460 KB PNG dataURL (> old 256 KB schema limit) MUST succeed through mw-guard & Owner BFF!
+  const retinaPngHeader = Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+    0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
+    0x89
+  ]);
+  const retinaPngPad = Buffer.alloc(345000, 0x41);
+  const retinaPngDataUrl = 'data:image/png;base64,' + Buffer.concat([retinaPngHeader, retinaPngPad]).toString('base64');
+  assert.ok(retinaPngDataUrl.length > 440000 && retinaPngDataUrl.length < 700000, 'Fixture PNG Retina harus > 440 KB');
+  const saveRetina = await callApi('POST', '/api/owner/promos', {
+    mode: 'upsert',
+    promo: {
+      id: 'prm-retina-460k',
+      tplId: 'pte-emerald-global',
+      badge: 'Raih Skor Terbaik!',
+      title: 'Kenali lebih dalam tentang PTE!',
+      titleHighlight: 'PTE!',
+      highlightStyle: 'tilted-accent',
+      ctaLabel: 'Pelajari Sekarang',
+      imageDataUrl: retinaPngDataUrl,
+      actionType: 'internal',
+      internalView: 'pte',
+      active: true
+    }
+  }, true);
+  assert.strictEqual(saveRetina.status, 200, 'Unggahan gambar Retina > 256 KB (460 KB) wajib diterima tanpa 413 payload too large');
+  assert.strictEqual(saveRetina.json.ok, true);
+  assert.strictEqual(saveRetina.json.activePromo.id, 'prm-retina-460k');
+
   /* ========================================================================
      3. JEMBATAN BFF STUDIO PROMOSI DI DASHBOARD OWNER (`workers/owner/index.js`)
      ======================================================================== */
