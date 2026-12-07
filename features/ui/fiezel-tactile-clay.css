@@ -291,6 +291,10 @@ html body.has-home-today .bottomnav,
   box-sizing: border-box !important;
   view-transition-name: bottomnav !important;
   overflow: visible !important;
+  touch-action: pan-y !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -webkit-touch-callout: none !important;
 }
 
 /* Liquid Bulge + Dynamic Meniscus Fillets — Obsidian Black Pane (Mobile Hardware Dock) */
@@ -348,6 +352,22 @@ html body.has-home-today .bottomnav,
   left: 0;
   width: 0;
   opacity: 0;
+}
+
+/* Tactile Hold-and-Drag Scrubbing State (Zero-Lag Finger Tracking + Liquid Glass Lens) */
+.bottomnav.is-scrubbing .nav-active-pill,
+.bottomnav.is-scrubbing #navActivePill {
+  transition: opacity 0.12s ease !important;
+  background: radial-gradient(ellipse at 50% 18%, rgba(255, 255, 255, 0.24) 0%, rgba(245, 184, 65, 0.16) 56%, rgba(24, 22, 25, 0.04) 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(245, 184, 65, 0.14) !important;
+}
+
+.bottomnav.is-scrubbing .nav.is-scrub-hover:not(.nav-kaiwa-crown) .fz-i {
+  transform: translateY(-5px) scale(1.13) !important;
+}
+
+.bottomnav.is-scrubbing .nav.nav-kaiwa-crown.is-scrub-hover .kaiwa-crown-dome {
+  transform: scale(1.08) translateY(-2px) !important;
 }
 
 html body.fz-lesson-mode nav.bottomnav,
@@ -13121,8 +13141,7 @@ html body .fz-sch-portal .fz-sch-filter-btn.is-tips-tab.is-active {
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  animation: fzSchCardIn 260ms var(--sch-spring) both;
-  animation-delay: calc(var(--sch-idx, 0) * 28ms);
+  animation: none;
   transition: transform 220ms var(--sch-spring), border-color 200ms ease, box-shadow 220ms ease;
 }
 
@@ -15767,6 +15786,31 @@ header.topbar .fz-topbar-wave-apron {
 
 header.topbar.is-scrolled .fz-topbar-wave-apron {
   filter: drop-shadow(0 6px 14px rgba(43, 25, 31, 0.12)) !important;
+}
+
+/* Instant Hide on Scroll Down / Instant Reveal on Scroll Up — Keep ONLY 3D Wave Apron */
+html:not(.fz-booting) body:not(.fz-teacher-mode) header.topbar > :not(.fz-topbar-wave-apron) {
+  transition: none !important;
+}
+
+html:not(.fz-booting) body:not(.fz-teacher-mode) header.topbar.is-scroll-down {
+  pointer-events: none !important;
+}
+
+html:not(.fz-booting) body:not(.fz-teacher-mode) header.topbar.is-scroll-down > :not(.fz-topbar-wave-apron),
+html:not(.fz-booting) body:not(.fz-teacher-mode) header.topbar.is-scroll-down > :not(.fz-topbar-wave-apron) * {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+html:not(.fz-booting) body:not(.fz-teacher-mode) header.topbar.is-scroll-down .fz-topbar-wave-apron,
+html:not(.fz-booting) body:not(.fz-teacher-mode) header.topbar.is-scroll-down .fz-topbar-wave-svg {
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: block !important;
 }
 
 header.topbar .fz-topbar-wave-svg {

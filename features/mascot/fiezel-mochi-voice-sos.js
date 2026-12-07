@@ -54,7 +54,7 @@
   var NON_TAP_SELECTOR = '#fzMochiThoughtBubble, #fzMochiVoiceUnder, #fzMochiCardToggle, #fzMochiConnBanner, .fz-mochi-card-toggle, .fz-mochi-conn-banner, .quiz-topbar, .options, .option';
   var MOCHI_ENABLED_STORAGE_KEY = 'fz_mochi_sos_enabled';
   var DIRECT_KEY_COOLDOWN_MS = 65000;
-  var OPENING_AUDIO_WATCHDOG_MS = 2200;
+  var OPENING_AUDIO_WATCHDOG_MS = 7000;
 
   function getDailySosUsage() {
     try {
@@ -174,6 +174,9 @@
     'mochi-sos.toast-insufficient': 'Gem belum cukup ({balance}/{cost} Gem). Selesaikan latihan untuk kumpulkan Gem!',
     'mochi-sos.toast-refund': 'Panggilan singkat: {cost} Gem dikembalikan',
     'mochi-sos.toast-cashback': 'Sugoi! Jawaban benar: Cashback +{reward} Gem didapatkan!',
+    'mochi-sos.intro-title': 'Bantuan Suara Langsung Mochi!',
+    'mochi-sos.intro-body': 'Jika merasa bingung saat latihan, cukup ketuk Mochi untuk berdiskusi dan meminta panduan suara tanpa merusak kuis!',
+    'mochi-sos.intro-btn': 'Paham, Mulai Latihan!',
     'mochi-sos.guide-rule-prefix': 'Tips dari Mochi: ',
     'mochi-sos.guide-concept-prefix': 'Pertanyaan ini melatih konsep "{concept}". Perhatikan pola kata kerja atau partikel penanda ya!',
     'mochi-sos.guide-default': 'Mochi siap bantu! Coba perhatikan partikel penunjuk waktu atau arah di kalimat ini ya!',
@@ -202,7 +205,7 @@
     'mochi-sos.toggle-off-badge': 'OFF',
     'mochi-sos.toast-disabled': 'Bantuan suara Mochi dinonaktifkan',
     'mochi-sos.toast-out-of-gems': 'Gem belum cukup untuk soal berikutnya. Bantuan Mochi ditutup aman.',
-    'mochi-sos.modal-confirm-title': 'Mochi Voice',
+    'mochi-sos.modal-confirm-title': 'Bantuan Suara Mochi SOS',
     'mochi-sos.modal-confirm-body': 'Mochi akan membedah soal ini langsung dengan suara AI Gemini Live. Biaya: 10 Gem (Saldo kamu: {balance} Gem). Bonus Cashback: Jika jawabanmu benar di soal ini, kamu dapat cashback +5 Gem!',
     'mochi-sos.modal-confirm-cancel': 'Batal',
     'mochi-sos.modal-confirm-ok': 'Gunakan 10 Gem & Mulai',
@@ -698,7 +701,7 @@
     var doc = getDoc();
     if (!doc) return null;
     var st = _connStatus.state || 'idle';
-    if (st === 'idle' || st === 'connected' || st === 'connecting' || st === 'reconnecting' || !isMochiEnabledFromStorage() || isExamLocked()) {
+    if (st === 'idle' || st === 'connected' || !isMochiEnabledFromStorage() || isExamLocked()) {
       removeConnectionBannerInternal();
       return null;
     }
@@ -1253,7 +1256,6 @@
 
     var binHz = effSr / 512;
     var rumblePower = 1e-12;
-    var f0ChestPower = 1e-12;
     var vocalSpecPower = 1e-12;
     var highSpecPower = 1e-12;
     var peakNeighborhood = 0;
@@ -1266,13 +1268,9 @@
       var p = re[b] * re[b] + im[b] * im[b];
       powBins[b] = p;
       var hz = b * binHz;
-      if (hz >= 25 && hz < 165) {
+      if (hz >= 25 && hz < 185) {
         rumblePower += p;
-      }
-      if (hz >= 85 && hz <= 365) {
-        f0ChestPower += p;
-      }
-      if (hz >= 185 && hz <= 3500) {
+      } else if (hz >= 260 && hz <= 3500) {
         vocalSpecPower += p;
       } else if (hz > 3500) {
         highSpecPower += p;
@@ -1289,14 +1287,13 @@
     }
 
     var vocalToRumble = vocalSpecPower / (rumblePower + 1e-9);
-    var f0ToVocalRatio = f0ChestPower / (vocalSpecPower + f0ChestPower + 1e-9);
     var singleToneConcentration = peakNeighborhood / (vocalSpecPower + rumblePower + 1e-9);
     var spectralFlatness = flatBins > 0
       ? (Math.exp(logSum / flatBins) / (arithSum / flatBins))
       : 1;
 
-    // Normalized autocorrelation R(tau) across human fundamental pitch F0 (85 Hz - 350 Hz)
-    var minLag = Math.max(12, Math.floor(effSr / 350));
+    // Normalized autocorrelation R(tau) across human fundamental pitch F0 (85 Hz - 380 Hz)
+    var minLag = Math.max(12, Math.floor(effSr / 380));
     var maxLag = Math.min(avail - 16, Math.ceil(effSr / 85));
     var pitchCorr = 0;
     if (maxLag > minLag && avail >= 128) {
@@ -1322,28 +1319,23 @@
     }
 
     var noiseKind = 'none';
-    if (zcr > 0.24 || spectralFlatness > 0.56 || (highSpecPower > vocalSpecPower * 1.35 && pitchCorr < 0.38)) {
+    if (zcr > 0.25 || spectralFlatness > 0.64 || (highSpecPower > vocalSpecPower * 1.45 && pitchCorr < 0.35)) {
       noiseKind = 'wind_broadband';
-    } else if (vocalToRumble < 1.15 || vocalRatio < 0.44) {
+    } else if (vocalToRumble < 1.05 || vocalRatio < 0.42) {
       noiseKind = 'vehicle_rumble';
-    } else if (singleToneConcentration > 0.80 && spectralFlatness < 0.10 && zcr > 0.035) {
+    } else if (singleToneConcentration > 0.84 && spectralFlatness < 0.08 && zcr > 0.04) {
       noiseKind = 'horn_siren';
-    } else if (f0ToVocalRatio < 0.055) {
-      // Rejects cat meows (~450-900Hz F0), bird chirps, whistles, squeaks & high-pitched non-human sounds lacking 85-365Hz chest fundamental!
-      noiseKind = 'animal_high_pitch';
     }
 
     var isHumanSpeech =
       noiseKind === 'none' &&
-      rms >= 0.011 &&
-      vocalRms >= 0.0075 &&
-      vocalRatio >= 0.52 &&
-      vocalToRumble >= 1.25 &&
-      f0ToVocalRatio >= 0.055 &&
+      rms >= 0.0085 &&
+      vocalRms >= 0.0058 &&
+      vocalRatio >= 0.50 &&
+      vocalToRumble >= 1.15 &&
       zcr >= 0.011 &&
-      zcr <= 0.23 &&
-      pitchCorr >= 0.34 &&
-      singleToneConcentration <= 0.80;
+      zcr <= 0.24 &&
+      (pitchCorr >= 0.28 || (vocalRatio >= 0.62 && singleToneConcentration <= 0.82));
 
     return {
       isHumanSpeech: isHumanSpeech,
@@ -2315,9 +2307,8 @@
       '4. HARAM MUTLAK menyebut huruf opsi ("A", "B", "C", "D"), posisi ("pertama", "kedua", "ketiga", "terakhir", "atas", "bawah"), atau mengucapkan/mengeja kata/frasa jawaban yang benar sebelum peserta menjawab!',
       '5. Jika peserta menebak secara lisan ("apakah yang ini?"), JANGAN langsung membenarkan ("iya betul!"). Ajak ia menguji: "Coba cek pakai konsep tadi, apakah bentuk itu sudah pas dengan kalimatnya? Kalau yakin, langsung ketuk pilihannya di layar ya!"',
       '6. Pada sesi Writing (menulis): jangan menuliskan kalimat jadi untuk disalin peserta; tanyakan ide kalimatnya dengan bahasa anak SMP dan ajak ia menyusun kata-katanya sendiri.',
-      '7. KEKEBALAN SUARA BISING, HEWAN, & KENDARAAN (ANTI-NGASAL): Abaikan sepenuhnya suara non-ucapan seperti meongan kucing/hewan, deru motor/mobil, klakson, angin, kipas, TV, batuk, atau gumaman samar. DILARANG KERAS menebak maksud atau menganggap suara bising/hewan/gumaman sebagai jawaban peserta! Jika ucapan peserta terdengar samar, bising, atau tidak nyambung dengan teks soal di layar, katakan jujur dalam 1 kalimat singkat: "Suaramu kurang jelas ketutup suara sekitar, coba ucapkan lagi bagian soal yang bikin bingung ya."',
-      '8. HARAM MEMBENARKAN SEBELUM KLIK TOMBOL: Kamu BUKAN penilai jawaban lisan! Sebelum peserta benar-benar mengetuk pilihan di layar, DILARANG KERAS mengucapkan "Benar!", "Betul sekali!", "Tepat!", atau memvalidasi tebakan suara sebagai jawaban yang benar.',
-      '9. KUALITAS PEDAGOGIS TINGGI: Selalu dengarkan alasan atau kebingungan spesifik peserta lebih dulu, beri 1 analogi konkret sehari-hari yang sederhana (maksimal 2 kalimat singkat), dan ajak peserta menguji pilihannya sendiri di layar.'
+      '7. KEKEBALAN SUARA BISING & KENDARAAN: Abaikan sepenuhnya suara bising latar belakang (motor, mobil, klakson, angin, kipas angin, TV, ketukan meja, atau batuk). DILARANG menebak kata atau merespons suara non-manusia. Hanya tanggapi ucapan suara manusia dari peserta; bila suara peserta tertutup bising dan tidak jelas, minta ia mengulangi pertanyaannya dengan ramah dalam 1 kalimat singkat.',
+      '8. KUALITAS PEDAGOGIS TINGGI: Selalu dengarkan alasan atau kebingungan spesifik peserta lebih dulu, validasi usahanya dengan hangat, beri 1 analogi konkret sehari-hari yang membuat konsepnya langsung klik di kepala, dan akhiri dengan 1 pertanyaan pemantik ringan.'
     ];
     return lines.filter(Boolean).join('\n');
   }
@@ -2464,29 +2455,6 @@
     return { status: 'not_found_in_stem', clue_text: clue };
   }
 
-  function isNoiseOrGibberishTranscript(rawText) {
-    var raw = String(rawText || '').trim();
-    if (!raw) return true;
-    // Bracketed ASR noise tags like [noise], [music], <noise>, (laughter)
-    if (/^(?:\[[^\]]*\]|\([^\)]*\)|<[^>]*>|\*[^\*]*\*|\.+|,|-|\?)+$/i.test(raw)) return true;
-    var cleaned = raw.replace(/\[[^\]]*\]|\([^\)]*\)|<[^>]*>/g, ' ').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
-    if (!cleaned) return true;
-    // Reject animal onomatopoeia, vehicle rumble syllables & single-vowel throat clears
-    if (/^(?:meow+|miaw+|meong+|ngeong+|pus+|guk+|woof+|ngeng+|brum+|brm+|tin+|tot+|ehm+|hmm+|uh+|um+|ah+|eh+|oh+|ha+|hi+|he+|ho+|ss+|sh+|psst+)$/i.test(cleaned)) {
-      return true;
-    }
-    var hasCjkOrThai = /[\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FAF]/.test(cleaned);
-    if (!hasCjkOrThai && cleaned.length < 3) return true;
-    return false;
-  }
-
-  function transcriptPrematurelyPraisesAnswer(text) {
-    if (_activeCall && _activeCall.answered) return false;
-    var tx = normalizeForLeak(text);
-    if (!tx) return false;
-    return /\b(jawabanmu\s+(?:sudah\s+)?(?:benar|betul|tepat)|pilihanmu\s+(?:sudah\s+)?(?:benar|betul|tepat)|betul\s+sekali\s+jawaban|tepat\s+sekali\s+jawaban|your\s+answer\s+is\s+correct|that\s+is\s+the\s+correct\s+answer)\b/i.test(tx);
-  }
-
   function enforceLeakGuard(q) {
     if (!_ws || _ws.readyState !== 1) return;
     _leakGuardHits++;
@@ -2590,7 +2558,6 @@
       var next = !!enabled;
 
       if (next) {
-        try { warmAudioContext(); } catch (_) {}
         var currentBalance = getGemBalance();
         var hasFreeQuota = getDailySosUsage().count < DAILY_FREE_SOS_LIMIT;
         if (!isLocalEnv() && !hasFreeQuota && !opts.useDailyFree && currentBalance < GEM_MIN_START_BALANCE) {
@@ -3471,10 +3438,12 @@
       scrim.id = 'fzMochiSosConfirmScrim';
       scrim.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
 
-      var titleText = t('mochi-sos.modal-confirm-title', 'Mochi Voice');
-      var bodyHtml = '10 Gem · Saldo: <span id="fzMochiModalBalance" style="font-weight:800;color:#0F172A;">' + currentBalance + '</span>';
+      var titleText = t('mochi-sos.modal-confirm-title', 'Bantuan Suara Mochi SOS');
+      var bodyHtml = t('mochi-sos.modal-confirm-body', 'Mochi akan membedah soal ini langsung dengan suara AI Gemini Live. Biaya: 10 Gem (Saldo kamu: {balance} Gem). Bonus Cashback: Jika jawabanmu benar di soal ini, kamu dapat cashback +5 Gem!', {
+        balance: '<span id="fzMochiModalBalance" style="font-weight:700;color:#0F172A;">' + currentBalance + '</span>'
+      });
       var cancelBtnText = t('mochi-sos.modal-confirm-cancel', 'Batal');
-      var confirmBtnText = t('mochi-sos.modal-confirm-ok', 'Mulai');
+      var confirmBtnText = t('mochi-sos.modal-confirm-ok', 'Gunakan 10 Gem & Mulai');
       var gemSvg = (root.FiezelIcons && root.FiezelIcons.inline) ? root.FiezelIcons.inline('gem', 22) : '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#0284C7" stroke-width="1.9"><polygon points="6.5,4.2 17.5,4.2 21,9.5 12,20.4 3,9.5"/></svg>';
 
       scrim.innerHTML = [
@@ -3922,19 +3891,11 @@
               return;
             }
             var tx = '';
-            var bestConf = 1;
-            var hasFinal = false;
             for (var i = event.resultIndex || 0; i < event.results.length; i++) {
-              var alt = event.results[i][0];
-              if (!alt) continue;
-              if (event.results[i].isFinal) hasFinal = true;
-              if (typeof alt.confidence === 'number' && alt.confidence > 0) {
-                bestConf = Math.min(bestConf, alt.confidence);
-              }
-              tx += alt.transcript;
+              tx += event.results[i][0].transcript;
             }
             var clean = String(tx || '').replace(/\s+/g, ' ').trim();
-            if (!hasFinal || bestConf < 0.62 || isNoiseOrGibberishTranscript(clean)) return;
+            if (!clean || (clean.length < 2 && !/[^\x00-\x7F]/.test(clean))) return;
             accumulated = clean;
             self._setVoiceVisualizerUserSpeaking(true);
             _lastUserSpeechAt = Date.now();
@@ -4164,11 +4125,11 @@
                 _consecutiveSpeechFrames = 0;
                 return;
               }
-              var minRms = _modelTurnInProgress ? 0.015 : 0.0125;
-              // Strict human-speech-only check: NEVER allow raw vehicle/engine/cat/fan noise to open burst
+              var minRms = _modelTurnInProgress ? 0.011 : 0.0065;
+              // Strict human-speech-only check: NEVER allow raw vehicle/engine/fan RMS to bypass v.isHumanSpeech
               if (v.isHumanSpeech && v.rms >= minRms) {
                 _consecutiveSpeechFrames++;
-                if (_consecutiveSpeechFrames >= 3) {
+                if (_consecutiveSpeechFrames >= 2) {
                   _userAskedConceptOnCurrent = true;
                   _awaitingOpeningModelTurn = false;
                   if (_openingModelTurnTimer) { clearTimeout(_openingModelTurnTimer); _openingModelTurnTimer = null; }
@@ -4238,11 +4199,11 @@
                 }
               } catch (_) {}
             },
-            positiveSpeechThreshold: 0.66,
-            negativeSpeechThreshold: 0.42,
-            minSpeechMs: 160,
-            redemptionMs: 420,
-            preSpeechPadMs: 320,
+            positiveSpeechThreshold: 0.52,
+            negativeSpeechThreshold: 0.35,
+            minSpeechMs: 96,
+            redemptionMs: 448,
+            preSpeechPadMs: 384,
             submitUserSpeechOnPause: false,
             getStream: function () { return Promise.resolve(filteredVadStream || stream); },
             pauseStream: function () { return Promise.resolve(); },
@@ -4313,18 +4274,19 @@
                 var isMobVad = typeof navigator !== 'undefined' &&
                   (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints || 0) > 1);
                 var silenceEndFrames = isMobVad ? 18 : 20;
-                var frameBand = (rms >= 0.010 && frame && frame.length > 0) ? classifyAcousticFrame(frame, 16000) : null;
-                if (frameBand && frameBand.noiseKind !== 'none' && rms >= 0.014) {
+                var frameBand = (rms >= 0.0028 && frame && frame.length > 0) ? classifyAcousticFrame(frame, 16000) : null;
+                if (frameBand && frameBand.noiseKind !== 'none' && rms >= 0.015) {
                   self._setVoiceVisualizerNoiseShield(frameBand.noiseKind);
                   sileroSpeechStreak = 0;
                   return;
                 }
-                var isSpeechDetected = pSpeech >= 0.66 && rms >= 0.012 && !!(frameBand && frameBand.isHumanSpeech);
+                var humanBandClean = !!(frameBand && (frameBand.isHumanSpeech || (frameBand.noiseKind === 'none' && frameBand.vocalRatio >= 0.50 && frameBand.zcr >= 0.011 && frameBand.zcr <= 0.24)));
+                var isSpeechDetected = pSpeech >= 0.50 && rms >= 0.0032 && humanBandClean;
                 if (isSpeechDetected) {
                   _sileroLastSpeechProbAt = Date.now();
                   sileroSpeechStreak++;
                   sileroSilenceStreak = 0;
-                  if (sileroSpeechStreak >= 4) {
+                  if (sileroSpeechStreak >= 2) {
                     _userAskedConceptOnCurrent = true;
                     _userAudioBurstActive = true;
                     _lastUserSpeechAt = Date.now();
@@ -4517,16 +4479,16 @@
         var langNameM = mochiLangDisplayName(curLocM);
         if (curLocM === 'th') {
           openingInstruction = playedInstant
-            ? '[ระบบ: ชวน "' + learnerName + '" ดูภาพรวมของโจทย์ ("' + snap.stem + '") สั้นๆ 1-2 ประโยค ระดับมัธยมต้น ห้ามเฉลยคำตอบ!]'
-            : '[ระบบ: ทักทาย "' + learnerName + '" สั้นๆ อย่างอบอุ่น แล้วชวนอ่านโจทย์ ("' + snap.stem + '") 1-2 ประโยค ระดับมัธยมต้น ห้ามเฉลยคำตอบ!]';
+            ? '[ระบบ: คุณเพิ่งทักทาย "' + learnerName + '" ไปแล้ว อธิบายภาพรวมของโจทย์บนหน้าจอ ("' + snap.stem + '") ด้วยภาษาง่ายๆ ระดับมัธยมต้น 1 ประโยคสั้นๆ โดยห้ามชี้คำใบ้แคบๆ หรือเฉลยคำตอบ เพื่อให้ "' + learnerName + '" ลองอ่านและคิดด้วยตัวเองก่อน!\n' + detailsBlock + ']'
+            : '[ระบบ: นักเรียนชื่อ "' + learnerName + '" เพิ่งเข้าสู่รอบฝึกซ้อม ทักทาย "' + learnerName + '" ทันทีด้วยเสียงอบอุ่นเป็นกันเอง แล้วชวนดูภาพรวมของโจทย์บนหน้าจอ ("' + snap.stem + '") ด้วยภาษาง่ายๆ ระดับมัธยมต้น โดยห้ามชี้คำใบ้แคบๆ หรือเฉลยคำตอบ เพื่อให้ "' + learnerName + '" ลองคิดเองก่อน!\n' + detailsBlock + ']';
         } else if (curLocM === 'id') {
           openingInstruction = playedInstant
-            ? '[SISTEM: Langsung ajak "' + learnerName + '" memahami maksud soal di layar ("' + snap.stem + '") dalam 1-2 kalimat santai bahasa SMP tanpa membocorkan kunci!]'
-            : '[SISTEM: Sapa hangat "Halo ' + learnerName + '!" lalu dalam 1-2 kalimat singkat bahasa SMP ajak ia memperhatikan soal di layar ("' + snap.stem + '") tanpa memberi bocoran jawaban!]';
+            ? '[SISTEM: Kamu baru saja menyapa "' + learnerName + '" melalui audio pembuka. Langsung ajak "' + learnerName + '" memperhatikan maksud umum butir di layar ("' + snap.stem + '") dengan bahasa anak SMP yang santai dan mudah dimengerti. JANGAN langsung menunjuk kata/kalimat kunci atau memberikan hint sempit yang membuat opsi mudah ditebak agar "' + learnerName + '" membaca dan mencoba berpikir sendiri dulu! DILARANG mengulang sapaan "Halo" dan DILARANG KERAS membocorkan kunci!\n' + detailsBlock + ']'
+            : '[SISTEM: Peserta bernama "' + learnerName + '" baru saja masuk. Awali dengan menyapa hangat ("Halo ' + learnerName + '!") dalam 1 kalimat singkat yang ramah, lalu dengan bahasa anak SMP yang santai ajak "' + learnerName + '" memperhatikan maksud umum butir di layar ("' + snap.stem + '"). JANGAN langsung menunjuk kata/kalimat kunci atau memberikan hint sempit di awal agar "' + learnerName + '" membaca dan mencoba berpikir sendiri dulu! DILARANG KERAS membocorkan kunci!\n' + detailsBlock + ']';
         } else {
           openingInstruction = playedInstant
-            ? '[SYSTEM: Briefly invite "' + learnerName + '" in 1-2 simple sentences in ' + langNameM + ' to understand the question ("' + snap.stem + '") without leaking the answer!]'
-            : '[SYSTEM: Greet "' + learnerName + '" warmly in 1-2 short sentences in ' + langNameM + ' and invite them to read ("' + snap.stem + '") without leaking the answer!]';
+            ? '[SYSTEM: You just greeted "' + learnerName + '" with an opening audio. Immediately invite "' + learnerName + '" in warm, clear ' + langNameM + ' (middle-school level simplicity) to understand the overall point on screen ("' + snap.stem + '"). Do NOT give away narrow clue words or the answer — let "' + learnerName + '" read and think first! Reply 100% in ' + langNameM + '.\n' + detailsBlock + ']'
+            : '[SYSTEM: Learner "' + learnerName + '" just joined. Greet "' + learnerName + '" warmly in 1 brief friendly sentence in ' + langNameM + ', then ask them in clear, simple ' + langNameM + ' to read the question on screen ("' + snap.stem + '") and think through what it asks. NEVER leak the answer key! Speak 100% in ' + langNameM + '.\n' + detailsBlock + ']';
         }
         try {
           _ws.send(JSON.stringify({
@@ -4670,31 +4632,22 @@
           _outTranscript = '';
         }
 
-        // Deteksi suara murid dari transkrip input server Gemini Live (terpagar Silero VAD + Anti-Noise Filter)
+        // Deteksi suara murid dari transkrip input server Gemini Live (terpagar Silero VAD)
         if (sc.inputTranscription && sc.inputTranscription.text && String(sc.inputTranscription.text).trim()) {
-          var inChunk = String(sc.inputTranscription.text);
-          if (!isNoiseOrGibberishTranscript(inChunk) && (!_sileroVadActive || (Date.now() - _sileroLastSpeechProbAt) < 2500)) {
+          if (!_sileroVadActive || (Date.now() - _sileroLastSpeechProbAt) < 3500) {
             _lastUserSpeechAt = Date.now();
             _silencePromptFired = false;
             _pendingFollowupBillable = true;
             self._setVoiceVisualizerUserSpeaking(true);
             if (_silenceTimer) { clearTimeout(_silenceTimer); _silenceTimer = null; }
-          } else if (isNoiseOrGibberishTranscript(inChunk) && _openingTurnCompletedForQ && !(_activeCall && _activeCall.answered)) {
-            // Suppress bogus AI model turn triggered by cat/vehicle/ambient noise!
-            stopAllActiveAudioSources();
-            _modelTurnInProgress = false;
-            return;
           }
         }
 
-        // Leak guard & Anti-False-Praise guard: cegah Mochi membocorkan kunci ATAU membenarkan suara ngasal sebelum tombol diklik!
+        // Leak guard: transkrip keluaran model diperiksa incremental per giliran.
         if (sc.outputTranscription && sc.outputTranscription.text) {
           _outTranscript += ' ' + sc.outputTranscription.text;
           if (_outTranscript.length > 1200) _outTranscript = _outTranscript.slice(-1200);
-          if (transcriptLeaks(_outTranscript, getActiveQuestion(q)) || transcriptPrematurelyPraisesAnswer(_outTranscript)) {
-            enforceLeakGuard(q);
-            return;
-          }
+          if (transcriptLeaks(_outTranscript, getActiveQuestion(q))) enforceLeakGuard(q);
         }
 
         if (sc.modelTurn && sc.modelTurn.parts) {
@@ -4777,11 +4730,11 @@
       var source = ctx.createBufferSource();
       source.buffer = buffer;
 
-      // Jitter lead adaptif: 30ms untuk chunk pertama (respons terasa instan),
-      // 60ms saat aliran berjalan dan sempat kosong (underrun) agar tidak pecah.
+      // Jitter lead adaptif: 55ms untuk chunk pertama (respons terasa instan tanpa glitch),
+      // 90ms saat aliran berjalan dan sempat kosong (underrun) agar suara mulus bebas putus-putus.
       var now = ctx.currentTime;
-      var lead = _firstChunkPending ? 0.03 : 0.06;
-      if (_nextAudioPlayTime < now + 0.01) _nextAudioPlayTime = now + lead;
+      var lead = _firstChunkPending ? 0.055 : 0.09;
+      if (_nextAudioPlayTime < now + 0.012) _nextAudioPlayTime = now + lead;
       var startAt = _nextAudioPlayTime;
       _nextAudioPlayTime = startAt + buffer.duration;
       if (_firstChunkPending && _activeCall) { _activeCall.firstAudioAt = Date.now(); }
@@ -4900,7 +4853,7 @@
     _fallbackSpeechTurn: function (q) {
       var self = this;
       if (!this.isCallActive() || typeof fetch !== 'function') return;
-      if ((_ws && _ws.readyState === 1 && _ws.__fzSetupComplete) || _activeAudioSources.length > 0) return;
+      if ((_ws && _ws.readyState <= 1) || _activeAudioSources.length > 0) return;
       var activeQ = getActiveQuestion(q) || q;
       var guidance = String(this.buildSocraticGuidance(activeQ) || '').trim();
       if (!guidance) return;
@@ -4918,23 +4871,8 @@
       if (endpoints.indexOf(renderTtsUrl) === -1) endpoints.push(renderTtsUrl);
 
       var tryNext = function (idx) {
-        if (!self.isCallActive() || _activeAudioSources.length > 0) return;
-        if (_ws && _ws.readyState === 1 && _ws.__fzSetupComplete) return;
-        if (idx >= endpoints.length) {
-          // Final clean fallback via FiezelVoiceSay neural voice if server TTS line is unavailable
-          try {
-            if (root && root.FiezelVoiceSay && typeof root.FiezelVoiceSay.say === 'function') {
-              self._setVoiceVisualizerSpeaking(true);
-              self._updateMochiMascotPose('greet');
-              Promise.resolve(root.FiezelVoiceSay.say(guidance, { speed: 1.0, suppressSubtitles: true }))
-                .finally(function () {
-                  self._setVoiceVisualizerSpeaking(false);
-                  self._updateMochiMascotPose('idle');
-                });
-            }
-          } catch (_) {}
-          return;
-        }
+        if (idx >= endpoints.length || !self.isCallActive()) return;
+        if ((_ws && _ws.readyState <= 1) || _activeAudioSources.length > 0) return;
         var url = endpoints[idx];
         var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         if (_fallbackTtsAbort) {
@@ -5401,7 +5339,7 @@
       var titleText = isOn
         ? t('mochi-sos.toggle-on-title', 'Turn off Mochi voice help')
         : t('mochi-sos.toggle-off-title', 'Turn on Mochi voice help');
-      var labelText = 'Mochi';
+      var labelText = t('mochi-sos.toggle-label', 'Mochi Help');
       var stateText = isOn ? 'ON' : 'OFF';
       var stateSig = (isOn ? '1:' : '0:') + stateText + ':' + titleText;
       if (btn.getAttribute('data-mochi-sig') === stateSig) return;
@@ -5452,7 +5390,6 @@
       if (existing) {
         if (card.contains(existing)) {
           this._syncCardToggleUi(existing, isOn);
-          this.renderUnderMochiVoiceVisualizer(isOn);
           return existing;
         }
         existing.remove();
@@ -5483,7 +5420,6 @@
         var curQ = getActiveQuestion(activeQ);
         var currentlyOn = isMochiEnabledFromStorage();
         if (!currentlyOn) {
-          try { playChime('connect'); } catch (_) {}
           // Langsung aktifkan Mochi SOS & merespons seketika tanpa modal penghalang!
           var activated = self.setMochiEnabled(true, { userConfirmed: true });
           if (!activated) {
@@ -5500,19 +5436,9 @@
         }
       };
       card.appendChild(btn);
-      this.renderUnderMochiVoiceVisualizer(isOn);
       try {
         if (!this.isCallActive()) {
           prewarmLiveSession(false);
-          if (typeof setTimeout === 'function' && root && root.document && typeof root.document.addEventListener === 'function') {
-            setTimeout(function () {
-              try {
-                if (!self.isCallActive() && doc.getElementById('fzMochiCardToggle')) {
-                  openHotSocket(getActiveQuestion(activeQ));
-                }
-              } catch (_) {}
-            }, 320);
-          }
         }
       } catch (_) {}
       return btn;
@@ -5523,7 +5449,6 @@
       if (!doc) return;
       var existing = doc.getElementById('fzMochiCardToggle');
       if (existing) existing.remove();
-      this.renderUnderMochiVoiceVisualizer(false, { destroy: true });
     },
 
     // UI Mount: Resting paws removed per user instruction
@@ -5558,59 +5483,54 @@
       for (var i = 0; i < allBubbles.length; i++) allBubbles[i].remove();
     },
 
-    // UI Mount: Flowing Across Voice Visualizer right beneath Mochi (OFF = Dark Gray, ON = Butter Yellow)
-    renderUnderMochiVoiceVisualizer: function (visible, opts) {
+    // UI Mount: Two-Way Duplex Voice Visualizer (Mochi AI Wave <-> Live Silero Status <-> User Mic Wave)
+    renderUnderMochiVoiceVisualizer: function (visible) {
       var doc = getDoc();
       if (!doc) return;
-      opts = opts || {};
 
       var existing = doc.getElementById('fzMochiVoiceUnder');
-      if (opts.destroy) {
-        if (existing) existing.remove();
+      if (!visible) {
+        if (existing) {
+          try { if (existing.parentElement && existing.parentElement.classList) existing.parentElement.classList.remove('has-voice-under'); } catch (_) {}
+          existing.remove();
+        }
+        try {
+          var staleHosts = doc.querySelectorAll('.has-voice-under');
+          for (var sh = 0; sh < staleHosts.length; sh++) staleHosts[sh].classList.remove('has-voice-under');
+        } catch (_) {}
         return;
       }
 
       var slot = findMascotHost();
-      if (!slot) {
-        if (!visible && existing) existing.remove();
-        return;
-      }
+      if (!slot) return;
 
-      var isLive = !!visible;
+      var isSideStage = !!(slot.classList && slot.classList.contains('fz-paw-side'));
+      if (!isSideStage && slot.classList) slot.classList.add('has-voice-under');
+
       if (existing) {
         if (slot.contains(existing)) {
-          if (isLive) {
-            existing.classList.add('is-live');
-            existing.classList.remove('is-off');
-          } else {
-            existing.classList.remove('is-live');
-            existing.classList.add('is-off');
-          }
-          if (isLive && _activeAudioSources.length > 0) {
+          if (_activeAudioSources.length > 0) {
             existing.classList.add('is-speaking');
             if (!_userSpeakingNow) existing.classList.remove('is-user-speaking');
           } else {
             existing.classList.remove('is-speaking');
-            if (isLive && _userSpeakingNow) existing.classList.add('is-user-speaking');
+            if (_userSpeakingNow) existing.classList.add('is-user-speaking');
             else existing.classList.remove('is-user-speaking');
           }
-          if (!isLive) existing.classList.remove('is-noise-filtered');
           this._syncVisualizerStatusLabel(existing);
           return;
         }
+        try { if (existing.parentElement && existing.parentElement.classList) existing.parentElement.classList.remove('has-voice-under'); } catch (_) {}
         existing.remove();
       }
 
       slot.style.position = 'relative';
       slot.style.overflow = 'visible';
-
-      var isSideStage = !!(slot.classList && slot.classList.contains('fz-paw-side'));
       var wave = doc.createElement('div');
       wave.id = 'fzMochiVoiceUnder';
       wave.className = 'fz-mochi-voice-under fz-duplex-visualizer' +
         (isSideStage ? ' is-side-stage' : '') +
-        (isLive ? ' is-live' : ' is-off') +
-        (isLive && _activeAudioSources.length > 0 ? ' is-speaking' : (isLive && _userSpeakingNow ? ' is-user-speaking' : ''));
+        (_activeAudioSources.length > 0 ? ' is-speaking' : (_userSpeakingNow ? ' is-user-speaking' : ''));
       wave.setAttribute('aria-label', t('mochi-sos.call-title', 'Bantuan Suara Mochi'));
       wave.setAttribute('title', t('mochi-sos.call-close-title', 'Ketuk untuk tutup panggilan'));
 
@@ -5620,53 +5540,89 @@
         ? t('mochi-sos.vis-mochi', 'Mochi bicara · Sela saja')
         : (_userSpeakingNow ? t('mochi-sos.vis-user', 'Suaramu masuk') : t('mochi-sos.vis-listen', 'Mendengarkan'));
 
-      var envL = [5, 7, 9, 11, 13, 15, 16, 15, 13, 11, 9, 11, 14, 16];
-      var envR = [16, 14, 11, 9, 11, 13, 15, 16, 15, 13, 11, 9, 7, 5];
-      var barsL = '';
-      for (var li = 0; li < envL.length; li++) {
-        barsL += '<span class="sw-bar m-bar b-' + (li + 1) + '" style="--i:' + li + ';--h:' + envL[li] + 'px"></span>';
-      }
-      var barsR = '';
-      for (var ri = 0; ri < envR.length; ri++) {
-        var idx = envL.length + ri;
-        barsR += '<span class="sw-bar u-bar b-' + (idx + 1) + '" style="--i:' + idx + ';--h:' + envR[ri] + 'px"></span>';
-      }
-
       wave.innerHTML = [
         '<span class="fz-sw-pill fz-duplex-pill" aria-hidden="true">',
         '  <span class="fz-sw-chan fz-sw-chan-mochi">',
         '    <svg class="fz-sw-arc fz-sw-arc-l" viewBox="0 0 12 18" fill="none"><path class="sw-wave-out" d="M5.4 2C1.8 5.4 1.8 12.6 5.4 16" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path class="sw-wave-in" d="M9.4 4.6C7 6.8 7 11.2 9.4 13.4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>',
         '    <span class="fz-sw-tag">' + mochiTag + '</span>',
-        '    <span class="fz-sw-bars fz-sw-bars-mochi">' + barsL + '</span>',
+        '    <span class="fz-sw-bars fz-sw-bars-mochi">',
+        '      <span class="sw-bar m-bar b-1"></span>',
+        '      <span class="sw-bar m-bar b-2"></span>',
+        '      <span class="sw-bar m-bar b-3"></span>',
+        '      <span class="sw-bar m-bar b-4"></span>',
+        '    </span>',
         '  </span>',
         '  <span class="fz-sw-divider"></span>',
         '  <span class="fz-sw-chan fz-sw-chan-user">',
-        '    <span class="fz-sw-bars fz-sw-bars-user">' + barsR + '</span>',
+        '    <span class="fz-sw-bars fz-sw-bars-user">',
+        '      <span class="sw-bar u-bar b-5"></span>',
+        '      <span class="sw-bar u-bar b-6"></span>',
+        '      <span class="sw-bar u-bar b-7"></span>',
+        '      <span class="sw-bar u-bar b-8"></span>',
+        '    </span>',
         '    <span class="fz-sw-tag">' + userTag + '</span>',
         '    <svg class="fz-sw-arc fz-sw-arc-r" viewBox="0 0 12 18" fill="none"><path class="sw-wave-in" d="M2.6 4.6C5 6.8 5 11.2 2.6 13.4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path class="sw-wave-out" d="M6.6 2C10.2 5.4 10.2 12.6 6.6 16" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
         '  </span>',
         '</span>',
-        '<span class="fz-sw-status">' + initStatus + '</span>'
+        '<span class="fz-sw-status" hidden aria-hidden="true">' + initStatus + '</span>'
       ].join('');
 
       var self = this;
       wave.onclick = function (e) {
         e.preventDefault();
         e.stopPropagation();
-        if (isMochiEnabledFromStorage()) {
-          self.setMochiEnabled(false);
-        } else {
-          try { warmAudioContext(); playChime('connect'); } catch (_) {}
-          self.setMochiEnabled(true, { userConfirmed: true });
-        }
+        self.setMochiEnabled(false);
       };
 
       slot.appendChild(wave);
     },
 
-    // UI Mount: Welcome Educational Modal (Disabled per user instruction: zero verbose descriptions)
+    // UI Mount: Welcome Educational Modal
     showIntroIfNeeded: function () {
-      return;
+      // Jangan tampilkan popup intro yang menghalangi layar saat panggilan live sudah aktif atau di domain non-SOS
+      if (this.isCallActive() || !isMochiEnabledFromStorage() || !isMochiSosEligible(getActiveQuestion(null), _currentCtx)) return;
+      var state = getState();
+      if (!state) return;
+
+      var seen = Number(state.mochiIntroSeenCount || 0);
+      if (seen >= 2) return;
+
+      var doc = getDoc();
+      if (!doc || doc.getElementById('fzMochiSosIntroModal')) return;
+
+      var scrim = doc.createElement('div');
+      scrim.id = 'fzMochiSosIntroModal';
+      scrim.className = 'fz-mochi-sos-intro-scrim';
+
+      scrim.innerHTML = [
+        '<div class="fz-mochi-sos-intro-card" role="dialog" aria-modal="true">',
+        '  <div class="fz-mochi-sos-intro-icon">',
+        '    <svg width="40" height="40" viewBox="0 0 100 100" fill="none">',
+        '      <ellipse cx="50" cy="85" rx="30" ry="7" fill="rgba(217,119,6,0.15)"/>',
+        '      <path d="M50 18C30 18 18 34 18 58C18 78 32 82 50 82C68 82 82 78 82 58C82 34 70 18 50 18Z" fill="#FFFDF8" stroke="#F59E0B" stroke-width="2.5"/>',
+        '      <ellipse cx="32" cy="60" rx="6" ry="4" fill="#FDA4AF"/>',
+        '      <ellipse cx="68" cy="60" rx="6" ry="4" fill="#FDA4AF"/>',
+        '      <circle cx="37" cy="50" r="4.5" fill="#0F172A"/>',
+        '      <circle cx="63" cy="50" r="4.5" fill="#0F172A"/>',
+        '      <path d="M46 58C48 60 52 60 54 58" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>',
+        '      <path d="M22 44C22 28 32 18 50 18C68 18 78 28 78 44" stroke="#3B82F6" stroke-width="3" stroke-linecap="round"/>',
+        '      <rect x="18" y="40" width="6" height="12" rx="3" fill="#2563EB"/>',
+        '      <rect x="76" y="40" width="6" height="12" rx="3" fill="#2563EB"/>',
+        '    </svg>',
+        '  </div>',
+        '  <h3 class="fz-mochi-sos-intro-title">' + t('mochi-sos.intro-title', 'Bantuan Suara Langsung Mochi!') + '</h3>',
+        '  <p class="fz-mochi-sos-intro-body">' + t('mochi-sos.intro-body', 'Jika merasa bingung saat latihan, cukup ketuk Mochi untuk berdiskusi dan meminta panduan suara tanpa merusak kuis!') + '</p>',
+        '  <button type="button" class="fz-mochi-sos-intro-btn" id="fzMochiSosIntroClose">' + t('mochi-sos.intro-btn', 'Paham, Mulai Latihan!') + '</button>',
+        '</div>'
+      ].join('');
+
+      doc.body.appendChild(scrim);
+
+      doc.getElementById('fzMochiSosIntroClose').onclick = function () {
+        state.mochiIntroSeenCount = (Number(state.mochiIntroSeenCount) || 0) + 1;
+        try { if (typeof root.save === 'function') root.save(); } catch (_) {}
+        scrim.remove();
+      };
     },
 
     __debugPrompt: function () {
