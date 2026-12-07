@@ -310,22 +310,162 @@ function makeDummyD1() {
   const emptyMarkup = HomePromo.slotMarkup();
   assert.ok(emptyMarkup.includes('hidden') && emptyMarkup.includes('is-empty'), 'Saat OFF slot promosi wajib hidden');
 
-  // All 6 templates render cleanly
+  // All 14 templates (8 Signature Reference + 6 Classic) render cleanly with XSS protection
+  assert.ok(HomePromo.VALID_TEMPLATES.length >= 14, 'Wajib mendukung minimal 14 template Papan Informasi v2');
+  for (const regTpl of [
+    'pte-emerald-global',
+    'indigo-study-smart',
+    'lavender-productive',
+    'trilingual-sky-hello',
+    'smart-violet-quad',
+    'horizon-world-explorer',
+    'world-orbit-gold',
+    'adaptive-mastery-navy'
+  ]) {
+    assert.ok(HomePromo.VALID_TEMPLATES.includes(regTpl), `Signature template ${regTpl} wajib terdaftar`);
+  }
   for (const tpl of HomePromo.VALID_TEMPLATES) {
     const html = HomePromo.slotMarkup({
       id: 't-' + tpl,
       tplId: tpl,
+      layoutMode: 'editorial-split',
+      showBrandLockup: true,
+      ribbonStyle: 'gold-pill',
+      ribbonIcon: 'megaphone',
       photoFrame: 'cutout-float',
-      badge: 'CERIA',
-      title: 'Judul <Aman>',
+      badge: 'Raih Skor Terbaik!',
+      title: 'Kenali lebih dalam tentang PTE! <Aman>',
+      titleHighlight: 'PTE',
+      highlightStyle: 'tilted-accent',
+      chipStyle: 'divider',
+      chips: [
+        { icon: 'chart', label: 'Strategi Persiapan' },
+        { icon: 'checklist', label: 'Format Ujian' },
+        { icon: 'bulb', label: 'Tips Sukses' }
+      ],
+      scenePreset: 'pte-thumbs-student',
       subtitle: 'Subjudul bersih',
-      ctaLabel: 'Buka',
+      ctaLabel: 'Pelajari Sekarang',
+      ctaStyle: 'emerald-3d',
       imageDataUrl: VALID_PNG_DATA_URL,
       actionType: 'internal',
       internalView: 'listening'
     });
     assert.ok(html.includes(`data-tpl="${tpl}"`), `Template ${tpl} wajib ter-render`);
-    assert.ok(html.includes('Judul &lt;Aman&gt;') && !html.includes('<Aman>'), 'Judul wajib di-escape anti-XSS');
+    assert.ok(html.includes('is-hl-tilted-accent'), 'Highlight kata kunci wajib ter-render');
+    assert.ok(html.includes('Strategi Persiapan') && html.includes('fz-prm-chips'), 'Barisan chip fitur vektor wajib ter-render');
+    assert.ok(html.includes('&lt;Aman&gt;') && !html.includes('<Aman>'), 'Judul wajib di-escape anti-XSS');
+  }
+
+  // Full-banner poster mode + targetCourse filtering
+  const posterHtml = HomePromo.slotMarkup({
+    id: 't-poster',
+    tplId: 'world-orbit-gold',
+    layoutMode: 'full-banner-image',
+    title: 'Poster Penuh',
+    imageDataUrl: VALID_JPEG_DATA_URL
+  });
+  assert.ok(posterHtml.includes('is-full-banner') && posterHtml.includes('data-layout="full-banner-image"'), 'Mode full-banner-image wajib merender kartu poster penuh');
+
+  HomePromo.writeCachedActivePromo({
+    id: 't-en-only',
+    tplId: 'pte-emerald-global',
+    targetCourse: 'en',
+    title: 'Khusus Inggris'
+  });
+  mockRoot.localStorage.setItem('fz_target_course', 'ja');
+  const wrongCourseHtml = HomePromo.slotMarkup();
+  assert.ok(wrongCourseHtml.includes('hidden') && wrongCourseHtml.includes('is-empty'), 'Promo targetCourse=en wajib tersembunyi saat murid berada di kursus ja');
+  mockRoot.localStorage.setItem('fz_target_course', 'en');
+  const matchCourseHtml = HomePromo.slotMarkup();
+  assert.ok(!matchCourseHtml.includes('is-empty') && matchCourseHtml.includes('Khusus Inggris'), 'Promo targetCourse=en wajib tampil saat murid berada di kursus en');
+
+  // Test promo_duplicate BFF action in Owner Dashboard
+  const dupReq = new Request('https://owner.fiezel.my.id/api/action', {
+    method: 'POST',
+    headers: {
+      'cookie': `${ownerMod.SESSION_COOKIE}=${sessionCookieVal}`,
+      'content-type': 'application/json'
+    },
+    body: JSON.stringify({ op: 'promo_duplicate', id: 'prm-2' })
+  });
+  const dupRes = await ownerMod.handle(dupReq, ownerEnv, { fetch: bridgeFetch }, Date.now());
+  assert.strictEqual(dupRes.status, 200);
+  const dupBody = await dupRes.json();
+  assert.strictEqual(dupBody.ok, true);
+  assert.ok(dupBody.items.length >= 3, 'Duplikasi kampanye di Studio Owner wajib menambah draf salinan baru');
+
+  /* ========================================================================
+     5. KAWAN BICARA NATURAL TWO-WAY CHAT & CONSENT-GATED WHITEBOARD
+     ======================================================================== */
+  const consentMod = await import('../features/voice-studio/src/lib/whiteboardConsentGate.ts');
+  const voiceLiveMod = await import('../workers/api/voice/route-voice-live.js');
+
+  // 5a. Casual conversation & minor grammar slips NEVER hijack to whiteboard
+  for (const casualLine of [
+    'How was your day today?',
+    'Yesterday I go to the cafe with my best friend.',
+    'Why do you like drinking matcha latte?',
+    '昨日、友達とカフェに行くです。',
+    '我昨天去商店买咖啡。',
+    'Kenapa kamu suka musik Jepang?'
+  ]) {
+    const decision = consentMod.evaluateWhiteboardTriggerGate({
+      userText: casualLine,
+      callMode: 'casual_chat',
+      hasPendingOffer: false
+    });
+    assert.strictEqual(decision.allowOpen, false, `Obrolan santai "${casualLine}" DILARANG membajak layar ke papan tulis`);
+    assert.strictEqual(voiceLiveMod.isExplicitWhiteboardRequest(casualLine), false);
+  }
+
+  // 5b. Inline verbal recast + AI offer followed by user "iya / boleh / yes / はい / 好" OPENS whiteboard
+  const aiOfferEn =
+    "Oh nice, cafe hangouts are the best! Quick tip though, say 'I went to the cafe yesterday' instead of 'I go'. Want me to explain that more on the whiteboard, or should we keep chatting?";
+  assert.strictEqual(consentMod.didAiOfferFurtherExplanation(aiOfferEn), true);
+  assert.strictEqual(voiceLiveMod.didAiOfferFurtherExplanationServer(aiOfferEn), true);
+
+  for (const yesReply of ['Iya', 'iya boleh', 'mau dong', 'Yes, please!', 'うん、教えて！', '好的']) {
+    const yesGate = consentMod.evaluateWhiteboardTriggerGate({
+      userText: yesReply,
+      callMode: 'casual_chat',
+      hasPendingOffer: true,
+      pendingOfferTopic: 'Perbaikan grammar kalimat "Yesterday I go to the cafe"',
+      lastAiText: aiOfferEn
+    });
+    assert.strictEqual(yesGate.allowOpen, true, `Jawaban setuju "${yesReply}" WAJIB membuka papan tulis`);
+    assert.strictEqual(yesGate.reason, 'user_affirmative_consent');
+    assert.ok(yesGate.resolvedTopicTitle.includes('Yesterday I go'), 'Topik papan tulis wajib merujuk kalimat yang dikoreksi');
+    assert.strictEqual(voiceLiveMod.isAffirmativeWhiteboardConsentServer(yesReply), true);
+  }
+
+  // 5c. User declining ("nggak usah, lanjut ngobrol aja" / "no thanks, let's keep chatting") keeps chatting
+  for (const noReply of ['nggak usah, lanjut ngobrol aja', "No thanks, let's just keep talking", '大丈夫、続けよう']) {
+    const noGate = consentMod.evaluateWhiteboardTriggerGate({
+      userText: noReply,
+      callMode: 'casual_chat',
+      hasPendingOffer: true,
+      pendingOfferTopic: 'Past tense',
+      lastAiText: aiOfferEn
+    });
+    assert.strictEqual(noGate.allowOpen, false, `Penolakan "${noReply}" DILARANG membuka papan tulis`);
+    assert.strictEqual(noGate.reason, 'declined_by_user');
+  }
+
+  // 5d. Explicit user request OR genuine learner confusion OPENS whiteboard directly
+  for (const explicitAsk of [
+    'Tolong jelaskan di papan tulis bedanya since dan for',
+    'Buka papan tulis dong',
+    'Ajarin aku rumus past tense',
+    'Can you explain the difference between affect and effect?',
+    'Aku masih bingung banget sama grammar ini, belum paham'
+  ]) {
+    const askGate = consentMod.evaluateWhiteboardTriggerGate({
+      userText: explicitAsk,
+      callMode: 'casual_chat',
+      hasPendingOffer: false
+    });
+    assert.strictEqual(askGate.allowOpen, true, `Permintaan eksplisit / bingung nyata "${explicitAsk}" WAJIB membuka papan tulis`);
   }
 
   // Action mode 1: Internal route

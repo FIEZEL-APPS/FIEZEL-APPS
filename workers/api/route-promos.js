@@ -1,14 +1,12 @@
 /**
- * workers/api/route-promos.js — SLOT 21: Studio & Area Promosi Beranda (Owner-Controlled).
+ * workers/api/route-promos.js — SLOT 21: Studio & Papan Informasi Promosi Beranda v2 (Owner-Controlled).
  *
  * Rute:
  *   GET  /api/promos/active — Endpoint publik ringan (baca KV ter-cache edge 60 dtk) untuk PWA murid.
- *                             Hanya mengembalikan MAKSIMAL 1 kartu promosi aktif (tanpa carousel),
- *                             atau `activePromo: null` bila dimatikan Owner / di luar jadwal.
- *   GET  /api/owner/promos  — Pustaka kampanye promosi untuk Studio Promosi di Dashboard Owner.
- *   POST /api/owner/promos  — Simpan/edit (`upsert`), aktifkan/matikan (`activate` / `master_toggle`),
- *                             dan hapus (`delete`) kampanye promosi lengkap dengan validasi magic-byte
- *                             biner foto `.jpg` (`FFD8FF`) dan `.png` (`89504E47`).
+ *                             Mengembalikan MAKSIMAL 1 kartu promosi aktif (atau `activePromo: null` bila OFF / di luar jadwal).
+ *   GET  /api/owner/promos  — Pustaka kampanye + katalog template/ikon/preset Studio Papan Informasi di Dashboard Owner.
+ *   POST /api/owner/promos  — Simpan/edit (`upsert`), duplikat (`duplicate`), aktifkan/matikan (`activate` / `master_toggle`),
+ *                             dan hapus (`delete`) kampanye lengkap dengan validasi magic-byte biner `.jpg` (`FFD8FF`) & `.png` (`89504E47`).
  */
 
 import { jsonResponse, jsonError, badRequest, ERR } from './errors.js';
@@ -21,10 +19,20 @@ export const PROMOS_OWNER_PATH = '/api/owner/promos';
 export const PROMOS_KV_KEY = 'cfg:home_promos_v1';
 
 const KV_EDGE_CACHE_TTL_S = 60;
-const MAX_PROMO_CAMPAIGNS = 12;
-const MAX_IMAGE_DATA_URL_CHARS = 240000; // ~180 KB biner tajam Retina
+const MAX_PROMO_CAMPAIGNS = 20;
+const MAX_IMAGE_DATA_URL_CHARS = 720000; // ~520 KB biner tajam Retina (mendukung cutout PNG & full banner 1280px)
 
 export const PROMO_TEMPLATES = Object.freeze([
+  // 8 Signature Reference Series
+  'pte-emerald-global',
+  'indigo-study-smart',
+  'lavender-productive',
+  'trilingual-sky-hello',
+  'smart-violet-quad',
+  'horizon-world-explorer',
+  'world-orbit-gold',
+  'adaptive-mastery-navy',
+  // 6 Legacy / Classic Series (backward-compatible)
   'sunburst-fiesta',
   'mint-carnival',
   'berry-pop',
@@ -33,11 +41,91 @@ export const PROMO_TEMPLATES = Object.freeze([
   'obsidian-gold-vip'
 ]);
 
+export const PROMO_LAYOUT_MODES = Object.freeze([
+  'editorial-split',
+  'compact-strip',
+  'full-banner-image'
+]);
+
+export const PROMO_RIBBON_STYLES = Object.freeze([
+  'gold-speech',
+  'glass-pill',
+  'accent-tag',
+  'none'
+]);
+
+export const PROMO_RIBBON_ICONS = Object.freeze([
+  'megaphone',
+  'lightbulb',
+  'sparkle',
+  'trophy',
+  'plane',
+  'globe',
+  'none'
+]);
+
+export const PROMO_HIGHLIGHT_STYLES = Object.freeze([
+  'tilted-accent',
+  'gold-pill',
+  'brush-underline',
+  'plain'
+]);
+
+export const PROMO_CHIP_STYLES = Object.freeze([
+  'elevated-cards',
+  'divider-strip',
+  'none'
+]);
+
+export const PROMO_CHIP_ICONS = Object.freeze([
+  'flag-en',
+  'flag-ja',
+  'flag-zh',
+  'target',
+  'chart',
+  'calendar',
+  'checklist',
+  'bulb',
+  'brain',
+  'book',
+  'headset',
+  'star',
+  'devices',
+  'grad',
+  'globe',
+  'mic'
+]);
+
+export const PROMO_SCENE_PRESETS = Object.freeze([
+  'scholar-laptop',
+  'explorer-globe',
+  'achiever-thumb',
+  'trilingual-bubbles',
+  'none'
+]);
+
+export const PROMO_CTA_STYLES = Object.freeze([
+  'auto-theme',
+  'emerald-3d',
+  'indigo-gloss',
+  'navy-editorial',
+  'amber-gold',
+  'obsidian-dark'
+]);
+
+export const PROMO_TARGET_COURSES = Object.freeze([
+  'all',
+  'en',
+  'ja',
+  'zh'
+]);
+
 export const PROMO_PHOTO_FRAMES = Object.freeze([
   'cutout-float',
   'polaroid-tilt',
   'glass-medallion',
-  'split-banner'
+  'split-banner',
+  'full-bleed'
 ]);
 
 export const PROMO_ACTION_TYPES = Object.freeze([
@@ -87,6 +175,26 @@ function cleanMultilineText(raw, maxLen = 600) {
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
     .trim()
     .slice(0, maxLen);
+}
+
+function clampInt(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+function sanitizeChips(rawChips) {
+  if (!Array.isArray(rawChips)) return [];
+  const out = [];
+  for (let i = 0; i < rawChips.length && out.length < 4; i++) {
+    const c = rawChips[i];
+    if (!c || typeof c !== 'object') continue;
+    const label = cleanText(c.label, 34);
+    if (!label) continue;
+    const icon = PROMO_CHIP_ICONS.includes(c.icon) ? c.icon : 'star';
+    out.push({ icon, label });
+  }
+  return out;
 }
 
 export function validateSafeHttpsUrl(rawUrl) {
@@ -162,7 +270,7 @@ function normalizeStoredStore(raw) {
   const base = raw && typeof raw === 'object' ? raw : {};
   const items = Array.isArray(base.items) ? base.items.slice(0, MAX_PROMO_CAMPAIGNS) : [];
   return {
-    schema: 'fiezel-home-promos-v1',
+    schema: 'fiezel-home-promos-v2',
     masterEnabled: base.masterEnabled !== false,
     updatedAt: Number(base.updatedAt) || 0,
     items
@@ -193,31 +301,52 @@ async function writePromoStore(env, store) {
   return { ok: true };
 }
 
+function projectPublicPromoItem(item, storeUpdatedAt = 0) {
+  const tplId = PROMO_TEMPLATES.includes(item.tplId) ? item.tplId : 'horizon-world-explorer';
+  return {
+    id: String(item.id || ''),
+    tplId,
+    layoutMode: PROMO_LAYOUT_MODES.includes(item.layoutMode) ? item.layoutMode : 'editorial-split',
+    showBrandLockup: item.showBrandLockup === true,
+    ribbonStyle: PROMO_RIBBON_STYLES.includes(item.ribbonStyle) ? item.ribbonStyle : 'gold-speech',
+    ribbonIcon: PROMO_RIBBON_ICONS.includes(item.ribbonIcon) ? item.ribbonIcon : 'megaphone',
+    badge: cleanText(item.badge, 44),
+    title: cleanText(item.title, 84),
+    titleHighlight: cleanText(item.titleHighlight, 42),
+    highlightStyle: PROMO_HIGHLIGHT_STYLES.includes(item.highlightStyle) ? item.highlightStyle : 'brush-underline',
+    subtitle: cleanText(item.subtitle, 140),
+    chipStyle: PROMO_CHIP_STYLES.includes(item.chipStyle) ? item.chipStyle : 'elevated-cards',
+    chips: sanitizeChips(item.chips),
+    scenePreset: PROMO_SCENE_PRESETS.includes(item.scenePreset) ? item.scenePreset : 'explorer-globe',
+    photoFrame: PROMO_PHOTO_FRAMES.includes(item.photoFrame) ? item.photoFrame : 'cutout-float',
+    ctaLabel: cleanText(item.ctaLabel, 32) || 'Mulai Sekarang',
+    ctaStyle: PROMO_CTA_STYLES.includes(item.ctaStyle) ? item.ctaStyle : 'auto-theme',
+    showSparkles: item.showSparkles !== false,
+    targetCourse: PROMO_TARGET_COURSES.includes(item.targetCourse) ? item.targetCourse : 'all',
+    imageDataUrl: typeof item.imageDataUrl === 'string' ? item.imageDataUrl : '',
+    imageAlt: cleanText(item.imageAlt || item.title, 84),
+    imageScale: clampInt(item.imageScale, 70, 150, 100),
+    imageOffsetX: clampInt(item.imageOffsetX, -40, 40, 0),
+    imageOffsetY: clampInt(item.imageOffsetY, -40, 40, 0),
+    actionType: PROMO_ACTION_TYPES.includes(item.actionType) ? item.actionType : 'internal',
+    internalView: PROMO_INTERNAL_VIEWS.includes(item.internalView) ? item.internalView : 'scholarships',
+    externalUrl: typeof item.externalUrl === 'string' ? item.externalUrl : '',
+    modalBody: cleanMultilineText(item.modalBody, 600),
+    modalFollowType: item.modalFollowType === 'external' ? 'external' : 'internal',
+    modalCtaLabel: cleanText(item.modalCtaLabel || item.ctaLabel, 32) || 'Buka Sekarang',
+    startsAt: item.startsAt || null,
+    endsAt: item.endsAt || null,
+    updatedAt: Number(item.updatedAt || storeUpdatedAt || 0)
+  };
+}
+
 export function pickSingleActivePromo(store, nowMs = Date.now()) {
   if (!store || store.masterEnabled === false || !Array.isArray(store.items)) return null;
   for (const item of store.items) {
     if (!item || item.active !== true) continue;
     if (item.startsAt && Number(item.startsAt) > nowMs) continue;
     if (item.endsAt && Number(item.endsAt) < nowMs) continue;
-    return {
-      id: String(item.id || ''),
-      tplId: PROMO_TEMPLATES.includes(item.tplId) ? item.tplId : 'sunburst-fiesta',
-      photoFrame: PROMO_PHOTO_FRAMES.includes(item.photoFrame) ? item.photoFrame : 'cutout-float',
-      badge: cleanText(item.badge, 36),
-      title: cleanText(item.title, 76),
-      subtitle: cleanText(item.subtitle, 120),
-      ctaLabel: cleanText(item.ctaLabel, 28) || 'Lihat Info',
-      imageDataUrl: typeof item.imageDataUrl === 'string' ? item.imageDataUrl : '',
-      imageAlt: cleanText(item.imageAlt || item.title, 76),
-      imageScale: Math.max(80, Math.min(135, Math.round(Number(item.imageScale) || 100))),
-      actionType: PROMO_ACTION_TYPES.includes(item.actionType) ? item.actionType : 'internal',
-      internalView: PROMO_INTERNAL_VIEWS.includes(item.internalView) ? item.internalView : 'scholarships',
-      externalUrl: typeof item.externalUrl === 'string' ? item.externalUrl : '',
-      modalBody: cleanMultilineText(item.modalBody, 600),
-      modalFollowType: item.modalFollowType === 'external' ? 'external' : 'internal',
-      modalCtaLabel: cleanText(item.modalCtaLabel || item.ctaLabel, 32) || 'Buka Sekarang',
-      updatedAt: Number(item.updatedAt || store.updatedAt || 0)
-    };
+    return projectPublicPromoItem(item, store.updatedAt);
   }
   return null;
 }
@@ -255,6 +384,15 @@ export async function routeOwnerPromosGet(ctx) {
       activePromoId: (pickSingleActivePromo(store, nowMs) || {}).id || null,
       items: store.items,
       templates: PROMO_TEMPLATES,
+      layoutModes: PROMO_LAYOUT_MODES,
+      ribbonStyles: PROMO_RIBBON_STYLES,
+      ribbonIcons: PROMO_RIBBON_ICONS,
+      highlightStyles: PROMO_HIGHLIGHT_STYLES,
+      chipStyles: PROMO_CHIP_STYLES,
+      chipIcons: PROMO_CHIP_ICONS,
+      scenePresets: PROMO_SCENE_PRESETS,
+      ctaStyles: PROMO_CTA_STYLES,
+      targetCourses: PROMO_TARGET_COURSES,
       photoFrames: PROMO_PHOTO_FRAMES,
       internalViews: PROMO_INTERNAL_VIEWS
     },
@@ -315,6 +453,33 @@ export async function routeOwnerPromosPost(ctx) {
     }, { headers: ctx.corsHeaders });
   }
 
+  if (mode === 'duplicate') {
+    const srcId = cleanText(body.id, 64);
+    const src = store.items.find((it) => it && it.id === srcId);
+    if (!src) return badRequest('promo_not_found', { headers: ctx.corsHeaders });
+    if (store.items.length >= MAX_PROMO_CAMPAIGNS) {
+      return badRequest('promo_limit_reached', { headers: ctx.corsHeaders });
+    }
+    const newId = 'prm-' + nowMs.toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const copy = Object.assign({}, src, {
+      id: newId,
+      title: cleanText((src.title || 'Kampanye') + ' (Salinan)', 84),
+      active: false,
+      createdAt: nowMs,
+      updatedAt: nowMs
+    });
+    store.items.unshift(copy);
+    store.updatedAt = nowMs;
+    await writePromoStore(ctx.env, store);
+    return jsonResponse({
+      ok: true,
+      item: copy,
+      masterEnabled: store.masterEnabled,
+      activePromo: pickSingleActivePromo(store, nowMs),
+      items: store.items
+    }, { headers: ctx.corsHeaders });
+  }
+
   if (mode === 'delete') {
     const id = cleanText(body.id, 64);
     if (!id) return badRequest('missing_promo_id', { headers: ctx.corsHeaders });
@@ -333,11 +498,20 @@ export async function routeOwnerPromosPost(ctx) {
 
   if (mode === 'upsert') {
     const rawPromo = (body.promo && typeof body.promo === 'object') ? body.promo : body;
-    const title = cleanText(rawPromo.title, 76);
+    const layoutMode = PROMO_LAYOUT_MODES.includes(rawPromo.layoutMode) ? rawPromo.layoutMode : 'editorial-split';
+    const title = cleanText(rawPromo.title, 84);
     if (!title) {
       return badRequest('missing_promo_title', { headers: ctx.corsHeaders });
     }
-    const tplId = PROMO_TEMPLATES.includes(rawPromo.tplId) ? rawPromo.tplId : 'sunburst-fiesta';
+    const tplId = PROMO_TEMPLATES.includes(rawPromo.tplId) ? rawPromo.tplId : 'horizon-world-explorer';
+    const ribbonStyle = PROMO_RIBBON_STYLES.includes(rawPromo.ribbonStyle) ? rawPromo.ribbonStyle : 'gold-speech';
+    const ribbonIcon = PROMO_RIBBON_ICONS.includes(rawPromo.ribbonIcon) ? rawPromo.ribbonIcon : 'megaphone';
+    const highlightStyle = PROMO_HIGHLIGHT_STYLES.includes(rawPromo.highlightStyle) ? rawPromo.highlightStyle : 'brush-underline';
+    const chipStyle = PROMO_CHIP_STYLES.includes(rawPromo.chipStyle) ? rawPromo.chipStyle : 'elevated-cards';
+    const chips = sanitizeChips(rawPromo.chips);
+    const scenePreset = PROMO_SCENE_PRESETS.includes(rawPromo.scenePreset) ? rawPromo.scenePreset : 'explorer-globe';
+    const ctaStyle = PROMO_CTA_STYLES.includes(rawPromo.ctaStyle) ? rawPromo.ctaStyle : 'auto-theme';
+    const targetCourse = PROMO_TARGET_COURSES.includes(rawPromo.targetCourse) ? rawPromo.targetCourse : 'all';
     const photoFrame = PROMO_PHOTO_FRAMES.includes(rawPromo.photoFrame) ? rawPromo.photoFrame : 'cutout-float';
     const actionType = PROMO_ACTION_TYPES.includes(rawPromo.actionType) ? rawPromo.actionType : 'internal';
     const internalView = PROMO_INTERNAL_VIEWS.includes(rawPromo.internalView) ? rawPromo.internalView : 'scholarships';
@@ -353,6 +527,9 @@ export async function routeOwnerPromosPost(ctx) {
     const imgCheck = validatePromoImageDataUrl(rawPromo.imageDataUrl);
     if (!imgCheck.ok) {
       return badRequest(imgCheck.reason || 'invalid_promo_image', { headers: ctx.corsHeaders });
+    }
+    if (layoutMode === 'full-banner-image' && !imgCheck.dataUrl) {
+      return badRequest('banner_image_required', { headers: ctx.corsHeaders });
     }
 
     const startsAt = parseOptionalEpoch(rawPromo.startsAt);
@@ -373,14 +550,28 @@ export async function routeOwnerPromosPost(ctx) {
     const nextItem = {
       id,
       tplId,
-      photoFrame,
-      badge: cleanText(rawPromo.badge, 36) || 'INFO SPESIAL',
+      layoutMode,
+      showBrandLockup: rawPromo.showBrandLockup === true,
+      ribbonStyle,
+      ribbonIcon,
+      badge: cleanText(rawPromo.badge, 44),
       title,
-      subtitle: cleanText(rawPromo.subtitle, 120),
-      ctaLabel: cleanText(rawPromo.ctaLabel, 28) || 'Lihat Info',
+      titleHighlight: cleanText(rawPromo.titleHighlight, 42),
+      highlightStyle,
+      subtitle: cleanText(rawPromo.subtitle, 140),
+      chipStyle,
+      chips,
+      scenePreset,
+      photoFrame,
+      ctaLabel: cleanText(rawPromo.ctaLabel, 32) || 'Mulai Sekarang',
+      ctaStyle,
+      showSparkles: rawPromo.showSparkles !== false,
+      targetCourse,
       imageDataUrl: imgCheck.dataUrl,
-      imageAlt: cleanText(rawPromo.imageAlt || title, 76),
-      imageScale: Math.max(80, Math.min(135, Math.round(Number(rawPromo.imageScale) || 100))),
+      imageAlt: cleanText(rawPromo.imageAlt || title, 84),
+      imageScale: clampInt(rawPromo.imageScale, 70, 150, 100),
+      imageOffsetX: clampInt(rawPromo.imageOffsetX, -40, 40, 0),
+      imageOffsetY: clampInt(rawPromo.imageOffsetY, -40, 40, 0),
       actionType,
       internalView,
       externalUrl: urlCheck.url,
