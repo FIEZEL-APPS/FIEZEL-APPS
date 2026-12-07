@@ -3217,8 +3217,8 @@ export default function App() {
       executeVoiceUiAction(earlyIntent, uText);
       return;
     }
-    if (earlyIntent?.actionType === 'open_learning_popup') {
-      const resolvedBoardQuery = (earlyIntent.topicTitle || uText).trim() || uText;
+    const triggerLiveSpokenWhiteboardOpen = (intent: VoiceUiAction, fallbackUtterance: string) => {
+      const resolvedBoardQuery = (intent.topicTitle || fallbackUtterance).trim() || fallbackUtterance;
       pendingWhiteboardOfferRef.current = null;
       const reqSeq = ++workbenchSessionRef.current.turnSeq;
       workbenchSessionRef.current.dismissedByUser = false;
@@ -3229,7 +3229,7 @@ export default function App() {
       setIsGeneratingWorkbench(true);
       openLearningWorkbenchWithAction(
         {
-          ...earlyIntent,
+          ...intent,
           sourceLayer: 'live_ws_native',
         },
         resolvedBoardQuery
@@ -3280,6 +3280,9 @@ export default function App() {
           }
         }
       })();
+    };
+    if (earlyIntent?.actionType === 'open_learning_popup') {
+      triggerLiveSpokenWhiteboardOpen(earlyIntent, uText);
     }
 
     const evalParams = {
@@ -7919,12 +7922,7 @@ ${
               if (spokenIntent?.actionType === 'open_learning_popup') {
                 const resolvedSpokenTopic = (spokenIntent.topicTitle || uText).trim() || uText;
                 pendingWhiteboardOfferRef.current = null;
-                const alreadyOpen = isWorkbenchOpenRef.current;
-                if (!alreadyOpen) {
-                  const reqSeq = ++workbenchSessionRef.current.turnSeq;
-                  workbenchSessionRef.current.dismissedByUser = false;
-                  setIsAnalyzingTurn(true);
-                  setIsGeneratingWorkbench(true);
+                if (!isWorkbenchOpenRef.current) {
                   openLearningWorkbenchWithAction(
                     {
                       ...spokenIntent,
@@ -7932,54 +7930,6 @@ ${
                     },
                     resolvedSpokenTopic
                   );
-                  void (async () => {
-                    try {
-                      const liveWb = await requestRealtimeWhiteboardStream({
-                        question: `[WHITEBOARD_REQUEST] ${resolvedSpokenTopic}`,
-                        personaId: activePersona.id,
-                        personaName: activePersona.name,
-                        scenarioId: activeScenario.id,
-                        scenarioTitle: activeScenario.titleId,
-                        targetLang: activeScenario.targetLang,
-                        locale,
-                        learnerDossier: safeBuildDossier(brainStateRef.current, activeScenario, locale),
-                        history: turnsRef.current
-                          .slice(-4)
-                          .map((t) => ({ speaker: t.speaker, text: t.text })),
-                        onOpenerReady: (opener) => {
-                          const firstChunk = extractOpenerFirstTtsChunk(opener);
-                          if (
-                            firstChunk &&
-                            reqSeq === workbenchSessionRef.current.turnSeq &&
-                            !workbenchSessionRef.current.dismissedByUser
-                          ) {
-                            void synthesizeFlexibleTts({
-                              text: firstChunk,
-                              targetLang: String(locale || 'id').toLowerCase().split(/[-_]/)[0],
-                              persona: activePersona,
-                            }).catch(() => null);
-                          }
-                        },
-                      });
-                      if (
-                        liveWb?.uiAction?.actionType === 'open_learning_popup' &&
-                        reqSeq === workbenchSessionRef.current.turnSeq &&
-                        !workbenchSessionRef.current.dismissedByUser
-                      ) {
-                        openLearningWorkbenchWithAction(
-                          { ...liveWb.uiAction, sourceLayer: 'live_ws_native' },
-                          resolvedSpokenTopic
-                        );
-                      }
-                    } catch {
-                      // Keep initial workbench state on network fallback
-                    } finally {
-                      if (reqSeq === workbenchSessionRef.current.turnSeq) {
-                        setIsAnalyzingTurn(false);
-                        setIsGeneratingWorkbench(false);
-                      }
-                    }
-                  })();
                 }
               }
 
