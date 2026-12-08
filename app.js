@@ -14015,13 +14015,15 @@ function openKawanBicaraCallModal(){
       <h3 id="fzKawanModalTitle" class="fz-kawan-modal-title">${esc(title)}</h3>
       <p class="fz-kawan-modal-sub">${esc(sub)}</p>
       <div class="fz-kawan-phone-container">
-        <button type="button" class="fz-kawan-modal-phone" id="fzKawanModalPhone" data-testid="kawan-call-modal-phone" aria-label="${esc(cta)}">
+        <div style="position:relative;width:76px;height:76px;display:flex;align-items:center;justify-content:center;">
           <span class="fz-kawan-ring r1" aria-hidden="true"></span>
           <span class="fz-kawan-ring r2" aria-hidden="true"></span>
-          <span class="fz-kawan-phone-core" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="30" height="30" fill="#FFFFFF"><path d="M6.62 10.79a15.053 15.053 0 0 0 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
-          </span>
-        </button>
+          <button type="button" class="fz-kawan-modal-phone" id="fzKawanModalPhone" data-testid="kawan-call-modal-phone" aria-label="${esc(cta)}">
+            <span class="fz-kawan-phone-core" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="30" height="30" fill="#FFFFFF"><path d="M6.62 10.79a15.053 15.053 0 0 0 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+            </span>
+          </button>
+        </div>
         <div class="fz-kawan-modal-cta">${esc(cta)}</div>
       </div>
       <button type="button" class="fz-kawan-modal-later" data-testid="kawan-call-modal-later" onclick="closeKawanBicaraCallModal(false)">${esc(later)}</button>
@@ -14072,11 +14074,19 @@ function openKawanBicaraCallModal(){
     // Stage 2 (Mochi SOS btnOk parity): Resume shared AudioContext & verify mic bridge AFTER PlayAndRecord switch!
     try{warmKawanAudioAndMic()}catch(_){}
     haptic('confirm');playKawanRingtone();
-    try{sessionStorage.setItem('fz_kawan_autocall','1')}catch(_){}
+    try{
+      const todayKey=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+      const freeUsed=localStorage.getItem('fz_kawan_bicara_daily_date')===todayKey&&parseInt(localStorage.getItem('fz_kawan_bicara_daily_count')||'0',10)>=1;
+      const isLocalHost=/^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(location.hostname||'');
+      const canAutoStart=isLocalHost||!freeUsed||(typeof gemsBalance==='function'&&gemsBalance()>=5);
+      if(canAutoStart){
+        sessionStorage.setItem('fz_kawan_autocall','1');
+      }
+    }catch(_){}
     if(document.getElementById('fzMitraKaiwaStudioFrame')){
       try{self.FiezelInteractiveChat?.StudioBridge?.send?.('fz.shell.autocall',{at:Date.now()})}catch(_){}
     }
-    setTimeout(()=>{closeKawanBicaraCallModal(true);go('chat')},160);
+    setTimeout(()=>{closeKawanBicaraCallModal(true);go('chat')},40);
   };
   requestAnimationFrame(()=>{try{phone.focus({preventScroll:true})}catch(_){}});
   return true;

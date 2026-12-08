@@ -910,6 +910,10 @@ export default function App() {
   const liveUserDraftRef = useRef<string>('');
   const liveAiDraftRef = useRef<string>('');
   const [liveAiTranslationDraft, setLiveAiTranslationDraft] = useState<string>('');
+  const liveAiTranslationDraftRef = useRef<string>('');
+  const userMicRmsRef = useRef<number>(0);
+  const duplexVizRootRef = useRef<HTMLDivElement | null>(null);
+  const lastAiAudioChunkAtRef = useRef<number>(0);
   const liveSentenceTransMapRef = useRef<Map<string, Record<string, string>>>(new Map());
   const copilotSeqRef = useRef<number>(0);
   const copilotEarlyTimerRef = useRef<number | null>(null);
@@ -1650,7 +1654,9 @@ export default function App() {
         if (pieces[pieces.length - 1] !== localVal) pieces.push(localVal);
       }
     });
-    setLiveAiTranslationDraft(pieces.join(' '));
+    const joinedDraft = pieces.join(' ');
+    liveAiTranslationDraftRef.current = joinedDraft;
+    setLiveAiTranslationDraft(joinedDraft);
   };
 
   const triggerRealtimeCopilotForAi = async (
@@ -2211,6 +2217,21 @@ export default function App() {
         const url = new URL(window.location.href);
         url.searchParams.set('lang', lang);
         window.history.replaceState({}, '', url.toString());
+        const parentWin = window.parent as any;
+        if (parentWin && parentWin !== window) {
+          try {
+            const pFrame = parentWin.document?.getElementById?.('fzMitraKaiwaStudioFrame');
+            if (pFrame) pFrame.setAttribute('data-lang', lang);
+            if (typeof parentWin.setTargetCourse === 'function') {
+              parentWin.setTargetCourse(lang);
+            } else if (parentWin.FiezelI18n && typeof parentWin.FiezelI18n.setCourse === 'function') {
+              parentWin.FiezelI18n.setCourse(lang === 'ja' ? 'ja' : null);
+            }
+            if (typeof parentWin.updateTopbarCourseButton === 'function') {
+              parentWin.updateTopbarCourseButton();
+            }
+          } catch {}
+        }
       }
     } catch {
       // Ignore
@@ -5348,6 +5369,7 @@ export default function App() {
     setLiveTransportMode('turn-by-turn-fallback');
     isLiveConnectingRef.current = false;
     setIsLiveConnecting(false);
+    isLiveConnectedRef.current = true;
     setIsLiveConnected(true);
     playFiezelSfx('lesson_start');
     const lastAi = [...turns].reverse().find((tItem) => tItem.speaker === 'ai');
@@ -5500,18 +5522,29 @@ export default function App() {
     clearUserBurstEndTimer();
     clearLiveTurnAutoCommitTimer();
     const silenceHoldMs = 520;
+    const incompleteDraft = isGrammaticallyIncomplete(
+      liveUserDraftRef.current,
+      activeScenarioRef.current.targetLang
+    );
+    const effectiveHoldMs = incompleteDraft ? silenceHoldMs + 420 : silenceHoldMs + 220;
     userBurstEndTimerRef.current = window.setTimeout(() => {
       userBurstEndTimerRef.current = null;
       flushUserAudioStreamEnd();
-    }, silenceHoldMs);
+    }, effectiveHoldMs);
   };
 
   const handleMicPcmData = (float32: Float32Array) => {
     let peak = 0;
+    let sumSq = 0;
+    let countSq = 0;
     for (let i = 0; i < float32.length; i += 4) {
       const val = Math.abs(float32[i]);
       if (val > peak) peak = val;
+      sumSq += val * val;
+      countSq += 1;
     }
+    const approxRms = countSq > 0 ? Math.sqrt(sumSq / countSq) : 0;
+    userMicRmsRef.current = isMicMutedRef.current ? 0 : approxRms;
     if (peak > 0.00001) {
       lastMicFrameAtRef.current = Date.now();
       if (!isMicHardwareReadyRef.current) {
@@ -5544,15 +5577,15 @@ export default function App() {
     }
 
     // ACOUSTIC ECHO SUPPRESSION + INSTANT BARGE-IN:
-    // Only treat AI as playing when outputAudioCtx is actively running so a suspended context never deadlocks the mic!
+    // Only treat AI as playing when physical speaker buffers are actively draining so inter-sentence
+    // pauses or delayed server turnComplete packets NEVER make the learner's microphone deaf!
     const outCtxRunning = outputAudioCtxRef.current?.state === 'running';
     const aiActuallyPlaying =
       outCtxRunning &&
-      (isPlayingAiAudioRef.current ||
-        isAiServerTurnOpenRef.current ||
-        activeSourcesRef.current.length > 0 ||
+      (activeSourcesRef.current.length > 0 ||
         livePcmSchedulerRef.current.hasPendingAudio() ||
-        Date.now() - lastAiPlayoutEndedAtRef.current < 180);
+        (isPlayingAiAudioRef.current && Date.now() - lastAiAudioChunkAtRef.current < 420) ||
+        Date.now() - lastAiPlayoutEndedAtRef.current < 150);
 
     if (aiActuallyPlaying) {
       clearUserBurstEndTimer();
@@ -5560,7 +5593,7 @@ export default function App() {
       sentAudioSinceEndRef.current = false;
       preRollFramesRef.current = [];
       consecutiveSpeechFramesRef.current = 0;
-      if (Date.now() - lastAiPlayoutEndedAtRef.current < 180) {
+      if (Date.now() - lastAiPlayoutEndedAtRef.current < 150) {
         bargeSpeechStreakRef.current = 0;
         resetBargeCandidate();
         return;
@@ -5568,13 +5601,13 @@ export default function App() {
       const bargeVad = handyVadRef.current.processSamples(float32, sampleRate, true);
       const pitchCorr = bargeVad.lastMetrics?.pitchCorr ?? 0;
       const mobilePwaCapture = isMobilePwaDevice();
-      const minBargeRms = mobilePwaCapture ? 0.008 : 0.018;
-      const minBargePitchCorr = mobilePwaCapture ? 0.40 : 0.44;
+      const minBargeRms = mobilePwaCapture ? 0.008 : 0.014;
+      const minBargePitchCorr = mobilePwaCapture ? 0.38 : 0.42;
       const isBargeVoice =
         (bargeVad.inSpeech || bargeVad.voicedFrames >= 1) &&
         v.rms >= minBargeRms &&
         pitchCorr >= minBargePitchCorr &&
-        (!mobilePwaCapture || (bargeVad.lastMetrics?.vocalToRumble ?? 0) >= 1.35 || v.voiceBandRms >= 0.0045);
+        (!mobilePwaCapture || (bargeVad.lastMetrics?.vocalToRumble ?? 0) >= 1.25 || v.voiceBandRms >= 0.004);
       if (isBargeVoice) {
         bargeSpeechStreakRef.current += 1;
         bargeCandidateSilenceRef.current = 0;
@@ -5593,23 +5626,17 @@ export default function App() {
           }
         }
 
-        const requiredBargeStreak = mobilePwaCapture ? 5 : 7;
-        const requiredVoicedFrames = mobilePwaCapture ? 2 : 3;
+        const requiredBargeStreak = mobilePwaCapture ? 3 : 4;
+        const requiredVoicedFrames = mobilePwaCapture ? 2 : 2;
         if (
           bargeSpeechStreakRef.current >= requiredBargeStreak &&
           bargeCandidateVoicedFramesRef.current >= requiredVoicedFrames &&
           (hasDynamicSpeechModulation(bargeCandidateRmsRef.current) ||
-            (mobilePwaCapture && bargeSpeechStreakRef.current >= 7 && pitchCorr >= 0.52)) &&
-          Date.now() - lastBargeInAtRef.current > 450
+            (bargeSpeechStreakRef.current >= 4 && pitchCorr >= 0.48)) &&
+          Date.now() - lastBargeInAtRef.current > 380
         ) {
           const capturedChunks = bargeCandidateChunksRef.current;
           const totalSamples = bargeCandidateSamplesRef.current;
-          const rmsSeries = bargeCandidateRmsRef.current;
-          const avgPitchCorr =
-            bargeCandidatePitchCountRef.current > 0
-              ? bargeCandidatePitchSumRef.current / bargeCandidatePitchCountRef.current
-              : pitchCorr;
-          const voicedFramesCount = bargeCandidateVoicedFramesRef.current;
           resetBargeCandidate();
           bargeSpeechStreakRef.current = 0;
           const merged16k = new Float32Array(Math.max(totalSamples, resampled.length));
@@ -5624,11 +5651,8 @@ export default function App() {
           } else if (resampled.length > 0) {
             merged16k.set(resampled, 0);
           }
-          if (merged16k.length >= 4096) {
-            void runLanguageVerifiedBargeIn(merged16k, rmsSeries, avgPitchCorr, voicedFramesCount);
-          } else {
-            commitVerifiedSpeechInterrupt(merged16k);
-          }
+          // Instant (<160ms) zero-latency local interrupt without blocking 1800ms on HTTP verify
+          commitVerifiedSpeechInterrupt(merged16k);
           return;
         }
 
@@ -5745,7 +5769,13 @@ export default function App() {
 
     if (userAudioBurstActiveRef.current) {
       const silenceElapsedMs = lastHandySpeechAtRef.current > 0 ? Date.now() - lastHandySpeechAtRef.current : 0;
-      if (!vadRes.inSpeech && silenceElapsedMs >= 520) {
+      const minBurstSilenceMs = isGrammaticallyIncomplete(
+        liveUserDraftRef.current,
+        activeScenarioRef.current.targetLang
+      )
+        ? 920
+        : 720;
+      if (!vadRes.inSpeech && silenceElapsedMs >= minBurstSilenceMs) {
         flushUserAudioStreamEnd();
         return;
       }
@@ -6013,45 +6043,54 @@ export default function App() {
     syncMicHardwareReadyState();
 
     try {
-      // Start Self-Hosted Silero Neural VAD v5 if available (covers both parent-bridged and standalone streams)
+      // Single-Owner Audio Capture Invariant:
+      // When parent-window same-realm bridge (`__fzWireSharedMicBridge`) already owns the 2048-sample
+      // ScriptProcessorNode on `__fzSharedLiveAudioCtx`, NEVER mount a second cross-realm AudioContext
+      // graph or download 17.2 MB WASM+ONNX on top of the parent stream!
       sileroVadGateRef.current?.destroy();
+      sileroVadGateRef.current = null;
+      if (wiredInParent) {
+        return;
+      }
+
+      // Standalone call.html mode: defer Silero Neural VAD v5 WASM initialization by 1500ms so
+      // WebSocket handshake and opening greeting play with zero main-thread WASM compile stutter.
       const sileroGate = new SileroNeuralVadGate();
       sileroVadGateRef.current = sileroGate;
-      void sileroGate.start(
-        stream,
-        micCtx,
-        {
-          isMicMuted: () => isMicMutedRef.current,
-          isAiPlaying: () =>
-            isPlayingAiAudioRef.current ||
-            isAiServerTurnOpenRef.current ||
-            activeSourcesRef.current.length > 0 ||
-            livePcmSchedulerRef.current.hasPendingAudio() ||
-            Boolean((window as unknown as { __fzWbLockstepActive?: boolean }).__fzWbLockstepActive) ||
-            (lastAiPlayoutEndedAtRef.current > 0 && Date.now() - lastAiPlayoutEndedAtRef.current < 180),
-          isWorkbenchOpen: () => isWorkbenchOpenRef.current,
-          onHumanSpeechState: (speaking) => {
-            if (isUserSpeakingLiveRef.current !== speaking) {
-              isUserSpeakingLiveRef.current = speaking;
-              setIsUserSpeakingLive(speaking);
-            }
-          },
-          onHumanBargeIn: () => {
-            if (awaitingOpeningTurnRef.current) return;
-            if (
-              isPlayingAiAudioRef.current ||
-              isAiServerTurnOpenRef.current ||
+      const deferredSileroTimer = window.setTimeout(() => {
+        if (sileroVadGateRef.current !== sileroGate || userHungUpRef.current) return;
+        void sileroGate.start(
+          stream,
+          micCtx,
+          {
+            isMicMuted: () => isMicMutedRef.current,
+            isAiPlaying: () =>
               activeSourcesRef.current.length > 0 ||
-              livePcmSchedulerRef.current.hasPendingAudio()
-            ) {
-              if (Date.now() - lastBargeInAtRef.current > 700) {
-                const capturedChunks = bargeCandidateChunksRef.current;
-                const totalSamples = bargeCandidateSamplesRef.current;
-                const rmsSeries = [...bargeCandidateRmsRef.current];
-                bargeSpeechStreakRef.current = 0;
-                resetBargeCandidate();
-                if (totalSamples > 0) {
-                  const merged16k = new Float32Array(totalSamples);
+              livePcmSchedulerRef.current.hasPendingAudio() ||
+              (isPlayingAiAudioRef.current && Date.now() - lastAiAudioChunkAtRef.current < 420) ||
+              Boolean((window as unknown as { __fzWbLockstepActive?: boolean }).__fzWbLockstepActive) ||
+              (lastAiPlayoutEndedAtRef.current > 0 && Date.now() - lastAiPlayoutEndedAtRef.current < 150),
+            isWorkbenchOpen: () => isWorkbenchOpenRef.current,
+            onHumanSpeechState: (speaking) => {
+              if (isUserSpeakingLiveRef.current !== speaking) {
+                isUserSpeakingLiveRef.current = speaking;
+                setIsUserSpeakingLive(speaking);
+              }
+            },
+            onHumanBargeIn: () => {
+              if (awaitingOpeningTurnRef.current) return;
+              if (
+                isPlayingAiAudioRef.current ||
+                isAiServerTurnOpenRef.current ||
+                activeSourcesRef.current.length > 0 ||
+                livePcmSchedulerRef.current.hasPendingAudio()
+              ) {
+                if (Date.now() - lastBargeInAtRef.current > 450) {
+                  const capturedChunks = bargeCandidateChunksRef.current;
+                  const totalSamples = bargeCandidateSamplesRef.current;
+                  bargeSpeechStreakRef.current = 0;
+                  resetBargeCandidate();
+                  const merged16k = new Float32Array(Math.max(totalSamples, 0));
                   let offset = 0;
                   for (const chunk of capturedChunks) {
                     if (offset + chunk.length <= merged16k.length) {
@@ -6059,101 +6098,88 @@ export default function App() {
                       offset += chunk.length;
                     }
                   }
-                  // Silero VAD v5 + 512-FFT HandyHumanVad already confirmed modulated harmonic human speech locally:
-                  // commit instant (<160ms) zero-loss interrupt without blocking on HTTP verify round-trip!
-                  if (merged16k.length >= 1536 && !bargeVerifyInFlightRef.current) {
-                    commitVerifiedSpeechInterrupt(merged16k);
-                  } else if (Date.now() >= verifyEndpointUnavailableUntilRef.current && merged16k.length >= 4096) {
-                    void runLanguageVerifiedBargeIn(
-                      merged16k,
-                      rmsSeries,
-                      0.56,
-                      Math.max(4, Math.floor(rmsSeries.length * 0.75))
-                    );
-                  }
+                  commitVerifiedSpeechInterrupt(merged16k);
                 }
               }
-            }
-          },
-          onAmbientNoiseRejected: (noiseKind) => {
-            if (isUserSpeakingLiveRef.current) return;
-            setAmbientNoiseShieldKind(noiseKind);
-            if (ambientNoiseTimerRef.current !== null) {
-              window.clearTimeout(ambientNoiseTimerRef.current);
-            }
-            ambientNoiseTimerRef.current = window.setTimeout(() => {
-              ambientNoiseTimerRef.current = null;
-              setAmbientNoiseShieldKind('');
-            }, 950);
-          },
-          onBargeCandidateAudio: (samples16k, rms) => {
-            if (samples16k && samples16k.length > 0) {
-              bargeCandidateChunksRef.current.push(samples16k);
-              bargeCandidateSamplesRef.current += samples16k.length;
-              bargeCandidateRmsRef.current.push(rms);
-              while (bargeCandidateSamplesRef.current > 24000 && bargeCandidateChunksRef.current.length > 1) {
-                const dropped = bargeCandidateChunksRef.current.shift();
-                if (dropped) bargeCandidateSamplesRef.current -= dropped.length;
-                bargeCandidateRmsRef.current.shift();
+            },
+            onAmbientNoiseRejected: (noiseKind) => {
+              if (isUserSpeakingLiveRef.current) return;
+              setAmbientNoiseShieldKind(noiseKind);
+              if (ambientNoiseTimerRef.current !== null) {
+                window.clearTimeout(ambientNoiseTimerRef.current);
               }
-            }
-          },
-          onSpeechPcm16kBase64: (pcmBase64) => {
-            clearLiveTurnAutoCommitTimer();
-            try {
-              acousticProsodyRef.current.pushPcm16Base64(pcmBase64);
-            } catch {
-              // Ignore malformed PCM frames
-            }
-            if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN && isLiveConnectedRef.current) {
-              sentAudioSinceEndRef.current = true;
-              wsRef.current.send(
-                JSON.stringify({
-                  realtimeInput: {
-                    audio: {
-                      mimeType: 'audio/pcm;rate=16000',
-                      data: pcmBase64,
+              ambientNoiseTimerRef.current = window.setTimeout(() => {
+                ambientNoiseTimerRef.current = null;
+                setAmbientNoiseShieldKind('');
+              }, 950);
+            },
+            onBargeCandidateAudio: (samples16k, rms) => {
+              if (samples16k && samples16k.length > 0) {
+                bargeCandidateChunksRef.current.push(samples16k);
+                bargeCandidateSamplesRef.current += samples16k.length;
+                bargeCandidateRmsRef.current.push(rms);
+                while (bargeCandidateSamplesRef.current > 24000 && bargeCandidateChunksRef.current.length > 1) {
+                  const dropped = bargeCandidateChunksRef.current.shift();
+                  if (dropped) bargeCandidateSamplesRef.current -= dropped.length;
+                  bargeCandidateRmsRef.current.shift();
+                }
+              }
+            },
+            onSpeechPcm16kBase64: (pcmBase64) => {
+              clearLiveTurnAutoCommitTimer();
+              try {
+                acousticProsodyRef.current.pushPcm16Base64(pcmBase64);
+              } catch {
+                // Ignore malformed PCM frames
+              }
+              if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN && isLiveConnectedRef.current) {
+                sentAudioSinceEndRef.current = true;
+                wsRef.current.send(
+                  JSON.stringify({
+                    realtimeInput: {
+                      audio: {
+                        mimeType: 'audio/pcm;rate=16000',
+                        data: pcmBase64,
+                      },
                     },
-                  },
-                })
-              );
-            }
-          },
-          onSpeechEnded: () => {
-            if (
-              sentAudioSinceEndRef.current &&
-              wsRef.current &&
-              wsRef.current.readyState === WebSocket.OPEN &&
-              isLiveConnectedRef.current
-            ) {
-              sentAudioSinceEndRef.current = false;
-              wsRef.current.send(
-                JSON.stringify({
-                  realtimeInput: {
-                    audioStreamEnd: true,
-                  },
-                })
-              );
-              if (liveUserDraftRef.current.trim()) {
-                scheduleLiveTurnAutoCommitWatchdog();
+                  })
+                );
               }
-            }
+            },
+            onSpeechEnded: () => {
+              if (
+                sentAudioSinceEndRef.current &&
+                wsRef.current &&
+                wsRef.current.readyState === WebSocket.OPEN &&
+                isLiveConnectedRef.current
+              ) {
+                sentAudioSinceEndRef.current = false;
+                wsRef.current.send(
+                  JSON.stringify({
+                    realtimeInput: {
+                      audioStreamEnd: true,
+                    },
+                  })
+                );
+                if (liveUserDraftRef.current.trim()) {
+                  scheduleLiveTurnAutoCommitWatchdog();
+                }
+              }
+            },
+            onFrameTelemetry: (ft) => {
+              userMicRmsRef.current = isMicMutedRef.current ? 0 : ft.rms;
+              turnAcousticTrackerRef.current.recordAudioFrame({
+                chunkMs: ft.frameMs,
+                voicedMs: ft.isActiveVoice ? ft.frameMs : 0,
+                isActiveVoice: ft.isActiveVoice,
+                confirmedSpeech: ft.confirmedSpeech,
+              });
+            },
           },
-          onFrameTelemetry: (ft) => {
-            turnAcousticTrackerRef.current.recordAudioFrame({
-              chunkMs: ft.frameMs,
-              voicedMs: ft.isActiveVoice ? ft.frameMs : 0,
-              isActiveVoice: ft.isActiveVoice,
-              confirmedSpeech: ft.confirmedSpeech,
-            });
-          },
-        },
-        { preferScriptProcessor: isMobileOrIOSWebKit }
-      );
-
-      if (wiredInParent) {
-        return;
-      }
+          { preferScriptProcessor: isMobileOrIOSWebKit }
+        );
+      }, 1500);
+      healthCleanups.push(() => window.clearTimeout(deferredSileroTimer));
 
       const source = micCtx.createMediaStreamSource(stream);
       micSourceNodeRef.current = source;
@@ -6823,8 +6849,8 @@ ${
                       disabled: false,
                       startOfSpeechSensitivity: 'START_SENSITIVITY_LOW',
                       endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
-                      prefixPaddingMs: 260,
-                      silenceDurationMs: 480,
+                      prefixPaddingMs: 280,
+                      silenceDurationMs: isClinicalVoicePersona ? 480 : 720,
                     },
                     activityHandling: 'START_OF_ACTIVITY_INTERRUPTS',
                     turnCoverage: 'TURN_INCLUDES_ONLY_ACTIVITY',
@@ -7608,6 +7634,7 @@ ${
               setIsUserSpeakingLive(false);
             }
             isAiServerTurnOpenRef.current = true;
+            lastAiAudioChunkAtRef.current = Date.now();
             if (liveOpeningAudioWatchdogRef.current) {
               window.clearTimeout(liveOpeningAudioWatchdogRef.current);
               liveOpeningAudioWatchdogRef.current = null;
@@ -7683,14 +7710,13 @@ ${
                 // Ignore
               }
             }
-            // Wall-clock safety unlock: while server turn is still open, allow 2400ms for inter-sentence pauses
-            // so the mic never opens mid-turn and interrupts the AI's second sentence!
+            // Wall-clock safety unlock: release server-turn flag promptly (+900ms) once scheduled audio finishes
             if (livePlaybackSafetyTimerRef.current) {
               window.clearTimeout(livePlaybackSafetyTimerRef.current);
             }
             const remainingPlaybackMs = Math.max(
-              1400,
-              livePcmSchedulerRef.current.remainingMs(ctx) + 2400
+              850,
+              livePcmSchedulerRef.current.remainingMs(ctx) + 900
             );
             livePlaybackSafetyTimerRef.current = window.setTimeout(() => {
               livePlaybackSafetyTimerRef.current = null;
@@ -7820,6 +7846,7 @@ ${
           if (draftSoFar) {
             updateLiveAiTranslationDraft(cleanMoodTags(draftSoFar));
           } else {
+            liveAiTranslationDraftRef.current = '';
             setLiveAiTranslationDraft('');
           }
 
@@ -7894,8 +7921,10 @@ ${
             if (uText) {
               evaluateAndTriggerUserSpeechSentiment(uText);
             }
+            const heldStreamingTranslation = liveAiTranslationDraftRef.current.trim();
             liveUserDraftRef.current = '';
             liveAiDraftRef.current = '';
+            liveAiTranslationDraftRef.current = '';
             setLiveUserDraft('');
             setLiveAiDraft('');
             setLiveAiTranslationDraft('');
@@ -8147,8 +8176,12 @@ ${
                 /\b(adalah|sedangkan|gunakan|perhatikan|kalimat|karena|untuk|dalam|jangan|ketika|pakai|bedanya|artinya|lihat|papan|kata|contohnya|coba)\b/i.test(
                   aText
                 );
-              const initialTransId = isAiIndonesianExplanation ? aText : (finalMsg?.aiTranslationId || '');
-              const initialTransTh = finalMsg?.aiTranslationTh || '';
+              const activeLoc = String(locale || 'id').toLowerCase();
+              const initialTransId = isAiIndonesianExplanation
+                ? aText
+                : finalMsg?.aiTranslationId || (activeLoc === 'id' ? heldStreamingTranslation : '');
+              const initialTransTh =
+                finalMsg?.aiTranslationTh || (activeLoc === 'th' ? heldStreamingTranslation : '');
               const aiTurnId = `live_ai_${Date.now() + 1}`;
               setTurns((prev) => [
                 ...prev,
@@ -8164,21 +8197,23 @@ ${
                 },
               ]);
 
-              const lastUserForCopilot =
-                uText ||
-                [...turnsRef.current].reverse().find((tr) => tr.speaker === 'user')?.text ||
-                '';
-              const updatedHist: Array<{ speaker: 'ai' | 'user'; text: string }> = [
-                ...turnsRef.current
-                  .slice(-6)
-                  .map((tr) => ({ speaker: tr.speaker, text: tr.text })),
-                ...(uText ? [{ speaker: 'user' as const, text: uText }] : []),
-                { speaker: 'ai', text: aText },
-              ];
-              void triggerRealtimeCopilotRef.current(aText, lastUserForCopilot, updatedHist);
+              if (aText !== lastStreamedCopilotTextRef.current) {
+                lastStreamedCopilotTextRef.current = aText;
+                const lastUserForCopilot =
+                  uText ||
+                  [...turnsRef.current].reverse().find((tr) => tr.speaker === 'user')?.text ||
+                  '';
+                const updatedHist: Array<{ speaker: 'ai' | 'user'; text: string }> = [
+                  ...turnsRef.current
+                    .slice(-6)
+                    .map((tr) => ({ speaker: tr.speaker, text: tr.text })),
+                  ...(uText ? [{ speaker: 'user' as const, text: uText }] : []),
+                  { speaker: 'ai', text: aText },
+                ];
+                void triggerRealtimeCopilotRef.current(aText, lastUserForCopilot, updatedHist);
+              }
 
-              // Ambil terjemahan utuh kontekstual setelah AI selesai bicara (tanpa tebakan kamus parsial)
-              const activeLoc = String(locale || 'id').toLowerCase();
+              // Ambil terjemahan utuh kontekstual setelah AI selesai bicara (tanpa kedipan kosong karena initialTransId menahan draf streaming!)
               if (!isAiIndonesianExplanation) {
                 void fetchLiveTranslation(aText, activeLoc).then((trans) => {
                   if (trans && !isGenericPlaceholderTranslation(trans)) {
@@ -9092,6 +9127,74 @@ ${
     }
   }, [learningWorkbench?.isOpen, is3dMochiReady]);
 
+  // 60fps Zero-Rerender Two-Way Duplex Audio Visualizer (MOCHI <-> KAMU)
+  useEffect(() => {
+    if (activeTab !== 'call') return;
+    let rafId = 0;
+    const freqBuf = new Uint8Array(64);
+    let smoothMochi = 0;
+    let smoothUser = 0;
+
+    const tick = () => {
+      const root = duplexVizRootRef.current;
+      if (root) {
+        let targetMochi = 0;
+        const analyser = isPlayingAiAudioRef.current
+          ? liveAnalyserRef.current || ttsAnalyserRef.current
+          : null;
+        if (analyser) {
+          try {
+            analyser.getByteFrequencyData(freqBuf);
+            let sum = 0;
+            const bins = Math.min(24, freqBuf.length);
+            for (let i = 2; i < bins; i++) sum += freqBuf[i];
+            targetMochi = Math.min(1, (sum / Math.max(1, (bins - 2) * 255)) * 2.6);
+          } catch {
+            targetMochi = isPlayingAiAudioRef.current ? 0.55 : 0;
+          }
+        } else if (isPlayingAiAudioRef.current) {
+          const t = performance.now() * 0.009;
+          targetMochi = 0.35 + 0.3 * Math.abs(Math.sin(t));
+        }
+
+        const rawMic = isMicMutedRef.current ? 0 : userMicRmsRef.current;
+        const targetUser = isRecordingPtt
+          ? Math.max(0.45, Math.min(1, rawMic * 18))
+          : rawMic > 0.0032
+            ? Math.min(1, (rawMic - 0.0025) * 22)
+            : isUserSpeakingLiveRef.current
+              ? 0.42
+              : 0;
+
+        smoothMochi = smoothMochi * 0.68 + targetMochi * 0.32;
+        smoothUser = smoothUser * 0.65 + targetUser * 0.35;
+
+        const mBars = root.querySelectorAll<HTMLElement>('[data-viz-mochi]');
+        const uBars = root.querySelectorAll<HTMLElement>('[data-viz-user]');
+        const weights = [0.58, 1.0, 0.82, 0.52];
+        const nowPhase = performance.now() * 0.012;
+        for (let i = 0; i < mBars.length; i++) {
+          const wobble = smoothMochi > 0.04 ? 0.85 + 0.15 * Math.sin(nowPhase + i * 1.3) : 1;
+          const h = Math.round(4 + smoothMochi * 12 * (weights[i] || 0.7) * wobble);
+          mBars[i].style.height = `${h}px`;
+          mBars[i].style.backgroundColor = smoothMochi > 0.06 ? '#D97706' : '#94A3B8';
+        }
+        for (let i = 0; i < uBars.length; i++) {
+          const wobble = smoothUser > 0.04 ? 0.85 + 0.15 * Math.cos(nowPhase + i * 1.4) : 1;
+          const h = Math.round(4 + smoothUser * 12 * (weights[i] || 0.7) * wobble);
+          uBars[i].style.height = `${h}px`;
+          uBars[i].style.backgroundColor = smoothUser > 0.06 ? '#10B981' : '#94A3B8';
+        }
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [activeTab, isRecordingPtt]);
+
   // GoPrep FaceTime Interactive Companion Dynamic Speaking Layer:
   // Updates talking and speech wave without suppressing or resetting Mochi's active emotional state
   useEffect(() => {
@@ -9339,19 +9442,19 @@ ${
 
   return (
     <div className="h-[100dvh] max-h-[100dvh] overflow-hidden bg-[#F6F3EC] text-[#1C1611] flex flex-col">
-      {/* TOP BAR BERSIH SATU BARIS (Minimalis, Tenang & Tanpa Tumpukan Baris) */}
+      {/* TOP BAR ERGONOMIS SATU BARIS (Target Sentuh >= 38-40px & Nama Mentor Utuh Tanpa Terpotong) */}
       <header className="shrink-0 sticky top-0 z-20 bg-[#F6F3EC]/95 backdrop-blur-md border-b border-[#E8E0D0]/80 pt-[env(safe-area-inset-top,0px)]">
-        <div className="w-full max-w-[1520px] mx-auto px-3 sm:px-6 lg:px-8 h-12 sm:h-14 flex items-center justify-between gap-1.5 sm:gap-3">
+        <div className="w-full max-w-[1520px] mx-auto px-3 sm:px-6 lg:px-8 h-13 sm:h-14 flex items-center justify-between gap-2 sm:gap-3">
           {/* SISI KIRI: Tombol Kembali & Pemilih Partner Tunggal */}
-          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <a
               href="./index.html"
               onClick={handleBackToPwa}
               data-testid="mitra-kaiwa-back-btn"
-              className="w-8 h-8 sm:w-auto sm:px-2.5 sm:py-1 rounded-xl bg-white hover:bg-[#FAF7F0] border border-[#E6DEC8] font-semibold text-[#1C1611] cursor-pointer flex items-center justify-center gap-1 transition-all text-xs shrink-0"
+              className="w-10 h-10 sm:w-auto sm:h-9 sm:px-3 rounded-xl bg-white hover:bg-[#FAF7F0] border border-[#E6DEC8] font-semibold text-[#1C1611] cursor-pointer flex items-center justify-center gap-1.5 transition-all text-xs shrink-0 shadow-2xs"
               title={t(locale, 'ui.back')}
             >
-              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+              <ArrowLeft className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">{t(locale, 'ui.back')}</span>
             </a>
 
@@ -9366,14 +9469,17 @@ ${
                 playFiezelSfx('button_tap');
                 setShowPersonaModal(true);
               }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#FAF7F0] border border-[#E6DEC8] text-[#1C1611] text-xs font-bold transition-all cursor-pointer active:scale-95 min-w-0"
+              className="inline-flex items-center gap-1 sm:gap-1.5 h-10 sm:h-9 px-2.5 sm:px-3 rounded-xl bg-white hover:bg-[#FAF7F0] border border-[#E6DEC8] text-[#1C1611] text-xs font-bold transition-all cursor-pointer active:scale-95 min-w-0 shadow-2xs"
               title={t(locale, 'ui.switchPersona')}
             >
               <span className="w-2 h-2 rounded-full bg-[#2E8B69] shrink-0"></span>
-              <span className="max-w-[92px] xs:max-w-[120px] sm:max-w-[170px] truncate">
+              <span className="whitespace-nowrap sm:max-w-[230px] sm:truncate">
                 {formatPersonaShortName(activePersona.name)}
               </span>
-              <svg className="w-3 h-3 text-[#8C7A65] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <span className="hidden xs:inline-flex px-1.5 py-0.5 rounded-md bg-[#F5EFE4] text-[#5C4E3C] text-[10px] font-extrabold uppercase shrink-0 lg:hidden">
+                {targetLang}
+              </span>
+              <svg className="w-3.5 h-3.5 text-[#8C7A65] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M19 9l-7 7-7-7" />
               </svg>
             </button>
@@ -9390,12 +9496,12 @@ ${
             )}
           </div>
 
-          {/* SISI KANAN: Toggle Panggung/Riwayat + Papan Visual + Bahasa (1 Baris Rapi!) */}
-          <div className="flex items-center gap-1 sm:gap-2 text-xs shrink-0">
+          {/* SISI KANAN: Toggle Panggung/Riwayat + Papan Visual (Target Sentuh Nyaman & Tidak Sesak) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 text-xs shrink-0">
             {activeTab === 'call' && (
               <div
                 data-testid="call-view-mode-toggle"
-                className="inline-flex items-center p-0.5 rounded-xl bg-[#EAE3D5] text-[11px] font-semibold shrink-0"
+                className="inline-flex items-center p-1 rounded-xl bg-[#EAE3D5] text-[11px] font-semibold shrink-0"
               >
                 <button
                   type="button"
@@ -9404,14 +9510,14 @@ ${
                     playFiezelSfx('button_tap');
                     setCallViewMode('stage');
                   }}
-                  className={`px-2 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`min-h-[32px] min-w-[38px] px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1 ${
                     callViewMode === 'stage'
-                      ? 'bg-white text-[#1C1611] font-bold'
+                      ? 'bg-white text-[#1C1611] font-bold shadow-2xs'
                       : 'text-[#6E5E47] hover:text-[#1C1611]'
                   }`}
                   title="FaceTime Stage"
                 >
-                  <Video className="w-3.5 h-3.5 text-[#8C2233]" />
+                  <Video className="w-4 h-4 text-[#8C2233]" />
                   <span className="hidden md:inline">FaceTime</span>
                 </button>
                 <button
@@ -9420,18 +9526,23 @@ ${
                   onClick={() => {
                     playFiezelSfx('button_tap');
                     setCallViewMode('history');
+                    window.requestAnimationFrame(() => {
+                      try {
+                        mainScrollRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                      } catch {}
+                    });
                   }}
-                  className={`px-2 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`min-h-[32px] min-w-[36px] px-2 sm:px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1 ${
                     callViewMode === 'history'
-                      ? 'bg-white text-[#1C1611] font-bold'
+                      ? 'bg-white text-[#1C1611] font-bold shadow-2xs'
                       : 'text-[#6E5E47] hover:text-[#1C1611]'
                   }`}
                   title={t(locale, 'ui.history')}
                 >
-                  <MessageSquare className="w-3.5 h-3.5 text-[#5C4E3C]" />
+                  <MessageSquare className="w-4 h-4 text-[#5C4E3C]" />
                   <span className="hidden md:inline">{t(locale, 'ui.history')}</span>
                   {turns.filter((tr) => tr.speaker === 'user').length > 0 && (
-                    <span className="w-3.5 h-3.5 rounded-full bg-[#8C2233] text-white text-[9px] flex items-center justify-center font-bold">
+                    <span className="w-4 h-4 rounded-full bg-[#8C2233] text-white text-[9.5px] flex items-center justify-center font-bold">
                       {turns.filter((tr) => tr.speaker === 'user').length}
                     </span>
                   )}
@@ -9557,8 +9668,8 @@ ${
                 }}
                 className={
                   isSswPill
-                    ? 'fz-wb-press px-2.5 py-1 rounded-full bg-[#FCECED] hover:bg-[#F9D7DB] border border-[#E8B8BF] text-[#8C2233] text-[11px] font-bold shadow-2xs flex items-center gap-1 cursor-pointer transition-all'
-                    : 'fz-wb-press px-2.5 py-1 rounded-full bg-[#FFF3C4] hover:bg-[#FFE896] border border-[#E6CE7A] text-[#241A11] text-[11px] font-bold shadow-2xs flex items-center gap-1 cursor-pointer transition-all'
+                    ? 'fz-wb-press min-h-[38px] min-w-[40px] px-3 py-1.5 rounded-xl bg-[#FCECED] hover:bg-[#F9D7DB] border border-[#E8B8BF] text-[#8C2233] text-[11px] font-bold shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer transition-all'
+                    : 'fz-wb-press min-h-[38px] min-w-[40px] px-3 py-1.5 rounded-xl bg-[#FFF3C4] hover:bg-[#FFE896] border border-[#E6CE7A] text-[#241A11] text-[11px] font-bold shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer transition-all'
                 }
                 title={
                   isSswPill
@@ -9579,7 +9690,7 @@ ${
               );
             })()}
 
-            <div className="flex items-center bg-white/90 rounded-full p-0.5 shadow-[0_1px_2px_rgba(28,22,17,0.05)]">
+            <div className="hidden lg:flex items-center bg-white/90 rounded-full p-0.5 shadow-[0_1px_2px_rgba(28,22,17,0.05)]">
               <button
                 type="button"
                 data-testid="target-lang-en"
@@ -9716,15 +9827,15 @@ ${
                 </button>
               </section>
             ) : (
-              <div className="w-full flex-1 min-h-0 flex flex-col gap-2.5 sm:gap-3 pb-1">
+              <div className="w-full flex-1 min-h-0 flex flex-col gap-2 sm:gap-3 pb-0.5">
                 {/* KOLOM FACETIME FULL-VIEWPORT (40-60 Split: 40% Video Stage Mochi | 60% Interactive Learning Surface) */}
-                <div className={`w-full flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 md:items-stretch gap-2.5 sm:gap-4 lg:gap-5 ${callViewMode === 'stage' ? 'flex' : 'hidden'}`}>
-                  {/* 1. ZONA 40%: FaceTime Video Stage Mochi (Bersih, Tenang & Fokus) */}
+                <div className={`w-full flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 md:items-stretch gap-2 sm:gap-4 lg:gap-5 ${callViewMode === 'stage' ? 'flex' : 'hidden'}`}>
+                  {/* 1. ZONA 40%: FaceTime Video Stage Mochi (Proporsional, Shrink-0 di Mobile, Bebas Tabrakan!) */}
                   <section
                     data-testid="ai-call-card"
                     data-call-state={callStateKey}
                     data-transport-mode={liveTransportMode}
-                    className="md:col-span-5 md:h-full bg-white rounded-3xl p-4 sm:p-6 border border-[#E6DEC8] shadow-[0_2px_16px_rgba(28,22,17,0.04)] flex flex-col justify-between items-center w-full min-h-0 sm:min-h-[320px] relative z-10"
+                    className="shrink-0 md:col-span-5 md:h-full bg-white rounded-3xl p-2.5 sm:p-5 border border-[#E6DEC8] shadow-[0_2px_16px_rgba(28,22,17,0.04)] flex flex-col justify-between items-center w-full sm:min-h-[320px] relative"
                   >
                     {/* Meta Bar Ringkas Tanpa Duplikasi Nama Coach */}
                     <div className="w-full flex items-center justify-between gap-2 text-xs">
@@ -9837,8 +9948,8 @@ ${
                       </div>
                     </div>
 
-                    {/* HERO CENTER STAGE: 3D Volumetric Mochi Mascot */}
-                    <div className="flex-1 flex flex-col items-center justify-center w-full py-1 my-auto">
+                    {/* HERO CENTER STAGE: 3D Volumetric Mochi Mascot + Centered Duplex Visualizer */}
+                    <div className="flex-1 flex flex-col items-center justify-center w-full pt-1 pb-0.5 my-auto">
                       <div
                         onClick={() => {
                           if (isPlayingAiAudio) {
@@ -9855,17 +9966,17 @@ ${
                           }
                         }}
                         title={isPlayingAiAudio ? t(locale, 'ui.tapInterrupt') : 'Mochi (3D)'}
-                        className="relative w-[165px] sm:w-[270px] md:w-[280px] lg:w-[340px] xl:w-[380px] h-[100px] sm:h-[195px] md:h-[235px] lg:h-[295px] xl:h-[325px] flex items-center justify-center cursor-pointer select-none"
+                        className="relative w-[164px] sm:w-[270px] md:w-[280px] lg:w-[340px] xl:w-[380px] h-[96px] sm:h-[195px] md:h-[235px] lg:h-[295px] xl:h-[325px] flex items-center justify-center cursor-pointer select-none mx-auto"
                       >
                         <div
                           ref={mochiContainerRef}
                           data-testid="mochi-3d-stage"
-                          className="w-[165px] sm:w-[270px] md:w-[280px] lg:w-[340px] xl:w-[380px] h-[100px] sm:h-[195px] md:h-[235px] lg:h-[295px] xl:h-[325px] flex items-center justify-center relative"
+                          className="w-[164px] sm:w-[270px] md:w-[280px] lg:w-[340px] xl:w-[380px] h-[96px] sm:h-[195px] md:h-[235px] lg:h-[295px] xl:h-[325px] flex items-center justify-center relative"
                         />
                         {!is3dMochiReady && !mochi3dFailed && (
                           <div
                             aria-hidden="true"
-                            className="absolute pointer-events-none w-28 sm:w-36 h-28 sm:h-36 rounded-full bg-gradient-to-br from-[#EEDFCC]/60 to-[#DFCEB7]/50 animate-pulse shadow-inner flex items-center justify-center"
+                            className="absolute pointer-events-none w-24 sm:w-36 h-24 sm:h-36 rounded-full bg-gradient-to-br from-[#EEDFCC]/60 to-[#DFCEB7]/50 animate-pulse shadow-inner flex items-center justify-center"
                           />
                         )}
                         {mochi3dFailed && (
@@ -9882,15 +9993,48 @@ ${
                               }
                             }}
                             alt="Mochi Fallback"
-                            className="absolute pointer-events-none w-28 sm:w-36 h-28 sm:h-36 rounded-full object-contain p-1"
+                            className="absolute pointer-events-none w-24 sm:w-36 h-24 sm:h-36 rounded-full object-contain p-1"
                           />
                         )}
                       </div>
 
-                      {/* STATUS & SAKLAR TELEPON FACETIME (Call Switch & Mic Activator) */}
-                      <div className="w-full flex flex-col items-center justify-center gap-2 mt-1">
-                        {/* Status Kehadiran Partner */}
-                        <div className="flex flex-wrap items-center justify-center gap-1.5">
+                      {/* CENTERED TWO-WAY DUPLEX AUDIO VISUALIZER: (( MOCHI |||| | |||| KAMU )) */}
+                      <div className="w-full flex items-center justify-center my-1">
+                        <div
+                          ref={duplexVizRootRef}
+                          data-testid="duplex-voice-visualizer"
+                          className="mx-auto inline-flex items-center justify-center gap-2.5 px-3.5 py-1 rounded-full bg-[#FDFBF7] border border-[#E5DEC9] shadow-[0_1px_4px_rgba(28,22,17,0.04)] select-none"
+                        >
+                          <div className="inline-flex items-center gap-1.5">
+                            <span className="text-[10px] font-extrabold tracking-wider text-[#5C4E3C] uppercase">
+                              MOCHI
+                            </span>
+                            <span className="inline-flex items-center gap-[2.5px] h-4" aria-hidden="true">
+                              <i data-viz-mochi="0" className="w-[3px] rounded-full bg-[#94A3B8] transition-[height,background-color] duration-75" style={{ height: '4px' }} />
+                              <i data-viz-mochi="1" className="w-[3px] rounded-full bg-[#94A3B8] transition-[height,background-color] duration-75" style={{ height: '7px' }} />
+                              <i data-viz-mochi="2" className="w-[3px] rounded-full bg-[#94A3B8] transition-[height,background-color] duration-75" style={{ height: '5px' }} />
+                              <i data-viz-mochi="3" className="w-[3px] rounded-full bg-[#94A3B8] transition-[height,background-color] duration-75" style={{ height: '4px' }} />
+                            </span>
+                          </div>
+                          <span className="w-px h-3.5 bg-[#DFD6C2]" aria-hidden="true" />
+                          <div className="inline-flex items-center gap-1.5">
+                            <span className="inline-flex items-center gap-[2.5px] h-4" aria-hidden="true">
+                              <i data-viz-user="0" className="w-[3px] rounded-full bg-[#94A3B8] transition-[height,background-color] duration-75" style={{ height: '4px' }} />
+                              <i data-viz-user="1" className="w-[3px] rounded-full bg-[#94A3B8] transition-[height,background-color] duration-75" style={{ height: '7px' }} />
+                              <i data-viz-user="2" className="w-[3px] rounded-full bg-[#94A3B8] transition-[height,background-color] duration-75" style={{ height: '5px' }} />
+                              <i data-viz-user="3" className="w-[3px] rounded-full bg-[#94A3B8] transition-[height,background-color] duration-75" style={{ height: '4px' }} />
+                            </span>
+                            <span className="text-[10px] font-extrabold tracking-wider text-[#5C4E3C] uppercase">
+                              {locale === 'id' ? 'KAMU' : t(locale, 'ui.youLabel').replace(/[:：]/g, '')}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* STATUS & SAKLAR TELEPON FACETIME (Satu Pintu Kontrol Panggilan Rapi) */}
+                      <div className="w-full flex flex-col items-center justify-center gap-1.5 mt-0.5">
+                        {/* Status Kehadiran Partner (Ringkas: Saat Live digabung ke Bar Kontrol Utama agar tidak duplikat timer!) */}
+                        <div className={isLiveConnected ? 'sr-only' : 'flex flex-wrap items-center justify-center gap-1.5'}>
                           <div
                             key={callStateKey}
                             data-testid="ai-call-status-pill"
@@ -10000,12 +10144,8 @@ ${
                                     ? t(locale, 'ui.youSpeak')
                                     : ambientNoiseShieldKind
                                     ? (locale === 'id'
-                                        ? (ambientNoiseShieldKind === 'horn_siren'
-                                            ? 'Klakson kendaraan diredam · Silero Aktif'
-                                            : ambientNoiseShieldKind === 'wind_broadband'
-                                              ? 'Derau angin diredam · Silero Aktif'
-                                              : 'Bising kendaraan diredam · Silero Aktif')
-                                        : 'Ambient vehicle noise suppressed · Silero Active')
+                                        ? 'Bising sekitar diredam otomatis'
+                                        : 'Ambient noise suppressed')
                                     : isPlayingAiAudio
                                     ? liveTransportMode === 'ws-duplex' && isMicHardwareReady
                                       ? t(locale, 'ui.mochiSpeakMic')
@@ -10053,12 +10193,71 @@ ${
                     </div>
                   </section>
 
-                   {/* 2. ZONA 60%: Kartu Dialog Bersih & Tenang */}
-                  <div className="md:col-span-7 md:h-full flex flex-col justify-between gap-2.5 w-full min-h-0 pb-1 sm:pb-0">
+                    {/* 2. ZONA 60%: Kartu Dialog Dua Arah (Konteks Balasan Murid + Respons Mentor + Kontrol Tanpa Terpotong) */}
+                  <div className="md:col-span-7 md:h-full flex-1 flex flex-col justify-between gap-2 w-full min-h-0 pb-0.5 sm:pb-0">
                     <div
                       data-testid="live-translation-hud"
-                      className="w-full flex-1 md:h-full text-left rounded-3xl bg-white border border-[#E6DEC8] shadow-[0_2px_16px_rgba(28,22,17,0.04)] p-4 sm:p-6 lg:p-8 flex flex-col justify-between min-h-[140px] sm:min-h-[290px] overflow-y-auto"
+                      className="w-full flex-1 md:h-full text-left rounded-3xl bg-white border border-[#E6DEC8] shadow-[0_2px_16px_rgba(28,22,17,0.04)] p-3 sm:p-6 lg:p-8 flex flex-col justify-between gap-2 min-h-[140px] sm:min-h-[290px] overflow-y-auto"
                     >
+                      {activeUserSubtitle && (
+                        <div
+                          data-testid="live-hud-user-subtitle"
+                          className="px-3 py-2 rounded-2xl bg-[#F6F2E8] border border-[#E6DEC8] space-y-1 shrink-0"
+                        >
+                          <div className="flex items-start justify-between gap-2 text-xs text-[#5C4E3C]">
+                            <div className="flex items-start gap-1.5 min-w-0 flex-1">
+                              <strong className="font-bold text-[#1C1611] shrink-0 pt-0.5">
+                                {t(locale, 'ui.youLabel')}
+                              </strong>
+                              <div className="min-w-0 flex-1">
+                                <JapaneseRubyDisplay
+                                  text={activeUserSubtitle.text}
+                                  targetLang={activeScenario.targetLang}
+                                  phoneticText={activeScenario.targetLang === 'en' ? '' : activeUserSubtitle.pronunciation}
+                                  pronunciationTestId="live-hud-user-pronunciation"
+                                  showFurigana={!isMeasureMode}
+                                  showRomaji={!isMeasureMode && activeScenario.targetLang !== 'en'}
+                                  className="text-xs sm:text-[13px] font-semibold text-[#1C1611] break-words"
+                                  rubyClassName="text-xs sm:text-[13px] font-semibold text-[#1C1611]"
+                                  romajiClassName="text-[11px] text-[#8C6D1F] font-medium"
+                                />
+                              </div>
+                            </div>
+                            {!isMeasureMode && lastUserTurn?.diagnosis && !liveUserDraft.trim() && (
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                  lastUserTurn.diagnosis.ok
+                                    ? 'bg-[#E9F7F0] text-[#2E8B69]'
+                                    : 'bg-[#FDE3DE] text-[#B8432D]'
+                                }`}
+                              >
+                                {lastUserTurn.diagnosis.ok ? '✓ Natural' : 'Tips Grammar'}
+                              </span>
+                            )}
+                          </div>
+                          {!isMeasureMode &&
+                            lastUserTurn?.diagnosis &&
+                            !lastUserTurn.diagnosis.ok &&
+                            !liveUserDraft.trim() &&
+                            (lastUserTurn.diagnosis.syntacticCorrection ||
+                              lastUserTurn.diagnosis.naturalReformulation) && (
+                              <p className="text-[11px] font-semibold text-[#8C2233] break-words">
+                                {locale === 'id' ? 'Lebih alami: ' : 'Better: '}
+                                {lastUserTurn.diagnosis.syntacticCorrection ||
+                                  lastUserTurn.diagnosis.naturalReformulation}
+                              </p>
+                            )}
+                          {!isMeasureMode && showTranslations && resolvedActiveUserMeaning && (
+                            <p
+                              data-testid="live-hud-user-translation"
+                              className="text-[11px] text-[#6E5E47] italic break-words"
+                            >
+                              {resolvedActiveUserMeaning}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
                       {isAiThinking ? (
                         <div
                           data-testid="live-hud-ai-thinking"
@@ -10073,7 +10272,7 @@ ${
                           </span>
                         </div>
                       ) : (
-                        <div className="flex-1 flex flex-col justify-center space-y-3 py-1">
+                        <div className="flex-1 flex flex-col justify-center space-y-2.5 py-0.5">
                           {/* ATAS: Kalimat Utama (Furigana/Pinyin aktif untuk JA/ZH, bersih tanpa ejaan semu untuk EN) */}
                           <div
                             data-testid="live-hud-ai-text"
@@ -10091,20 +10290,20 @@ ${
                                   pronunciationTestId="live-hud-ai-pronunciation"
                                   showFurigana={!isMeasureMode}
                                   showRomaji={!isMeasureMode && !hidePhoneticForCleanEn}
-                                  className="text-[15.5px] sm:text-[18.5px] lg:text-[22px] font-bold text-[#1C1611] tracking-[-0.015em] leading-relaxed break-words"
-                                  rubyClassName="text-[15.5px] sm:text-[18.5px] lg:text-[22px]"
+                                  className="text-[14.5px] sm:text-[18.5px] lg:text-[22px] font-bold text-[#1C1611] tracking-[-0.015em] leading-snug sm:leading-relaxed break-words"
+                                  rubyClassName="text-[14.5px] sm:text-[18.5px] lg:text-[22px]"
                                   romajiClassName="text-xs text-[#8C6D1F] font-medium mt-0.5"
                                 />
                               );
                             })()}
                           </div>
 
-                          {/* BAWAH: Terjemahan Ringkas Satu Lapis (Tanpa Kotak Bersarang Berlebihan) */}
+                          {/* BAWAH: Terjemahan Ringkas Satu Lapis (Tanpa Kedipan & Tanpa Kotak Bersarang) */}
                           {!isMeasureMode && showTranslations && resolvedActiveAiMeaning && !isAiHudDuplicateMeaning && (
-                            <div className="flex items-start justify-between gap-3 pt-3 border-t border-[#EFE9DC]">
+                            <div className="flex items-start justify-between gap-2.5 pt-2 border-t border-[#EFE9DC]">
                               <p
                                 data-testid="live-hud-ai-translation"
-                                className="text-[13.5px] sm:text-[14.5px] lg:text-[15.5px] font-medium text-[#5C4E3C] leading-relaxed break-words flex-1"
+                                className="text-[12.5px] sm:text-[14.5px] lg:text-[15.5px] font-medium text-[#5C4E3C] leading-snug sm:leading-relaxed break-words flex-1"
                               >
                                 {resolvedActiveAiMeaning}
                               </p>
@@ -10133,8 +10332,8 @@ ${
                         </div>
                       )}
 
-                      {/* KONTROL RINGKAS: Putar Ulang & Kecepatan Bicara */}
-                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EFE9DC] mt-auto">
+                      {/* KONTROL RINGKAS: Putar Ulang & Kecepatan Bicara (Anti-Terpotong di 360px) */}
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-[#EFE9DC] mt-auto shrink-0">
                         <button
                           type="button"
                           data-testid="btn-replay-ai-audio"
@@ -10142,20 +10341,22 @@ ${
                             const lastAi = [...turns].reverse().find((tr) => tr.speaker === 'ai');
                             if (lastAi) void speakAiText(lastAi.text, lastAi.audioBase64, speechRate, { isManualReplay: true });
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#F7F4EC] hover:bg-[#EFE9DC] border border-[#E6DEC8] text-xs font-semibold text-[#1C1611] transition-all cursor-pointer active:scale-95"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F7F4EC] hover:bg-[#EFE9DC] border border-[#E6DEC8] text-[11.5px] font-semibold text-[#1C1611] transition-all cursor-pointer active:scale-95 shrink-0"
                           title={t(locale, 'ui.playAtRate')}
                         >
                           <Volume2 className="w-3.5 h-3.5 text-[#5C4E3C] shrink-0" />
                           <span>
                             {callStateKey === 'speaking'
                               ? t(locale, 'ui.playing')
-                              : t(locale, 'call.replayAi')}
+                              : locale === 'id'
+                                ? 'Putar Suara'
+                                : t(locale, 'call.replayAi')}
                           </span>
                         </button>
 
                         <div
                           data-testid="speech-rate-skalar"
-                          className="inline-flex items-center p-0.5 rounded-lg bg-[#F5F1E8] border border-[#E6DEC8] text-[11px] font-semibold"
+                          className="inline-flex items-center p-0.5 rounded-lg bg-[#F5F1E8] border border-[#E6DEC8] text-[10.5px] sm:text-[11px] font-semibold shrink-0"
                         >
                           {[
                             { r: 0.75, label: '0.75×', title: locale === 'id' ? 'Lambat & Jelas (Suara Tetap Natural)' : t(locale, 'ui.rateSlow') },
@@ -10173,7 +10374,7 @@ ${
                                   playFiezelSfx('button_tap');
                                   applyNaturalSpeechRate(opt.r);
                                 }}
-                                className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+                                className={`px-1.5 sm:px-2 py-0.5 rounded-md transition-all cursor-pointer ${
                                   isSelected
                                     ? 'bg-white text-[#1C1611] font-bold shadow-2xs'
                                     : 'text-[#8C7A65] hover:text-[#1C1611]'
@@ -10186,40 +10387,6 @@ ${
                           })}
                         </div>
                       </div>
-
-                      {activeUserSubtitle && (
-                        <div
-                          data-testid="live-hud-user-subtitle"
-                          className="pt-1.5 px-3 py-2 rounded-2xl bg-[#F5F1E8]/90 border border-[#E8DEC8]/70 space-y-0.5"
-                        >
-                          <div className="flex items-start gap-1.5 text-xs text-[#5C4E3C]">
-                            <strong className="font-semibold text-[#1C1611] shrink-0 pt-0.5">
-                              {t(locale, 'ui.youLabel')}
-                            </strong>
-                            <div className="min-w-0 flex-1">
-                              <JapaneseRubyDisplay
-                                text={activeUserSubtitle.text}
-                                targetLang={activeScenario.targetLang}
-                                phoneticText={activeUserSubtitle.pronunciation}
-                                pronunciationTestId="live-hud-user-pronunciation"
-                                showFurigana={!isMeasureMode}
-                                showRomaji={!isMeasureMode}
-                                className="text-xs sm:text-[13px] font-semibold text-[#1C1611] break-words"
-                                rubyClassName="text-xs sm:text-[13px] font-semibold text-[#1C1611]"
-                                romajiClassName="text-[11px] text-[#8C6D1F] font-medium"
-                              />
-                            </div>
-                          </div>
-                          {!isMeasureMode && showTranslations && resolvedActiveUserMeaning && (
-                            <p
-                              data-testid="live-hud-user-translation"
-                              className="text-[11px] text-[#6E5E47] italic pl-11 break-words"
-                            >
-                              {resolvedActiveUserMeaning}
-                            </p>
-                          )}
-                        </div>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -10291,16 +10458,57 @@ ${
                   </div>
                 )}
 
-                {/* KOLOM RIWAYAT: Khusus Chat History & Feedback Transkrip */}
-                <div className={`w-full max-w-[1520px] mx-auto flex-1 flex flex-col gap-3 ${callViewMode === 'history' ? 'flex' : 'hidden'}`}>
+                {/* KOLOM RIWAYAT: Khusus Chat History & Feedback Transkrip (Kontrol Panggilan Tetap Muncul & Solid!) */}
+                <div className={`w-full max-w-[1520px] mx-auto flex-1 flex flex-col gap-2.5 ${callViewMode === 'history' ? 'flex' : 'hidden'}`}>
+                  {isLiveConnected && (
+                    <div className="sticky -top-2 z-20 pt-1.5 pb-1 bg-[#F6F3EC]">
+                      <div
+                        data-testid="history-sticky-call-bar"
+                        className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-[#ECFDF5] border border-emerald-200 text-emerald-950 shadow-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse shrink-0" />
+                          <span className="text-xs font-bold truncate">
+                            {formatPersonaShortName(activePersona.name)} · LIVE ({formatTimer(callDurationSec)})
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={toggleMuteMic}
+                            className={`p-1.5 rounded-full transition-colors cursor-pointer ${
+                              isMicMuted ? 'bg-[#8C2233] text-white' : 'bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
+                            }`}
+                            title={isMicMuted ? t(locale, 'ui.enableMicTitle') : t(locale, 'ui.muteMicTitle')}
+                          >
+                            {isMicMuted ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playFiezelSfx('button_tap');
+                              stopLiveCall();
+                              setLiveUserDraft('');
+                              setLiveAiDraft('');
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#B8432D] hover:bg-[#9E3622] text-white text-xs font-bold shadow-xs cursor-pointer"
+                          >
+                            <PhoneOff className="w-3.5 h-3.5" />
+                            <span>{t(locale, 'ui.endCallBtn')}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   <section className="space-y-2.5 w-full pt-1">
-                    <div className="flex items-center justify-between gap-2 px-1 text-xs text-[#6E5E47] pb-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#6E5E47] pb-1">
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1C1611] uppercase tracking-wider">
                         <MessageSquare className="w-3.5 h-3.5 text-[#8C2233]" />
                         <span>{t(locale, 'ui.transcriptHeading')}</span>
                       </span>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() => {
@@ -10348,7 +10556,7 @@ ${
                     ref={transcriptContainerRef}
                     className="space-y-2.5 px-0.5 pb-8 sm:pb-10"
                   >
-                    {turns.length <= 1 && (
+                    {turns.length === 0 && (
                       <div
                         data-testid="transcript-empty-placeholder"
                         className="rounded-2xl border border-dashed border-[#DFD4BF] bg-white/60 px-4 py-4 text-xs text-[#6E5E47] leading-relaxed"
@@ -10361,11 +10569,7 @@ ${
                         </p>
                       </div>
                     )}
-                    {turns.map((turn, idx) => {
-                      // Jangan duplikasi kalimat pembuka pertama jika murid belum membalas
-                      if (idx === 0 && turns.length === 1 && turn.speaker === 'ai') {
-                        return null;
-                      }
+                    {turns.map((turn) => {
                       if (turn.speaker === 'ai') {
                         const aiHistorySubtitle = translateAndPhoneticizeLiveText(
                           turn.text,
@@ -10766,7 +10970,7 @@ ${
                 />
               </div>
             )}
-            {(isLiveConnected || isRecordingPtt || isListeningLiveSpeech || liveUserDraft.trim()) && (
+            {(isRecordingPtt || Boolean(liveUserDraft.trim())) && (
               <div
                 data-testid="live-voice-capture-banner"
                 className="flex items-center justify-between gap-2 px-4 py-1.5 rounded-full bg-white shadow-sm text-xs text-[#1C1611]"
@@ -11056,6 +11260,37 @@ ${
               >
                 ✕
               </button>
+            </div>
+
+            {/* Pemilih Bahasa Percakapan yang Lega & Aman (Anti Salah Sentuh di Topbar Mobile) */}
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-bold text-[#5C4E3C] uppercase tracking-wider">
+                {locale === 'id' ? 'Bahasa Percakapan' : 'Target Language'}
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                {([
+                  { code: 'en', label: 'English (EN)' },
+                  { code: 'ja', label: '日本語 (JA)' },
+                  { code: 'zh', label: '中文 (ZH)' },
+                ] as const).map((item) => {
+                  const active = targetLang === item.code;
+                  return (
+                    <button
+                      key={item.code}
+                      type="button"
+                      data-testid={`modal-target-lang-${item.code}`}
+                      onClick={() => handleSelectTargetLang(item.code)}
+                      className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                        active
+                          ? 'bg-[#1C1611] text-white border-[#1C1611] shadow-xs'
+                          : 'bg-white hover:bg-[#FAF6EE] text-[#5C4E3C] border-[#E6DEC8]'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Bagian 1: Karakter & Persona (Grid 2 Kolom) */}
