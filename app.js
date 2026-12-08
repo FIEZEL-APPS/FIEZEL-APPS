@@ -14077,7 +14077,8 @@ function openKawanBicaraCallModal(){
     try{
       const todayKey=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
       const freeUsed=localStorage.getItem('fz_kawan_bicara_daily_date')===todayKey&&parseInt(localStorage.getItem('fz_kawan_bicara_daily_count')||'0',10)>=1;
-      const canAutoStart=(typeof isLocalTestServer==='function'&&isLocalTestServer())||!freeUsed||(typeof gemsBalance==='function'&&gemsBalance()>=5);
+      const isLocalHost=/^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(location.hostname||'');
+      const canAutoStart=isLocalHost||!freeUsed||(typeof gemsBalance==='function'&&gemsBalance()>=5);
       if(canAutoStart){
         sessionStorage.setItem('fz_kawan_autocall','1');
       }
