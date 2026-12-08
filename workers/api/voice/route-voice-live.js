@@ -265,7 +265,8 @@ async function mintEphemeralToken(apiKey) {
   };
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+  // Fast per-key failover (2800ms) so multi-key pool rotation completes well inside client timeout
+  const timer = setTimeout(() => controller.abort(), 2800);
 
   try {
     const res = await fetch(GOOGLE_AUTH_TOKEN_API, {

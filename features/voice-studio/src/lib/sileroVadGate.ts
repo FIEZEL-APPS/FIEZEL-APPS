@@ -398,8 +398,8 @@ export class SileroNeuralVadGate {
             const isMobile =
               typeof navigator !== 'undefined' &&
               (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints || 0) > 1);
-            // Crisp auto-send pause (~448ms-480ms) after human stops speaking
-            const endSilenceFrames = isMobile ? 14 : 15;
+            // Natural learner breathing pause (~704ms-768ms) so brief word-search hesitations never chop sentences mid-thought
+            const endSilenceFrames = isMobile ? 22 : 24;
             const listenHm = frame && frame.length >= 256 ? handyVerifier.scoreFrame512(frame, false) : null;
             if (listenHm && !listenHm.isVoice && listenHm.noiseKind && listenHm.noiseKind !== 'none' && rms >= 0.015) {
               cb.onAmbientNoiseRejected?.(listenHm.noiseKind, rms);

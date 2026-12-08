@@ -330,7 +330,7 @@ async function fetchFreshGeminiLiveSessionToken(): Promise<GeminiLiveSessionInfo
     const url = `${base}/api/voice/live-session`;
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
+      const timer = setTimeout(() => controller.abort(), 12000);
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -391,20 +391,16 @@ export async function requestGeminiLiveSessionToken(): Promise<GeminiLiveSession
   if (_prewarmedLiveSession && Date.now() - _prewarmedLiveSession.ts < 90000) {
     const ready = _prewarmedLiveSession.info;
     _prewarmedLiveSession = null;
-    void prewarmGeminiLiveSessionToken();
     return ready;
   }
   if (_prewarmInflight) {
     const inflightRes = await _prewarmInflight;
     if (inflightRes.ok && inflightRes.token) {
       _prewarmedLiveSession = null;
-      void prewarmGeminiLiveSessionToken();
       return inflightRes;
     }
   }
-  const fresh = await fetchFreshGeminiLiveSessionToken();
-  void prewarmGeminiLiveSessionToken();
-  return fresh;
+  return fetchFreshGeminiLiveSessionToken();
 }
 
 /**

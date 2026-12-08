@@ -8920,7 +8920,6 @@ html body #app .today-home-cockpit button.fz-arah2-cmd-key.is-adaptive-ready i {
   background: linear-gradient(145deg, #10B981 0%, #059669 100%) !important;
   box-shadow: 0 12px 28px -4px rgba(16, 185, 129, 0.45), 0 0 0 4px rgba(16, 185, 129, 0.16) !important;
   display: flex !important; align-items: center !important; justify-content: center !important;
-  animation: fzKawanPhonePulse 2.4s ease-in-out infinite !important;
   transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease !important;
   padding: 0 !important;
 }

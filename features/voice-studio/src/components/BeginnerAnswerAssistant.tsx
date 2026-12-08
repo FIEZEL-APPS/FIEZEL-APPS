@@ -121,7 +121,7 @@ export const BeginnerAnswerAssistant: React.FC<BeginnerAnswerAssistantProps> = (
     }
     if (idx === 0 || card.tier === 'easy') return t(locale, 'ui.tabShort');
     if (idx === 1 || card.tier === 'mission') return t(locale, 'ui.tabNatural');
-    return t(locale, 'ui.tabFollowUp');
+    return locale === 'id' ? '3 · Tanya' : t(locale, 'ui.tabFollowUp');
   };
 
   const resolvePronunciationGuide = (card: BeginnerReplyCard): string => {
@@ -182,10 +182,10 @@ export const BeginnerAnswerAssistant: React.FC<BeginnerAnswerAssistantProps> = (
         {lastUserText && <span>{lastUserText}</span>}
       </div>
 
-      {/* DOCKED IN-FLOW CONTAINER: Menempel secara aman di atas input bar tanpa pernah menutupi mic atau input text */}
+      {/* DOCKED BAR + FLOATING POPOVER CARD: Membuka Ide Bicara melayang di atas dock tanpa menekan kartu Mochi/Dialog! */}
       <div
         data-testid="copilot-peek-container"
-        className={`w-full max-w-full min-w-0 rounded-2xl sm:rounded-3xl border shadow-sm p-2 sm:p-2.5 space-y-2 transition-all overflow-hidden ${
+        className={`w-full max-w-full min-w-0 rounded-2xl border shadow-2xs px-2.5 py-1.5 transition-all relative overflow-visible ${
           isSswMode ? 'bg-[#FCF9F1] border-[#DECFAF]' : 'bg-[#FDFAF4] border-[#EADBCE]'
         }`}
       >
@@ -353,23 +353,33 @@ export const BeginnerAnswerAssistant: React.FC<BeginnerAnswerAssistantProps> = (
           </span>
         )}
 
-        {/* DETAIL KARTU JAWABAN (Langsung terbaca jelas tanpa perlu tarik sprei!) */}
+        {/* DETAIL KARTU JAWABAN (Melayang rapi di atas dock sehingga 0px menekan panggung Mochi!) */}
         {isExpanded && activeCard && (
           <div
             data-testid="beginner-reply-card-0"
-            className="p-2.5 sm:p-3 rounded-xl bg-white border border-[#EADBCE] space-y-2 shadow-2xs"
+            className="absolute bottom-full left-0 right-0 mb-2 z-40 p-3 sm:p-3.5 rounded-2xl bg-white border border-[#DFD2BE] space-y-2 shadow-[0_-10px_30px_rgba(28,22,17,0.14)]"
           >
-            {/* Kalimat Target Kursus (Bold & Nyaman Dilihat) */}
-            <div
-              data-testid="teleprompter-target-text"
-              className="text-[14px] sm:text-[15.5px] font-bold text-[#231A12] leading-snug break-words"
-            >
-              <JapaneseRubyDisplay
-                text={activeCard.text}
-                targetLang={targetLang}
-                showRomaji={false}
-                rubyClassName="text-[14px] sm:text-[15.5px] font-bold text-[#231A12]"
-              />
+            <div className="flex items-start justify-between gap-2">
+              {/* Kalimat Target Kursus (Bold & Nyaman Dilihat) */}
+              <div
+                data-testid="teleprompter-target-text"
+                className="text-[14px] sm:text-[15.5px] font-bold text-[#231A12] leading-snug break-words flex-1 min-w-0"
+              >
+                <JapaneseRubyDisplay
+                  text={activeCard.text}
+                  targetLang={targetLang}
+                  showRomaji={false}
+                  rubyClassName="text-[14px] sm:text-[15.5px] font-bold text-[#231A12]"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsExpanded(false)}
+                aria-label="Tutup saran"
+                className="w-6 h-6 rounded-full bg-[#F5EFE4] hover:bg-[#EAE0CE] text-[#5C4A38] text-xs font-bold flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                ✕
+              </button>
             </div>
 
             {/* Panduan Pengucapan / Romaji / Pinyin */}
@@ -448,7 +458,10 @@ export const BeginnerAnswerAssistant: React.FC<BeginnerAnswerAssistantProps> = (
                 type="button"
                 data-testid="teleprompter-send-btn"
                 disabled={isAnalyzingTurn}
-                onClick={() => onSendDirect(activeCard.text)}
+                onClick={() => {
+                  setIsExpanded(false);
+                  onSendDirect(activeCard.text);
+                }}
                 className={`px-3.5 py-1.5 rounded-lg text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-transform active:scale-95 shadow-xs disabled:opacity-40 ${
                   isSswMode ? 'bg-[#8C2233] hover:bg-[#731A28]' : 'bg-[#231A12] hover:bg-[#3D2E20]'
                 }`}
