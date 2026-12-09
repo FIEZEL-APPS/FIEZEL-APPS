@@ -1,7 +1,7 @@
 {
-  "version": "m025-832",
-  "claimedBy": "branch fix/kawan-bicara-overhaul",
-  "claimedAt": "2026-12-08T13:42:23.423Z",
-  "reason": "fix(voice): overhaul Kawan Bicara two-way UI, duplex visualizer, and single-owner audio pipeline",
+  "version": "m025-833",
+  "claimedBy": "branch feat/grammar-overhaul-3aa1",
+  "claimedAt": "2026-12-09T06:35:19.783Z",
+  "reason": "feat(grammar): overhaul 192 Mandarin HSK items, interactive Grammar Deck, and zero-slop feedback UX",
   "protocol": "Jangan pernah mengetik nomor build langsung ke sw.js, core-config.js, atau fiezel-diag-panel.js. Jalankan `node tools/bump-build.mjs \"<alasan singkat>\"`. Ia mengambil versi dari origin/main, menaikkan satu, lalu menulis KEEMPAT tempat sekaligus. Kalau dua sesi menaikkan bersamaan, konfliknya jatuh di berkas 8 baris ini - bukan di sw.js atau style.css."
 }

@@ -155,6 +155,14 @@
     return out;
   }
 
+  function getAppState() {
+    try {
+      return self.state || (typeof self.getState === 'function' ? self.getState() : null) || (typeof self.__getFiezelState === 'function' ? self.__getFiezelState() : null);
+    } catch (_) {
+      return self.state || null;
+    }
+  }
+
   function normalizeLangKey(raw) {
     const v = String(raw || '').trim().toLowerCase();
     if (!v) return '';
@@ -1397,7 +1405,9 @@
     // menghindar (106 templat) dan pegangan ingatan (36 templat) sering ditutup dengan kuncinya
     // ("Kalau iya, cuma “whose” yang bisa dipakai"), jadi kuncinya disamarkan jadi "…" lewat
     // grammarHideKey() milik app.js - aturannya tetap terbaca, bentuknya harus diingat sendiri.
-    const keyText = (Array.isArray(q.options) && Number.isInteger(q.answerIndex)) ? String(q.options[q.answerIndex] || '') : '';
+    const keyText = (q.type === 'token-order' && q.blankAnswer)
+      ? String(q.blankAnswer || '')
+      : ((Array.isArray(q.options) && Number.isInteger(q.answerIndex)) ? String(q.options[q.answerIndex] || '') : '');
     const hideKey = (t) => (t && keyText && typeof self.grammarHideKey === 'function') ? self.grammarHideKey(t, keyText) : t;
 
     const levels = [
@@ -1422,7 +1432,7 @@
         // Audit G8: dulu tingkat ini membuka `explain.why` - kalimat "kenapa jawaban benar itu
         // benar" yang pada ±78% soal menyebut kuncinya, SEBELUM murid menjawab. Kini hanya
         // pegangan ingatan; alasan lengkapnya tetap ada di pembahasan sesudah menjawab.
-        text: exp.memory ? `💡 ${hideKey(exp.memory)}` : t('quiz.fallback-hint-connect', 'Ingat pola kalimat dan hubungannya dengan subjek.')
+        text: exp.memory ? hideKey(exp.memory) : t('quiz.fallback-hint-connect', 'Ingat pola kalimat dan hubungannya dengan subjek.')
       }
     ];
 
@@ -1458,8 +1468,8 @@
           ${[1,2,3,4].map(i => `<div class="hint-step-dot${i <= currentLvl ? ' active' : ''}"></div>`).join('')}
         </div>
         <div class="hint-body">
-          <p class="hint-body-title">${esc(cur.title)}</p>
-          <p class="hint-body-text">${typeof self.formatRuleForDisplay === 'function' ? self.formatRuleForDisplay(esc(cur.text)) : esc(cur.text)}</p>
+          <p class="hint-body-title">${currentLvl === 4 ? '<i data-lucide="zap"></i> ' : ''}${esc(cur.title)}</p>
+          <div class="hint-body-text">${currentLvl === 2 && typeof self.renderStructuredGrammarDeck === 'function' ? self.renderStructuredGrammarDeck(cur.text, { theme: 'dark' }) : (typeof self.formatRuleForDisplay === 'function' ? self.formatRuleForDisplay(esc(cur.text)) : esc(cur.text))}</div>
         </div>
         <div class="hint-popover-actions">
           ${currentLvl < 4
@@ -1595,14 +1605,15 @@
    * Melacak antrean kesalahan grammar dengan SRS queue dan 2-session graduation.
    */
   FiezelGrammarUpgrade.getMistakeCount = function() {
-    if (!self.state) return 0;
-    if (self.state.mistakeVault && Object.keys(self.state.mistakeVault).length > 0) {
-      return Object.keys(self.state.mistakeVault).length;
+    const st = getAppState();
+    if (!st) return 0;
+    if (st.mistakeVault && Object.keys(st.mistakeVault).length > 0) {
+      return Object.keys(st.mistakeVault).length;
     }
     // Fallback baca dari riwayat jika mistakeVault belum diinisialisasi
-    if (self.state.history && Array.isArray(self.state.history)) {
+    if (st.history && Array.isArray(st.history)) {
       const s = new Set();
-      self.state.history.slice(-50).forEach(h => {
+      st.history.slice(-50).forEach(h => {
         if ((h.type === 'grammar' || h.domain === 'grammar') && !h.ok && (h.skill || h.lessonSkill)) {
           s.add(h.skill || h.lessonSkill);
         }
@@ -1633,10 +1644,11 @@
   };
 
   FiezelGrammarUpgrade.clearMistake = function(skillId) {
-    if (!self.state) return;
-    if (!self.state.mistakeVault) self.state.mistakeVault = {};
-    if (self.state.mistakeVault[skillId]) {
-      delete self.state.mistakeVault[skillId];
+    const st = getAppState();
+    if (!st) return;
+    if (!st.mistakeVault) st.mistakeVault = {};
+    if (st.mistakeVault[skillId]) {
+      delete st.mistakeVault[skillId];
       if (typeof self.saveState === 'function') self.saveState();
     }
   };
@@ -1650,7 +1662,7 @@
    */
   FiezelGrammarUpgrade.getMasteryTier = function(skill, explicitMastery) {
     let mastery = 0;
-    const liveSt = self.state || (typeof self.__getFiezelState === 'function' ? self.__getFiezelState() : null);
+    const liveSt = getAppState();
     if (typeof explicitMastery === 'number') {
       mastery = explicitMastery;
     } else if (liveSt?.grammar?.[skill]?.mastery) {

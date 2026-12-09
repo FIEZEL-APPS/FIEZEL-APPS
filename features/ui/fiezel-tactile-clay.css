@@ -179,8 +179,8 @@ button.primary:disabled {
 }
 
 /* 6. TACTILE 3D SECONDARY BUTTONS */
-button:not(.primary):not(.nav):not(.token-chip):not(.fz-aurora-audio-btn):not(.option-btn):not(.fz-i):not(.brand-button):not(.icon-button):not(.course-switch-btn):not(.topbar-rhythm-pill):not(.topbar-avatar-medallion):not(.fz-arah2-cmd-key):not(.fz-arah2-spec-key):not(.fz-ggate-google-fallback):not(.fzb-bug):not(.fzb-exit):not(.kelasku-strip-btn):not(.fz-drawer-toggle):not(.close-btn):not(#modalClose):not(.hero-cta-btn):not(.bug-raid-btn):not(.class-btn-3d):not(.fz-kawan-cta):not(.audio-btn-3d):not(.today-cta-soft):not(.target-lang-chip):not(.btn-class-selector):not(.ch-segbar-btn):not(.ch-tab):not(.progress-tab):not(.active-level-control):not(.ch-btn-kerjakan):not(.ch-btn-mulai):not(.ch-btn-tuntas):not(.setup-link):not(.level-picker-card):not(.jlpt-opt-btn):not(.fsl-option):not(.fsl-exit-btn):not(.listening-close-btn):not(.jlpt-primary-play-btn):not(.jlpt-jees-chip):not(.jlpt-speed-chip):not(.jlpt-fb-next-btn):not(.jlpt-fb-key-btn):not(.jlpt-tab-chip):not(.fsl-play-hero):not([data-next]):not(.fsl-primary):not(.fsl-play-btn):not([class*="fzc-"]):not(.fiezel-back):not(.fiezel-skip):not(.jlpt-mode-btn):not(.jlpt-exam-mode-btn):not(.listening-filter-btn):not(.jlpt-filter-btn):not(.jlpt-sheet-tab-btn):not(.fz-mochi-card-toggle):not(#fzMochiCardToggle):not(.fz-plain):not(.fz-btn-google-native):not(.modal-close-icon):not(.modal-close):not(.modal-close-corner):not([aria-label="Tutup"]):not(.fz-rhythm-close):not(#quizExit):not(.quiz-exit):not(.feedback-sheet-close-btn):not(#topContextBackBtn):not(#topSettingsBtn):not(#topProfileFriendBtn):not(#fzNotifBtn):not(.fz-kawan-modal-phone):not(.fz-kawan-modal-later):not(.fz-kawan-modal-close),
-.btn:not(.primary):not(.hero-cta-btn):not(.bug-raid-btn):not(.class-btn-3d):not(.fz-kawan-cta):not(.target-lang-chip):not(.ch-btn-kerjakan):not(.ch-btn-mulai):not(.ch-btn-tuntas):not(.setup-link):not(.level-picker-card):not(.jlpt-opt-btn):not(.fsl-option):not(.fsl-exit-btn):not(.listening-close-btn):not(.jlpt-primary-play-btn):not(.jlpt-jees-chip):not(.jlpt-speed-chip):not(.jlpt-fb-next-btn):not(.jlpt-fb-key-btn):not(.jlpt-tab-chip):not(.fsl-play-hero):not([data-next]):not(.fsl-primary):not(.fsl-play-btn):not([class*="fzc-"]):not(.fiezel-back):not(.fiezel-skip):not(.jlpt-mode-btn):not(.jlpt-exam-mode-btn):not(.listening-filter-btn):not(.jlpt-filter-btn):not(.jlpt-sheet-tab-btn):not(.fz-mochi-card-toggle):not(#fzMochiCardToggle):not(.fz-plain):not(.fz-btn-google-native):not(.modal-close-icon):not(.modal-close):not(.modal-close-corner):not([aria-label="Tutup"]):not(.fz-rhythm-close):not(#quizExit):not(.quiz-exit):not(.feedback-sheet-close-btn):not(#topContextBackBtn):not(#topSettingsBtn):not(#topProfileFriendBtn):not(#fzNotifBtn):not(.fz-kawan-modal-phone):not(.fz-kawan-modal-later):not(.fz-kawan-modal-close) {
+button:not(.primary):not(.nav):not(.token-chip):not(.fz-aurora-audio-btn):not(.option-btn):not(.fz-i):not(.brand-button):not(.icon-button):not(.course-switch-btn):not(.topbar-rhythm-pill):not(.topbar-avatar-medallion):not(.fz-arah2-cmd-key):not(.fz-arah2-spec-key):not(.fz-ggate-google-fallback):not(.fzb-bug):not(.fzb-exit):not(.kelasku-strip-btn):not(.fz-drawer-toggle):not(.close-btn):not(#modalClose):not(.hero-cta-btn):not(.bug-raid-btn):not(.class-btn-3d):not(.fz-kawan-cta):not(.audio-btn-3d):not(.today-cta-soft):not(.target-lang-chip):not(.btn-class-selector):not(.ch-segbar-btn):not(.ch-tab):not(.progress-tab):not(.active-level-control):not(.ch-btn-kerjakan):not(.ch-btn-mulai):not(.ch-btn-tuntas):not(.setup-link):not(.level-picker-card):not(.jlpt-opt-btn):not(.fsl-option):not(.fsl-exit-btn):not(.listening-close-btn):not(.jlpt-primary-play-btn):not(.jlpt-jees-chip):not(.jlpt-speed-chip):not(.jlpt-fb-next-btn):not(.jlpt-fb-key-btn):not(.jlpt-tab-chip):not(.fsl-play-hero):not([data-next]):not(.fsl-primary):not(.fsl-play-btn):not([class*="fzc-"]):not([class*="fz-gdeck-"]):not(.fiezel-back):not(.fiezel-skip):not(.jlpt-mode-btn):not(.jlpt-exam-mode-btn):not(.listening-filter-btn):not(.jlpt-filter-btn):not(.jlpt-sheet-tab-btn):not(.fz-mochi-card-toggle):not(#fzMochiCardToggle):not(.fz-plain):not(.fz-btn-google-native):not(.modal-close-icon):not(.modal-close):not(.modal-close-corner):not([aria-label="Tutup"]):not(.fz-rhythm-close):not(#quizExit):not(.quiz-exit):not(.feedback-sheet-close-btn):not(.feedback-sheet-next-btn):not(.hint-close-btn):not(.hint-next-btn):not(#topContextBackBtn):not(#topSettingsBtn):not(#topProfileFriendBtn):not(#fzNotifBtn):not(.fz-kawan-modal-phone):not(.fz-kawan-modal-later):not(.fz-kawan-modal-close),
+.btn:not(.primary):not(.hero-cta-btn):not(.bug-raid-btn):not(.class-btn-3d):not(.fz-kawan-cta):not(.target-lang-chip):not(.ch-btn-kerjakan):not(.ch-btn-mulai):not(.ch-btn-tuntas):not(.setup-link):not(.level-picker-card):not(.jlpt-opt-btn):not(.fsl-option):not(.fsl-exit-btn):not(.listening-close-btn):not(.jlpt-primary-play-btn):not(.jlpt-jees-chip):not(.jlpt-speed-chip):not(.jlpt-fb-next-btn):not(.jlpt-fb-key-btn):not(.jlpt-tab-chip):not(.fsl-play-hero):not([data-next]):not(.fsl-primary):not(.fsl-play-btn):not([class*="fzc-"]):not([class*="fz-gdeck-"]):not(.fiezel-back):not(.fiezel-skip):not(.jlpt-mode-btn):not(.jlpt-exam-mode-btn):not(.listening-filter-btn):not(.jlpt-filter-btn):not(.jlpt-sheet-tab-btn):not(.fz-mochi-card-toggle):not(#fzMochiCardToggle):not(.fz-plain):not(.fz-btn-google-native):not(.modal-close-icon):not(.modal-close):not(.modal-close-corner):not([aria-label="Tutup"]):not(.fz-rhythm-close):not(#quizExit):not(.quiz-exit):not(.feedback-sheet-close-btn):not(.feedback-sheet-next-btn):not(.hint-close-btn):not(.hint-next-btn):not(#topContextBackBtn):not(#topSettingsBtn):not(#topProfileFriendBtn):not(#fzNotifBtn):not(.fz-kawan-modal-phone):not(.fz-kawan-modal-later):not(.fz-kawan-modal-close) {
   background: #FFFFFF !important;
   border: 2px solid var(--card-border) !important;
   border-radius: 14px !important;
@@ -192,8 +192,8 @@ button:not(.primary):not(.nav):not(.token-chip):not(.fz-aurora-audio-btn):not(.o
   transition: transform 0.1s ease, box-shadow 0.1s ease !important;
 }
 
-button:not(.primary):not(.nav):not(.token-chip):not(.fz-aurora-audio-btn):not(.option-btn):not(.fz-i):not(.brand-button):not(.icon-button):not(.course-switch-btn):not(.topbar-rhythm-pill):not(.topbar-avatar-medallion):not(.fz-arah2-cmd-key):not(.fz-arah2-spec-key):not(.fz-ggate-google-fallback):not(.fzb-bug):not(.fzb-exit):not(.kelasku-strip-btn):not(.fz-drawer-toggle):not(.close-btn):not(#modalClose):not(.hero-cta-btn):not(.bug-raid-btn):not(.class-btn-3d):not(.fz-kawan-cta):not(.audio-btn-3d):not(.today-cta-soft):not(.target-lang-chip):not(.btn-class-selector):not(.ch-segbar-btn):not(.ch-tab):not(.progress-tab):not(.active-level-control):not(.ch-btn-kerjakan):not(.ch-btn-mulai):not(.ch-btn-tuntas):not(.setup-link):not(.level-picker-card):not(.jlpt-opt-btn):not(.fsl-option):not(.fsl-exit-btn):not(.listening-close-btn):not(.jlpt-primary-play-btn):not(.jlpt-jees-chip):not(.jlpt-speed-chip):not(.jlpt-fb-next-btn):not(.jlpt-fb-key-btn):not(.jlpt-tab-chip):not(.fsl-play-hero):not([data-next]):not(.fsl-primary):not(.fsl-play-btn):not([class*="fzc-"]):not(.fiezel-back):not(.fiezel-skip):not(.jlpt-mode-btn):not(.jlpt-exam-mode-btn):not(.listening-filter-btn):not(.jlpt-filter-btn):not(.jlpt-sheet-tab-btn):not(.fz-mochi-card-toggle):not(#fzMochiCardToggle):not(.fz-plain):not(.fz-btn-google-native):not(.modal-close-icon):not(.modal-close):not(.modal-close-corner):not([aria-label="Tutup"]):not(.fz-rhythm-close):not(#quizExit):not(.quiz-exit):not(.feedback-sheet-close-btn):not(#topContextBackBtn):not(#topSettingsBtn):not(#topProfileFriendBtn):not(#fzNotifBtn):not(.fz-kawan-modal-phone):not(.fz-kawan-modal-later):not(.fz-kawan-modal-close):active,
-.btn:not(.primary):not(.hero-cta-btn):not(.bug-raid-btn):not(.class-btn-3d):not(.fz-kawan-cta):not(.target-lang-chip):not(.ch-btn-kerjakan):not(.ch-btn-mulai):not(.ch-btn-tuntas):not(.setup-link):not(.level-picker-card):not(.jlpt-opt-btn):not(.fsl-option):not(.fsl-exit-btn):not(.listening-close-btn):not(.jlpt-primary-play-btn):not(.jlpt-jees-chip):not(.jlpt-speed-chip):not(.jlpt-fb-next-btn):not(.jlpt-fb-key-btn):not(.jlpt-tab-chip):not(.fsl-play-hero):not([data-next]):not(.fsl-primary):not(.fsl-play-btn):not([class*="fzc-"]):not(.fiezel-back):not(.fiezel-skip):not(.jlpt-mode-btn):not(.jlpt-exam-mode-btn):not(.listening-filter-btn):not(.jlpt-filter-btn):not(.jlpt-sheet-tab-btn):not(.fz-mochi-card-toggle):not(#fzMochiCardToggle):not(.fz-plain):not(.fz-btn-google-native):not(.modal-close-icon):not(.modal-close):not(.modal-close-corner):not([aria-label="Tutup"]):not(.fz-rhythm-close):not(#quizExit):not(.quiz-exit):not(.feedback-sheet-close-btn):not(#topContextBackBtn):not(#topSettingsBtn):not(#topProfileFriendBtn):not(#fzNotifBtn):not(.fz-kawan-modal-phone):not(.fz-kawan-modal-later):not(.fz-kawan-modal-close):active {
+button:not(.primary):not(.nav):not(.token-chip):not(.fz-aurora-audio-btn):not(.option-btn):not(.fz-i):not(.brand-button):not(.icon-button):not(.course-switch-btn):not(.topbar-rhythm-pill):not(.topbar-avatar-medallion):not(.fz-arah2-cmd-key):not(.fz-arah2-spec-key):not(.fz-ggate-google-fallback):not(.fzb-bug):not(.fzb-exit):not(.kelasku-strip-btn):not(.fz-drawer-toggle):not(.close-btn):not(#modalClose):not(.hero-cta-btn):not(.bug-raid-btn):not(.class-btn-3d):not(.fz-kawan-cta):not(.audio-btn-3d):not(.today-cta-soft):not(.target-lang-chip):not(.btn-class-selector):not(.ch-segbar-btn):not(.ch-tab):not(.progress-tab):not(.active-level-control):not(.ch-btn-kerjakan):not(.ch-btn-mulai):not(.ch-btn-tuntas):not(.setup-link):not(.level-picker-card):not(.jlpt-opt-btn):not(.fsl-option):not(.fsl-exit-btn):not(.listening-close-btn):not(.jlpt-primary-play-btn):not(.jlpt-jees-chip):not(.jlpt-speed-chip):not(.jlpt-fb-next-btn):not(.jlpt-fb-key-btn):not(.jlpt-tab-chip):not(.fsl-play-hero):not([data-next]):not(.fsl-primary):not(.fsl-play-btn):not([class*="fzc-"]):not([class*="fz-gdeck-"]):not(.fiezel-back):not(.fiezel-skip):not(.jlpt-mode-btn):not(.jlpt-exam-mode-btn):not(.listening-filter-btn):not(.jlpt-filter-btn):not(.jlpt-sheet-tab-btn):not(.fz-mochi-card-toggle):not(#fzMochiCardToggle):not(.fz-plain):not(.fz-btn-google-native):not(.modal-close-icon):not(.modal-close):not(.modal-close-corner):not([aria-label="Tutup"]):not(.fz-rhythm-close):not(#quizExit):not(.quiz-exit):not(.feedback-sheet-close-btn):not(.feedback-sheet-next-btn):not(.hint-close-btn):not(.hint-next-btn):not(#topContextBackBtn):not(#topSettingsBtn):not(#topProfileFriendBtn):not(#fzNotifBtn):not(.fz-kawan-modal-phone):not(.fz-kawan-modal-later):not(.fz-kawan-modal-close):active,
+.btn:not(.primary):not(.hero-cta-btn):not(.bug-raid-btn):not(.class-btn-3d):not(.fz-kawan-cta):not(.target-lang-chip):not(.ch-btn-kerjakan):not(.ch-btn-mulai):not(.ch-btn-tuntas):not(.setup-link):not(.level-picker-card):not(.jlpt-opt-btn):not(.fsl-option):not(.fsl-exit-btn):not(.listening-close-btn):not(.jlpt-primary-play-btn):not(.jlpt-jees-chip):not(.jlpt-speed-chip):not(.jlpt-fb-next-btn):not(.jlpt-fb-key-btn):not(.jlpt-tab-chip):not(.fsl-play-hero):not([data-next]):not(.fsl-primary):not(.fsl-play-btn):not([class*="fzc-"]):not([class*="fz-gdeck-"]):not(.fiezel-back):not(.fiezel-skip):not(.jlpt-mode-btn):not(.jlpt-exam-mode-btn):not(.listening-filter-btn):not(.jlpt-filter-btn):not(.jlpt-sheet-tab-btn):not(.fz-mochi-card-toggle):not(#fzMochiCardToggle):not(.fz-plain):not(.fz-btn-google-native):not(.modal-close-icon):not(.modal-close):not(.modal-close-corner):not([aria-label="Tutup"]):not(.fz-rhythm-close):not(#quizExit):not(.quiz-exit):not(.feedback-sheet-close-btn):not(.feedback-sheet-next-btn):not(.hint-close-btn):not(.hint-next-btn):not(#topContextBackBtn):not(#topSettingsBtn):not(#topProfileFriendBtn):not(#fzNotifBtn):not(.fz-kawan-modal-phone):not(.fz-kawan-modal-later):not(.fz-kawan-modal-close):active {
   transform: translateY(2px) !important;
   box-shadow: 0 2px 0 var(--card-bevel) !important;
 }
@@ -4916,10 +4916,13 @@ html body.fz-view-grammar #app .fz2-path-summary span:not(.fz2-path-ring):not(.f
   font-size: 12px !important;
 }
 html body.fz-view-grammar #app .grammar-hub-tools {
+  position: relative !important;
+  top: auto !important;
   display: flex !important;
-  flex-wrap: nowrap !important;
-  gap: 6px !important;
-  overflow-x: auto !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  overflow-x: visible !important;
   scrollbar-width: none !important;
   margin: 0 0 14px !important;
   padding: 2px 0 4px !important;
@@ -5426,17 +5429,19 @@ html body.fz-view-grammar #app .path-step .path-label .path-cta {
 html body.fz-view-grammar #app .path-step .path-label .lesson-skip-link {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 4px !important;
+  gap: 5px !important;
   width: auto !important;
   align-self: flex-start !important;
-  font-size: 11px !important;
+  min-height: 44px !important;
+  font-size: 11.5px !important;
   font-weight: 700 !important;
-  color: #64748B !important;
-  background: transparent !important;
-  border: none !important;
+  color: #475569 !important;
+  background: #F8FAFC !important;
+  border: 1px dashed #CBD5E1 !important;
+  border-radius: 10px !important;
   box-shadow: none !important;
-  padding: 3px 0 !important;
-  margin-top: 2px !important;
+  padding: 8px 12px !important;
+  margin-top: 4px !important;
 }
 .path-step.is-locked .lesson-skip-link {
   display: none !important;
@@ -6188,11 +6193,13 @@ html body #app .grammar-brief-example b{color:#9A3412!important;-webkit-text-fil
      - label "PRASASTI BARU" kuning di atas krem (1,29:1). */
 body.fz-lesson-mode .toast,body:has(.quiz-shell) .toast{top:calc(66px + env(safe-area-inset-top));bottom:auto!important}
 html body #app .path-step .path-node{padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
-html body #app .path-step .path-node .path-ring{width:34px!important;height:34px!important;border-radius:50%!important;flex:none!important}
+html body #app .path-step .path-node .path-ring{width:34px!important;height:34px!important;border-radius:50%!important;flex:none!important;background:#FFFDF9!important;box-shadow:inset 0 0 0 2px #CBD5E1!important}
 html body #app .path-step .path-node .path-ring > b{display:block!important;margin:0!important;padding:0!important;height:auto!important;line-height:1!important;background:none!important;border:0!important;box-shadow:none!important;font-size:14px!important;font-weight:800!important;color:#1F1A14!important;-webkit-text-fill-color:#1F1A14!important}
 html body #app .path-step .path-node .path-ring > svg{display:block!important;width:18px!important;height:18px!important;color:#1F1A14!important}
-html body #app .path-step.is-current .path-node .path-ring{background:#FFC93C!important}
+html body #app .path-step.is-current .path-node .path-ring{background:#FFC93C!important;box-shadow:inset 0 0 0 2px #E5A500!important}
+html body #app .path-step.is-locked .path-node .path-ring{background:#F1F5F9!important;box-shadow:inset 0 0 0 1.5px #E2E8F0!important}
 html body #app .path-step.is-locked .path-node .path-ring > svg{color:#5B5348!important}
+html body #app .path-step.is-mastered .path-node .path-ring,html body #app .path-step.is-completed .path-node .path-ring{background:#D1FAE5!important;box-shadow:inset 0 0 0 2px #10B981!important}
 html body #app .path-step.is-mastered .path-node .path-ring > svg,html body #app .path-step.is-completed .path-node .path-ring > svg{color:#0B3B24!important}
 html body #app .exam-entry-chip > svg{display:block!important;color:#8A5A00!important;opacity:1!important}
 html body #app .path-step .path-node .path-ring > svg,html body #app .exam-entry-chip > svg{fill:none!important;stroke:currentColor!important;background:none!important;border-radius:0!important;box-shadow:none!important}
@@ -7419,6 +7426,11 @@ html body .hint-close-btn {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 50% !important;
+  box-shadow: none !important;
+  color: #CBD5E1 !important;
 }
 
 html body #app #feedback details.acc > summary,
