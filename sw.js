@@ -54,7 +54,7 @@ const CACHE=`fiezel-v${self.FIEZEL_VERSION}`;
 // dilayani dan kedua berkas baru tidak pernah sampai ke pengguna lama - aplikasi mereka
 // akan menjalankan app.js baru tanpa berkas benderanya, dan seluruh bendera jatuh ke
 // salinan bawaan di app.js. Naik SEKALI untuk seluruh gelombang.
-const SW_REV='m025-833-unified-grammar-20261002';
+const SW_REV='m025-834-unified-grammar-20261002';
 const SHELL_CACHE=`fiezel-shell-${SW_REV}`;
 const DELTA_META_CACHE='fiezel-delta-meta-v1';
 let generationalNetworkBypassUntil=0;
@@ -217,6 +217,9 @@ const ASSETS=['./','./index.html','./style.css','./features/mascot/fiezel-motion
   './content/zh/placement-zh.json',
   './content/ja/placement-ja.json',
   './features/telemetry/fiezel-crash-sensor.js',
+  './features/grammar/fiezel-grammar-deck.js',
+  './features/social/fiezel-social-ui.js',
+  './features/japanese/story-reader.css',
   './assets/stories/mizuki-1.webp','./assets/stories/mizuki-2.webp','./assets/stories/mizuki-3.webp','./assets/stories/mizuki-4.webp','./assets/stories/asakusa-1.webp','./assets/stories/asakusa-2.webp','./assets/stories/asakusa-3.webp','./assets/stories/asakusa-4.webp','./assets/stories/shinkansen-1.webp','./assets/stories/shinkansen-2.webp','./assets/stories/shinkansen-3.webp','./assets/stories/shinkansen-4.webp'];
 // Fallback MP3 (OI-1): Safari/iOS tidak bisa mendekode Ogg Vorbis, jadi ke-27 bunyi
 // dikirim kembar .mp3 di assets/audio/sfx/ dan fiezel-ui-sfx.js memilih ekstensinya

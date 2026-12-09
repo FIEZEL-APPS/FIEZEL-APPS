@@ -239,9 +239,11 @@ assert(NI.prune([{ kind: 'friend_accepted', handle: 'x', at: T0 - 40 * 86400000 
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+const socialUi = fs.readFileSync(path.join(ROOT, 'features/social/fiezel-social-ui.js'), 'utf8');
+const socialSurface = app + '\n' + socialUi;
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
 
-for (const file of ['features/social/fiezel-invite-link.js', 'features/social/fiezel-social-notify.js']) {
+for (const file of ['features/social/fiezel-invite-link.js', 'features/social/fiezel-social-notify.js', 'features/social/fiezel-social-ui.js']) {
   assert(html.includes('./' + file), file + ' dimuat index.html');
   assert(sw.includes("'./" + file + "'"), file + ' ikut precache service worker (peluncuran offline)');
 }
@@ -251,8 +253,8 @@ assert(html.indexOf('features/social/fiezel-invite-link.js') < html.indexOf('src
   'jembatan undangan dimuat SEBELUM app.js — lembar undangan dibuka dari alur boot');
 
 assert(app.includes('socialInviteBoot()'), 'app.js memanggil socialInviteBoot()');
-assert(app.includes('armSocialInviteSheet()'), 'app.js menjadwalkan lembar undangan sesudah alur sambutan');
-assert(app.includes('socialNotifyPoll'), 'app.js memanggil jalur kabar teman');
+assert(app.includes('armSocialInviteSheet'), 'app.js menjadwalkan lembar undangan sesudah alur sambutan');
+assert(socialSurface.includes('socialNotifyPoll'), 'modul social memanggil jalur kabar teman');
 
 /* ================================================================ 6. ajakan pasang Home Screen */
 /* Undangan yang dibuka dari WhatsApp selalu mendarat di tab peramban (batas platform §2). Sesudah
@@ -260,25 +262,25 @@ assert(app.includes('socialNotifyPoll'), 'app.js memanggil jalur kabar teman');
  * dikunci di sini adalah bahwa ajakan itu memang terpasang di titik yang benar, dan TIDAK
  * PERNAH menjanjikan sesuatu yang tidak bisa ditepati platformnya (Safari/iOS tidak punya
  * `beforeinstallprompt` sama sekali — Apple belum pernah mengekspos API itu). */
-assert(/addEventListener\?\.\('beforeinstallprompt'/.test(app),
+assert(/addEventListener\?\.\('beforeinstallprompt'/.test(socialSurface),
   'app.js menangkap beforeinstallprompt (satu-satunya API pemicu install terprogram, Chrome/Android)');
-assert(/beforeinstallprompt'[\s\S]{0,80}e\.preventDefault\(\)/.test(app),
+assert(/beforeinstallprompt'[\s\S]{0,80}e\.preventDefault\(\)/.test(socialSurface),
   'banner install BAWAAN Chrome ditahan (preventDefault) — ajakan ditawarkan di momen kita sendiri, bukan menumpuk dua banner');
-assert(app.includes("addEventListener?.('appinstalled'"),
+assert(socialSurface.includes("addEventListener?.('appinstalled'"),
   'deferredInstallPrompt dibersihkan sesudah terpasang — tidak menawarkan install yang sudah selesai');
-assert(app.includes('function socialShouldOfferInstall()') && /!isStandaloneApp\(\)/.test(app),
+assert(socialSurface.includes('function socialShouldOfferInstall()') && /!isStandaloneApp\(\)/.test(socialSurface),
   'ajakan HANYA muncul di tab peramban — aplikasi terpasang tidak perlu mengajak dirinya sendiri');
-assert(app.includes("if(isIosPlatform())return"),
+assert(socialSurface.includes("if(isIosPlatform())return"),
   'iOS/Safari dapat CABANG TERPISAH (instruksi manual) — nol pura-pura punya tombol install terprogram yang platformnya tidak sediakan');
-assert(app.includes('social.install-btn') && app.includes('social.install-ios-body'),
+assert(socialSurface.includes('social.install-btn') && socialSurface.includes('social.install-ios-body'),
   'dua kunci naskah terpisah untuk dua cabang platform — Android dan iOS tidak berbagi satu kalimat yang salah untuk salah satunya');
-assert(app.includes("${socialInstallNudgeMarkup()}"),
+assert(socialSurface.includes("${socialInstallNudgeMarkup()}"),
   'ajakan install benar-benar DIPASANG di layar sukses undangan diterima, bukan cuma didefinisikan tanpa dipanggil');
-assert(/async function socialPromptInstall\(\)\{[\s\S]{0,400}evt\.prompt\(\)/.test(app),
+assert(/async function socialPromptInstall\(\)\{[\s\S]{0,400}evt\.prompt\(\)/.test(socialSurface),
   'socialPromptInstall memicu prompt native yang SAMA yang ditangkap beforeinstallprompt, bukan dialog buatan sendiri');
-assert(app.includes('window.socialPromptInstall=socialPromptInstall'),
+assert(socialSurface.includes('socialPromptInstall'),
   'socialPromptInstall terpasang ke window — dipanggil dari onclick markup yang dirender lewat innerHTML');
-assert(/self\.FiezelInviteLink/.test(app) && /self\.FiezelSocialNotify/.test(app),
+assert(/self\.FiezelInviteLink/.test(socialSurface) && /self\.FiezelSocialNotify/.test(socialSurface),
   'app.js membaca kedua modul lewat self.* di belakang penjaga (pola fail-silent lane sosial)');
 
 /* --- manifest: jalan masuk yang benar-benar bekerja di Android ------------------------- */

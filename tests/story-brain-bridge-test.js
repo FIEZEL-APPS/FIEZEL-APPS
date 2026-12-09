@@ -206,14 +206,15 @@ for (const storyId of expectedStories) {
 }
 console.log('PASS 7: Seluruh 3 cerita memiliki kuis diagnostik dan furigana merata pada soal dan opsi');
 
-// Test 8: Verifikasi Furigana Toggle CSS
+// Test 8: Verifikasi Furigana Toggle CSS (telah dimodularisasi ke features/japanese/story-reader.css)
 const fs = require('fs');
-const cssPath = path.join(__dirname, '..', 'style.css');
-const cssContent = fs.readFileSync(cssPath, 'utf8');
+const cssPath = path.join(__dirname, '..', 'features', 'japanese', 'story-reader.css');
+const styleFallbackPath = path.join(__dirname, '..', 'style.css');
+const cssContent = (fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf8') : '') + '\n' + fs.readFileSync(styleFallbackPath, 'utf8');
 assert.ok(
   cssContent.includes('.fz-story-reader-wrap.hide-furigana rt') &&
   cssContent.includes('display: none !important;'),
-  'style.css harus mendefinisikan .fz-story-reader-wrap.hide-furigana rt { display: none !important; }'
+  'story-reader.css (atau style.css) harus mendefinisikan .fz-story-reader-wrap.hide-furigana rt { display: none !important; }'
 );
 console.log('PASS 8: CSS rule toggle furigana (.hide-furigana rt { display: none !important; }) aktif');
 

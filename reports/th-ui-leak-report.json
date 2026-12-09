@@ -1,6 +1,6 @@
 {
   "schema": "fiezel-th-ui-leak-v1",
-  "generatedAt": "2026-12-09T06:51:16.114Z",
+  "generatedAt": "2026-12-09T09:27:20.687Z",
   "files": {
     "app.js": {
       "leaks": 3,

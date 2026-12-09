@@ -30,7 +30,7 @@ function assert(condition, message) {
 }
 function read(rel) { return fs.readFileSync(path.join(root, rel), 'utf8'); }
 
-const app = read('app.js');
+const app = read('app.js') + '\n' + read('features/social/fiezel-social-ui.js');
 const qr = read('features/social/fiezel-qr.js');
 const idCopy = read('features/i18n/copy-id-friend.js');
 const thCopy = read('features/i18n/copy-th-friend.js');

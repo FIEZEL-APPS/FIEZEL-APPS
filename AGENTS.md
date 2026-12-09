@@ -358,3 +358,19 @@ Untuk mencegah kebocoran Bahasa Indonesia, duplikasi pekerjaan penerjemahan, mau
 4. **Gerbang Penegak I18N English-First**:
    - Seluruh PR yang menyentuh UI, Voice Studio, atau katalog terjemahan WAJIB lolos 100%:
      `node tests/i18n-global-purity-test.js`, `node tests/i18n-english-first-and-purity-test.js`, `node tests/i18n-kunci-hantu-test.js`, `node tests/i18n-fallback-wrapper-test.js`, `node tests/i18n-leak-guard-test.js`, `node tests/th-ui-leak-test.js`, `node tests/th-coverage-test.js`, dan `node tests/id-golden-snapshot-test.js`.
+
+## 20. MANDATORY PROTOCOL: MODULARIZATION DISCIPLINE, REPOSITORY HYGIENE, & AI-AGENT CONTINUITY STANDARD
+Untuk menjaga keberlanjutan produksi jangka panjang saat banyak AI agent atau developer melanjutkan pemeliharaan secara berkala, setiap agent WAJIB mematuhi standar berikut (lihat cetak biru lengkap di `docs/architecture/MODULARIZATION-BLUEPRINT.md` dan `docs/architecture/AI-AGENT-CONTINUITY-PLAYBOOK.md`):
+
+1. **Anti-Monolith-Bloat Ceiling (`tests/modular-architecture-guard-test.js`)**:
+   - `app.js` WAJIB dijaga tetap di bawah batas maksimal **`25,500` baris**, dan `style.css` WAJIB di bawah batas maksimal **`13,500` baris**.
+   - Penambahan fitur UI atau stylesheet baru (>80 baris) **DILARANG** ditumpuk langsung ke `app.js` atau `style.css`; buat modul domain di `features/<fitur>/...`, sambungkan via `self.__fzAppBridge` bila butuh state/helper `app.js`, daftarkan di `index.html`, dan masukkan ke `ASSETS` di `sw.js`.
+2. **Kontrak Jembatan & Ketahanan Uji VM (`self.__fzAppBridge`)**:
+   - Setiap modul UI yang diekstrak dari `app.js` wajib menjaga ekspor global untuk `onclick` markup sekaligus memberi pengaman `typeof fn === 'function'` pada pemanggil di `app.js` agar unit test VM tidak mengalami `ReferenceError`.
+3. **Kebersihan Skrip & Aset Repo (Zero Dead-Tool Clutter)**:
+   - DILARANG berkomit skrip debug sekali pakai atau aset gambar debug biner (`.rig-debug`, `probe-*.mjs` sementara) ke `tools/`. Simpan skrip eksperimen sementara di direktori scratch session agent di luar repositori.
+   - Setiap PR yang selesai di-merge atau usang wajib ditutup/dibersihkan cabangnya (zero hanging open PR backlog).
+4. **Verifikasi Worker & Ekosistem Terpadu**:
+   - Setiap perubahan pada Cloudflare Worker (`workers/api`, `workers/owner`, `workers/sentinel`, `workers/fiezel-audio-worker.js`) wajib lolos `node tools/verify-workers.mjs --preflight --target=all`, dan audit pasca-deploy menggunakan `--live` serta `node tools/github-ecosystem-audit.mjs`.
+5. **Perlindungan Branch `main` Aktif Penuh**:
+   - `main` dilindungi mekanis di GitHub (`enforce_admins: true`, `strict: true`, 10 required status checks). Agent wajib mengantongi kesemua 10 status hijau dan tidak pernah meninggalkan PR terbuka menggantung tanpa penyelesaian.
