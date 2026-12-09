@@ -51,6 +51,6 @@ jobs:
               -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
               -H "Content-Type: application/json" \
               -d "{\"versions\":[{\"version_id\":\"$VERSION_ID\",\"percentage\":100}]}" || echo "Deployments endpoint call attempted"
+          fi
       - name: Verifikasi kesehatan pasca-deploy fiezel-owner
         run: node tools/verify-workers.mjs --live --target=owner
-          fi
