@@ -18154,8 +18154,9 @@ window.getGrammarBank=()=>G;window.getGrammarItems=()=>GRAMMAR_ITEMS;window.getS
 function startMistakeVaultSession(){
   const liveState=(typeof state!=='undefined'&&state)?state:self.state;
   const skills=[];
-  if(liveState?.mistakeVault)skills.push(...Object.keys(liveState.mistakeVault));
-  if(!skills.length&&liveState?.history){
+  const hasVault=liveState?.mistakeVault&&typeof liveState.mistakeVault==='object'&&!Array.isArray(liveState.mistakeVault);
+  if(hasVault)skills.push(...Object.keys(liveState.mistakeVault));
+  if(!hasVault&&!skills.length&&liveState?.history){
     const s=new Set();
     (liveState.history||[]).slice(-50).forEach(h=>{
       if((h.type==='grammar'||h.domain==='grammar')&&!h.ok&&(h.skill||h.lessonSkill))s.add(h.skill||h.lessonSkill);

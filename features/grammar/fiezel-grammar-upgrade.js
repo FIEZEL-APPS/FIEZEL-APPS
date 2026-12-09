@@ -1405,9 +1405,12 @@
     // menghindar (106 templat) dan pegangan ingatan (36 templat) sering ditutup dengan kuncinya
     // ("Kalau iya, cuma “whose” yang bisa dipakai"), jadi kuncinya disamarkan jadi "…" lewat
     // grammarHideKey() milik app.js - aturannya tetap terbaca, bentuknya harus diingat sendiri.
+    const ansIdx = Number.isInteger(q.answerIndex)
+      ? q.answerIndex
+      : (Number.isInteger(q.correctIndex) ? q.correctIndex : -1);
     const keyText = (q.type === 'token-order' && q.blankAnswer)
       ? String(q.blankAnswer || '')
-      : ((Array.isArray(q.options) && Number.isInteger(q.answerIndex)) ? String(q.options[q.answerIndex] || '') : '');
+      : ((Array.isArray(q.options) && ansIdx >= 0 && ansIdx < q.options.length) ? String(q.options[ansIdx] || '') : '');
     const hideKey = (t) => (t && keyText && typeof self.grammarHideKey === 'function') ? self.grammarHideKey(t, keyText) : t;
 
     const levels = [
@@ -1607,7 +1610,7 @@
   FiezelGrammarUpgrade.getMistakeCount = function() {
     const st = getAppState();
     if (!st) return 0;
-    if (st.mistakeVault && Object.keys(st.mistakeVault).length > 0) {
+    if (st.mistakeVault && typeof st.mistakeVault === 'object' && !Array.isArray(st.mistakeVault)) {
       return Object.keys(st.mistakeVault).length;
     }
     // Fallback baca dari riwayat jika mistakeVault belum diinisialisasi
