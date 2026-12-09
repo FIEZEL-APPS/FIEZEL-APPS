@@ -9955,7 +9955,7 @@ function openApp(){
   // supaya splash & lencana Home selesai lebih dulu.
   try{fzStageAutoJoin()}catch(_){}
   try{pollStageInvites();const stageInviteTimer=setInterval(pollStageInvites,12000);stageInviteTimer?.unref?.()}catch(_){}
-  armSocialInviteSheet();
+  try{if(typeof armSocialInviteSheet==='function')armSocialInviteSheet()}catch(_){}
   try{refreshFriendRequestCount()}catch(_){}
   // Sesi akun ditanyakan di gelombang yang sama: sesudah sambutan selesai, sebelum murid
   // menyentuh Pengaturan. 401 = anonim dan itu normal, jadi jalur ini senyap.
@@ -24565,8 +24565,9 @@ document.addEventListener?.('fiezel:lazy-group',event=>{if(event?.detail?.group=
 /* ================================================================================== */
 /* FIEZEL APP BRIDGE + SOCIAL MODULE HOST (Phase 1 Modularization -> fiezel-social-ui.js) */
 const UNIV_RANK_NOTIFS_KEY='fiezel-univ-rank-notifs-v1';
+const NOTIF_POLL_MS=6000;
 let socialProfileCache=null,socialRequestCount=0,universalLeaderboardLastSyncAt=0;
-if(typeof self!=='undefined'){self.__fzAppBridge={getState:()=>state,getModalOpen:()=>modalOpen,getCachedOwnerMessages:()=>cachedOwnerMessages,getOwnerMessagesUnreadCount:()=>ownerMessagesUnreadCount,getFallbackLearnerName:()=>FALLBACK_LEARNER_NAME,UNIV_RANK_NOTIFS_KEY,getSocialProfileCache:()=>socialProfileCache,setSocialProfileCache:v=>{socialProfileCache=v},getSocialRequestCount:()=>socialRequestCount,setSocialRequestCount:v=>{socialRequestCount=Number(v)||0},getUniversalLeaderboardLastSyncAt:()=>universalLeaderboardLastSyncAt,setUniversalLeaderboardLastSyncAt:v=>{universalLeaderboardLastSyncAt=Number(v)||0},$,esc,t,card,shell,stat,learnerName,setLearnerName,fzIcon,gemsBalance,sanitizeProfileAvatarDataUrl,displayLevel,getActiveLevel,levelDescriptor,save,studyDayKey,queueAccountCloudStateSync,enhanceUI,feedbackSoundsOn,notificationPermission,isTourActivelyLocking,openApp,openLiveVoiceStage,showToast,render,pawReact,go,repaintQuietly,latihan,home,localUsernameQuickProblem,claimLearnerNameStrict,attachGmailUsernameLiveChecker,performFullFiezelLogout,classroom,checkPendingGemGrants,showGemRewardModal,checkDailyGemRewards,pollOwnerMessages,openOwnerMessageModal,sendOwnerMessageReply,markOwnerMessagesRead,isVerifiedTeacher,progress,openSettings,uiSfx,openModal,closeModalNow,closeModal,queueSocialEvidence,dailySessionDone,accountCore,sideStateKey};}
+if(typeof self!=='undefined'){self.__fzAppBridge={getState:()=>state,getModalOpen:()=>modalOpen,getCachedOwnerMessages:()=>cachedOwnerMessages,getOwnerMessagesUnreadCount:()=>ownerMessagesUnreadCount,getFallbackLearnerName:()=>FALLBACK_LEARNER_NAME,UNIV_RANK_NOTIFS_KEY,NOTIF_POLL_MS,getSocialProfileCache:()=>socialProfileCache,setSocialProfileCache:v=>{socialProfileCache=v},getSocialRequestCount:()=>socialRequestCount,setSocialRequestCount:v=>{socialRequestCount=Number(v)||0},getUniversalLeaderboardLastSyncAt:()=>universalLeaderboardLastSyncAt,setUniversalLeaderboardLastSyncAt:v=>{universalLeaderboardLastSyncAt=Number(v)||0},$,esc,t,card,shell,stat,learnerName,setLearnerName,fzIcon,gemsBalance,sanitizeProfileAvatarDataUrl,displayLevel,getActiveLevel,levelDescriptor,save,studyDayKey,queueAccountCloudStateSync,enhanceUI,feedbackSoundsOn,notificationPermission,isTourActivelyLocking,openApp,openLiveVoiceStage,showToast,render,pawReact,go,repaintQuietly,latihan,home,localUsernameQuickProblem,claimLearnerNameStrict,attachGmailUsernameLiveChecker,performFullFiezelLogout,classroom,checkPendingGemGrants,showGemRewardModal,checkDailyGemRewards,pollOwnerMessages,openOwnerMessageModal,sendOwnerMessageReply,markOwnerMessagesRead,isVerifiedTeacher,progress,openSettings,uiSfx,openModal,closeModalNow,closeModal,queueSocialEvidence,dailySessionDone,accountCore,sideStateKey};}
 /* ---------------------------------------------------------------- LAPIS AKUN (§21/§22/§27) */
 /**
  * Lembar akun: masuk, daftar, dan aktivasi guru. SATU lembar tiga mode, bukan tiga layar —

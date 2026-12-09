@@ -3149,7 +3149,7 @@ async function notifSyncRound(){
    oleh SOCIAL_NOTIFY_MIN_GAP_MS=90000 agar tidak membebani kueri D1. Lantai server penugasan
    adalah 5 detik (ASSIGN_LIMITS.LEARNER_POLL_MIN_INTERVAL_MS), dan timer ini diam total saat
    aplikasi tidak terlihat (visibilitychange). */
-const NOTIF_POLL_MS=6000;
+const NOTIF_POLL_MS=Number(B().NOTIF_POLL_MS)||6000;
 function startNotifPolling(){
   if(notifPollTimer)return false;
   let ownerMsgNextAt=0,ownerMsgFailStreak=0,gemGrantNextAt=0,gemGrantFailStreak=0,dailyGemNextAt=0,dailyGemHistLen=-1,univRankNextAt=0;

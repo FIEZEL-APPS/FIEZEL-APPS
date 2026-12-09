@@ -352,7 +352,7 @@ test('papan guru: detak otomatis TIDAK boleh mati saat akun guru belum siap', ()
 });
 
 test('papan murid: detak yang SAMA dengan guru, tanpa tombol sinkron', () => {
-  const app = read('app.js'), hub = read('features/class-hub/fiezel-class-hub.js');
+  const app = read('app.js') + '\n' + read('features/social/fiezel-social-ui.js'), hub = read('features/class-hub/fiezel-class-hub.js');
   const P = require('../features/notify/fiezel-sync-plan.js');
 
   // Satu aturan, dua papan: keduanya menanyakan keputusannya ke modul yang sama.
