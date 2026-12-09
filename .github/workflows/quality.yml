@@ -668,6 +668,9 @@ jobs:
           node tests/pwa-standalone-ecosystem-test.js
           node tests/critical-surface-protection-test.js
           node tests/collateral-scope-guard-test.js
+          node tests/worker-unified-verification-test.js
+          node tests/modular-architecture-guard-test.js
+          node tools/github-ecosystem-audit.mjs
 
   quality-shard-3:
     name: 'Meja 3 — Core UX, Voice & Cloudflare Harness'

@@ -217,7 +217,7 @@ function createMockLbDb() {
   assert.ok(!/font-size:\s*0\b/.test(badgeRuleMatch[1]), 'notif-badge must NOT hide numbers with font-size: 0');
   assert.ok(/min-width:\s*18px/.test(badgeRuleMatch[1]), 'notif-badge must render numeric pill >= 18px');
 
-  const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+  const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'features/social/fiezel-social-ui.js'), 'utf8');
   assert.ok(appSrc.includes('universalRankUnreadCount()'), 'notifUnreadTotal must include universalRankUnreadCount()');
   assert.ok(appSrc.includes('markUniversalRankNotifsRead()'), 'openNotifications/notifMarkAllRead must clear universal rank unread badge');
 

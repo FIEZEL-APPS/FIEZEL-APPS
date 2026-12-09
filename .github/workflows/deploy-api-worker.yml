@@ -41,6 +41,8 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Preflight verifikasi Worker fiezel-api
+        run: node tools/verify-workers.mjs --preflight --target=api
       - name: Deploy Worker fiezel-api
         working-directory: workers/api
         env:
@@ -158,6 +160,8 @@ jobs:
             printf '%s' "$RESEND_API_KEY" | npx --yes wrangler@3 secret put RESEND_API_KEY || true
           fi
 
+      - name: Verifikasi kesehatan pasca-deploy fiezel-api
+        run: node tools/verify-workers.mjs --live --target=api
       - name: Ringkasan
         run: |
           echo "fiezel-api di-deploy ulang dari commit ${GITHUB_SHA}." >> "$GITHUB_STEP_SUMMARY"

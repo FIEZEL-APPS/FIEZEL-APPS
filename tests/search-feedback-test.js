@@ -192,6 +192,7 @@ console.log('m025-102 pencarian + feedback: ' + passed + ' pemeriksaan lolos');
 // tidak ada satu pun tombol yang menuju ke sana. Tes lama memeriksa mesinnya bekerja,
 // bukan bahwa pelajar bisa sampai ke sana.
 const appSrc = fs.readFileSync(path.join(__fzRoot, 'app.js'), 'utf8');
+const socialUiSrc = fs.readFileSync(path.join(__fzRoot, 'features/social/fiezel-social-ui.js'), 'utf8');
 const indexSrc = fs.readFileSync(path.join(__fzRoot, 'index.html'), 'utf8');
 
 ok(/VALID_VIEWS[^;]*'ask'/.test(appSrc), 'rute Tanya FIEZEL belum terdaftar');
@@ -201,7 +202,7 @@ ok(/state\.view==='ask'/.test(appSrc), 'rute Tanya FIEZEL tidak menggambar apa p
 // benar-benar ada di topbar dan membuka kotak masuknya.
 ok(/openNotifications\(\)/.test(indexSrc), 'tidak ada tombol lonceng notifikasi di topbar');
 ok(/id="fzNotifBadge"/.test(indexSrc), 'lencana notifikasi topbar tidak digambar');
-ok(/function openNotifications\(/.test(appSrc), 'openNotifications() belum ada di app.js');
+ok(/function openNotifications\(/.test(socialUiSrc), 'openNotifications() belum ada di social UI');
 
 // state.view yang tersimpan di perangkat lama masih berisi 'search'. Mencabutnya dari
 // daftar sah membuat aplikasi terbuka di layar kosong bagi siapa pun yang terakhir kali

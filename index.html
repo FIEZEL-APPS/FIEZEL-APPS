@@ -33,7 +33,7 @@
   <meta name="theme-color" content="#1B1418">
   <!-- Mode gelap dihapus: color-scheme dipaku light agar kontrol form/scrollbar selalu terang. -->
   <meta name="color-scheme" content="light">
-  <meta name="fz-build" content="m025-833">
+  <meta name="fz-build" content="m025-834">
   <meta name="description" content="FIEZEL adalah aplikasi belajar bahasa adaptif: kursus Bahasa Inggris (CEFR A1–C2) dan Bahasa Jepang (JLPT N5–N4), dengan vocabulary, grammar, reading, dan AI Tutor. Gratis dan bisa dipakai offline.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -313,6 +313,7 @@ html.fz-booting #globalSky {
   <link rel="stylesheet" href="./features/speaking-listening/panggung-suara.css" media="print" data-fz-shell-css onload="this.onload=null;this.media='all';this.dataset.fzShellReady='1'" onerror="this.dataset.fzShellReady='error'">
   <link rel="stylesheet" href="./features/interactive-chat/interactive-chat.css" media="print" data-fz-shell-css onload="this.onload=null;this.media='all';this.dataset.fzShellReady='1'" onerror="this.dataset.fzShellReady='error'">
   <link rel="stylesheet" href="./features/japanese/fiezel-kakijun-studio.css" media="print" data-fz-shell-css onload="this.onload=null;this.media='all';this.dataset.fzShellReady='1'" onerror="this.dataset.fzShellReady='error'">
+  <link rel="stylesheet" href="./features/japanese/story-reader.css" media="print" data-fz-shell-css onload="this.onload=null;this.media='all';this.dataset.fzShellReady='1'" onerror="this.dataset.fzShellReady='error'">
   <link rel="stylesheet" href="./features/mandarin/mandarin.css" media="print" data-fz-shell-css onload="this.onload=null;this.media='all';this.dataset.fzShellReady='1'" onerror="this.dataset.fzShellReady='error'">
   <link rel="stylesheet" href="./features/pte/pte-tactile.css" media="print" data-fz-shell-css onload="this.onload=null;this.media='all';this.dataset.fzShellReady='1'" onerror="this.dataset.fzShellReady='error'">
   <noscript>
@@ -336,6 +337,7 @@ html.fz-booting #globalSky {
     <link rel="stylesheet" href="./features/speaking-listening/panggung-suara.css">
     <link rel="stylesheet" href="./features/interactive-chat/interactive-chat.css">
     <link rel="stylesheet" href="./features/japanese/fiezel-kakijun-studio.css">
+    <link rel="stylesheet" href="./features/japanese/story-reader.css">
     <link rel="stylesheet" href="./features/mandarin/mandarin.css">
     <link rel="stylesheet" href="./features/pte/pte-tactile.css">
   </noscript>
@@ -1939,6 +1941,7 @@ html.fz-booting #globalSky {
   <!-- Grammar UI/UX Upgrade: token-order latihan, syntax highlighting, feedback diperkaya,
        mistake vault, mastery tiers. Wajib SETELAH review-bank (mistake vault membacanya). -->
   <script defer src="./features/grammar/fiezel-grammar-upgrade.js"></script>
+  <script defer src="./features/grammar/fiezel-grammar-deck.js"></script>
   <script defer src="./features/grammar/grammar-vocab-bridge.js"></script>
   <script defer src="./features/i18n/grammar-sentence-translations.js"></script>
   <script defer src="./features/learner-flow/fiezel-progress-backup.js"></script>
@@ -1982,6 +1985,7 @@ html.fz-booting #globalSky {
   <script defer src="./features/ui/fiezel-organic-pattern.js"></script>
   <script defer src="./features/promo/fiezel-home-promo.js"></script>
   <script defer src="./app.js"></script>
+  <script defer src="./features/social/fiezel-social-ui.js"></script>
   <script defer src="./features/skills-evidence/fiezel-skills-evidence.js"></script>
   <script defer src="./features/academic-readiness/fiezel-academic-readiness.js"></script>
   <script defer src="./features/continuity/fiezel-continuity.js"></script>

@@ -120,10 +120,11 @@ test('learner-flow: markAssignmentStarted + recordAssignmentResult (satu mesin l
 
 test('wiring: tab Kelas → classHubView; notifikasi tugas membuka Kelas; tutor tetap hidup; shell guru punya view hub', () => {
   const app = read('app.js');
+  const appAndSocial = app + '\n' + read('features/social/fiezel-social-ui.js');
   assert.ok(app.includes("if(state.view==='classroom')classHubView();"), 'renderInner memakai class hub');
   assert.ok(app.includes('const tutorClassroomWrapper=classroom;') && app.includes('current!==tutorClassroomWrapper'), 'pembanding rekursi memakai referensi tertangkap');
   assert.ok(app.includes("hub.mountStudent(host,{go,toast:showToast") && app.includes('openTutor:()=>tutorClassroomWrapper()'), 'tutor bersuara tetap dapat dibuka dari hub');
-  assert.ok(app.includes("self.FiezelClassHub.openAssignment(e.aid)") && app.includes("go('classroom');return true"), 'notif tugas → Kelas');
+  assert.ok(appAndSocial.includes("self.FiezelClassHub.openAssignment(e.aid)") && appAndSocial.includes("go('classroom');return true"), 'notif tugas → Kelas');
   const shell = read('features/teacher/fiezel-teacher-shell.js');
   /* m025-265: label nav Ruang Guru kini lewat t('umum.kelas') supaya murid/guru th tidak
      membaca 'Kelas'. Yang dijaga gerbang ini tetap sama persis — entri nav 'hub' dengan

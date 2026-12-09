@@ -11,7 +11,7 @@ const ROOT = path.resolve(__dirname, '..');
 console.log('=== TEST NOTIFIKASI KELASKU INTEGRATION & RUNNER TRANSITION ===');
 
 // 1. Validasi app.js wiring
-const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'features/social/fiezel-social-ui.js'), 'utf8');
 assert.ok(appSrc.includes("self.FiezelClassHub.openAssignment(e.aid)"), 'openAssignmentFromNotif memanggil openAssignment(e.aid)');
 assert.ok(appSrc.includes("go('classroom');return true"), 'openAssignmentFromNotif navigasi ke classroom');
 assert.ok(appSrc.includes("uiSfx('notif_general')"), 'inboxPoll memainkan audio notif_general');

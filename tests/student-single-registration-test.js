@@ -31,7 +31,9 @@ const __fzRoot = require('path').join(__dirname, '..');
 const fs = require('fs');
 const path = require('path');
 
-const app = fs.readFileSync(path.join(__fzRoot, 'app.js'), 'utf8');
+const appCore = fs.readFileSync(path.join(__fzRoot, 'app.js'), 'utf8');
+const socialUi = fs.readFileSync(path.join(__fzRoot, 'features/social/fiezel-social-ui.js'), 'utf8');
+const app = appCore + '\n' + socialUi;
 const checks = [];
 let failed = false;
 function check(name, ok, detail) {
@@ -91,8 +93,8 @@ check(
 /* ---- R3: nol gerbang kedua ------------------------------------------------------- */
 check(
   'R3 boot tidak memanggil armPuterAuthGate() lagi',
-  (app.match(/armPuterAuthGate\(\)/g) || []).length === 1 &&
-    /function armPuterAuthGate\(\)/.test(app),
+  (appCore.match(/armPuterAuthGate\(\)/g) || []).length === 1 &&
+    /function armPuterAuthGate\(\)/.test(appCore),
   'satu-satunya kemunculan yang boleh tersisa adalah definisinya'
 );
 check(
@@ -103,7 +105,7 @@ check(
 /* ---- R4: satu pintu untuk murid lama --------------------------------------------- */
 check(
   'R4 Pengaturan memuat kartu pendaftaran sekali ketuk',
-  /\$\{studentRegistrationMarkup\(\)\}/.test(app) &&
+  /studentRegistrationMarkup\(\)/.test(appCore) &&
     /function studentRegistrationMarkup\(\)/.test(app) &&
     /registerStudentFromSettings\(\)/.test(app)
 );

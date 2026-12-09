@@ -20,6 +20,8 @@ const __fzRoot = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(__fzRoot, p), 'utf8');
 
 const appSrc = read('app.js');
+const socialUiSrc = read('features/social/fiezel-social-ui.js');
+const appPlusSocialSrc = appSrc + '\n' + socialUiSrc;
 const inboxSrc = read('features/notify/fiezel-inbox.js');
 const hubSrc = read('features/class-hub/fiezel-class-hub.js');
 const storeSrc = read('features/teacher/fiezel-teacher-store.js');
@@ -43,7 +45,7 @@ test('2. NOTIF_POLL_MS di app.js adalah 6000 (responsif & lolos lantai server)',
 });
 
 test('3. Boot delay startNotifPolling <= 2000ms (bukan 6500ms)', () => {
-  const m = appSrc.match(/const poll=setTimeout\(\(\)=>\{socialNotifyPoll\(true\);try\{startNotifPolling\(\)\}catch\(_\)\{\}\},(\d+)\);/);
+  const m = appPlusSocialSrc.match(/const poll=setTimeout\(\(\)=>\{socialNotifyPoll\(true\);try\{startNotifPolling\(\)\}catch\(_\)\{\}\},(\d+)\);/);
   assert.ok(m, 'setTimeout startNotifPolling ditemukan');
   const delay = Number(m[1]);
   assert.ok(delay <= 2000, 'delay harus <= 2000ms, ditemukan: ' + delay);

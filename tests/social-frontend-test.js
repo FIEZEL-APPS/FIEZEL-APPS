@@ -143,6 +143,7 @@ function freshCore(opts={}){
 
  /* ============================== BAGIAN B — app.js utuh ============================== */
  const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
+ const socialUi=fs.readFileSync(path.join(root,'features/social/fiezel-social-ui.js'),'utf8');
  const gems=fs.readFileSync(path.join(root,'features/speaking-listening/gems-core.js'),'utf8');
  const prasasti=fs.readFileSync(path.join(root,'features/prasasti/fiezel-prasasti-core.js'),'utf8');
  function bootApp(net){
@@ -183,6 +184,7 @@ function freshCore(opts={}){
   vm.runInContext(prasasti,ctx,{filename:'fiezel-prasasti-core.js'});
   vm.runInContext(socialSrc,ctx,{filename:'fiezel-social.js'});
   vm.runInContext(app,ctx,{filename:'app.js'});
+  vm.runInContext(socialUi,ctx,{filename:'fiezel-social-ui.js'});
   return {ctx,elements,store};
  }
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
