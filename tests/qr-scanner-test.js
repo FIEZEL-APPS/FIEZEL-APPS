@@ -24,7 +24,7 @@ function check(ok, desc) {
 }
 
 // 1. Ekstraksi fungsi parseFriendHandleFromQr dari app.js
-const appSrc = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+const appSrc = fs.readFileSync(path.join(root, 'app.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'features/social/fiezel-social-ui.js'), 'utf8');
 const parseMatch = appSrc.match(/function parseFriendHandleFromQr\([\s\S]*?\n\}/);
 assert.ok(parseMatch, 'parseFriendHandleFromQr harus ditemukan di app.js');
 const parseFriendHandleFromQr = new Function(parseMatch[0] + '; return parseFriendHandleFromQr;')();

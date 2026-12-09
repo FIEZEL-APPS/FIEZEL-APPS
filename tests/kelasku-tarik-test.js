@@ -123,7 +123,7 @@ test('Ruang Guru: hapus hanya dari Arsip, dua langkah, tanpa confirm(); tarik le
 });
 
 test('Aplikasi memberi murid satu kalimat saat tugas ditarik, dua bahasa', () => {
-  const app = read('app.js');
+  const app = read('app.js') + '\n' + read('features/social/fiezel-social-ui.js');
   assert.ok(/r\.retracted&&r\.retracted\.length/.test(app) && /FiezelI18n\.t\('notif\.tugas-ditarik'/.test(app), 'inboxPoll menampilkan pesan tarikan');
   const s2 = { id: {}, th: {} };
   const root = { FiezelI18n: { registerCopy: (l, m) => Object.assign(s2[l], m) } };

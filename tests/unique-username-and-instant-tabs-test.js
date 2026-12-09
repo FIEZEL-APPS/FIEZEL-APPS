@@ -245,7 +245,7 @@ function createInMemoryCoreDb() {
   assert.strictEqual(freedCheck.available, true, 'Old username is freed after rename');
 
   // 6. Frontend contracts: instant SWR tab switching & live username checker
-  const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+  const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'features/social/fiezel-social-ui.js'), 'utf8');
   assert.ok(appSrc.includes('getCachedSocialPapanSyncMarkup()'), 'switchOnlineBoard paints cached board synchronously');
   assert.ok(appSrc.includes('warmOnlineTabsInBackground()'), 'parallel background warmup is wired');
   assert.ok(appSrc.includes("base+'/api/username/check'"), 'live username check endpoint is wired');
