@@ -420,12 +420,34 @@ async function sectionB() {
         let screens = 0, hint = 0, gloss = 0;
         for (let i = 0; i < 80 && !st.placementDone; i++) {
           await sleep(100);
-          const opts = [...document.querySelectorAll('#options .option')];
-          if (!opts.length) continue;
+          const opts = [...document.querySelectorAll('#options .option:not(:disabled)')];
+          const spkSkip = document.getElementById('speakingSkipBtn');
+          const clozeInput = document.getElementById('clozeInput');
+          const clozeSub = document.getElementById('clozeSubmit');
+          const tokChips = [...document.querySelectorAll('#tokenBank button.token-chip:not(:disabled)')];
+          const tokSub = document.getElementById('tokenSubmitBtn');
+          const idkBtn = document.getElementById('quizIdkSkipBtn');
+          if (!opts.length && !spkSkip && !clozeSub && !tokChips.length && !idkBtn) continue;
           screens++;
           if (document.getElementById('quizGrammarHint')) hint++;
           if (document.getElementById('tokenGlossToggle')) gloss++;
-          opts[0].click(); await sleep(40); document.getElementById('quizNext')?.click(); await sleep(60);
+          if (opts.length) {
+            opts[0].click();
+          } else if (spkSkip && !spkSkip.disabled) {
+            spkSkip.click();
+          } else if (clozeInput && clozeSub && !clozeSub.disabled) {
+            clozeInput.value = 'test';
+            clozeInput.dispatchEvent(new Event('input', { bubbles: true }));
+            clozeSub.click();
+          } else if (tokChips.length && tokSub) {
+            tokChips.forEach(c => c.click());
+            tokSub.click();
+          } else if (idkBtn) {
+            idkBtn.click();
+          }
+          await sleep(50);
+          (document.getElementById('placementFastNextBtn') || document.getElementById('quizNext'))?.click();
+          await sleep(60);
         }
         return { screens, hint, gloss };
       });

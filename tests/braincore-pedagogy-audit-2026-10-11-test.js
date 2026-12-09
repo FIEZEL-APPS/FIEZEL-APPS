@@ -153,7 +153,7 @@ test('P2 kabel: nudge retry, diagnosis susun kata saat retry, tutor sebelum tell
   assert.match(app, /blankAnswer:correct,/);
   const up = read('features/grammar/fiezel-grammar-upgrade.js');
   assert.match(up, /text: hideKey\(exp\.avoid\)/);
-  assert.match(up, /`💡 \$\{hideKey\(exp\.memory\)\}`/);
+  assert.match(up, /(?:`💡 \$\{hideKey\(exp\.memory\)\}`|exp\.memory\s*\?\s*hideKey\(exp\.memory\))/);
   assert.ok(!/exp\.distractors\[0\]\.reason/.test(up), 'tingkat 3 masih bisa jatuh ke alasan pilihan pertama (kadang alasan KUNCI)');
 });
 

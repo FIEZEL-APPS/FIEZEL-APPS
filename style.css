@@ -13122,21 +13122,46 @@ body > #feedback.feedback-sheet {
 .feedback-sheet-header {
   padding: 6px 18px 4px !important;
   display: flex !important;
+  flex-wrap: wrap !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 10px !important;
+  gap: 6px 10px !important;
   flex-shrink: 0 !important;
 }
 
 .feedback-status-pill {
+  order: 1 !important;
+  flex: 0 1 calc(100% - 56px) !important;
+  min-width: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 8px !important;
-  padding: 6px 14px !important;
-  border-radius: 999px !important;
+  padding: 7px 14px !important;
+  border-radius: 14px !important;
   font-size: 14px !important;
+  line-height: 1.3 !important;
   font-weight: 800 !important;
   letter-spacing: -0.01em !important;
+}
+
+.feedback-status-pill svg {
+  flex-shrink: 0 !important;
+}
+
+.feedback-sheet-header .feedback-sheet-close-btn {
+  order: 2 !important;
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+}
+
+#feedback.feedback-sheet .feedback-sheet-header .feedback-stamp {
+  order: 3 !important;
+  flex: 1 1 100% !important;
+  margin: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  color: #64748B !important;
+  -webkit-text-fill-color: #64748B !important;
 }
 
 .feedback-status-pill.is-correct {
@@ -13297,8 +13322,8 @@ html body #feedback.feedback-sheet p.takeaway-text {
 .feedback-drawer-details {
   border: none !important;
   background: transparent !important;
-  flex-shrink: 1 !important;
-  overflow: hidden !important;
+  flex-shrink: 0 !important;
+  overflow: visible !important;
 }
 
 .feedback-drawer-details summary,
@@ -13337,9 +13362,8 @@ html body #feedback.feedback-sheet p.takeaway-text {
 
 .feedback-drawer-content {
   padding: 10px 18px 14px !important;
-  max-height: 36vh !important;
-  overflow-y: auto !important;
-  -webkit-overflow-scrolling: touch !important;
+  max-height: none !important;
+  overflow-y: visible !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 10px !important;
@@ -13380,6 +13404,7 @@ html body #feedback.feedback-sheet p.takeaway-text {
 
 /* Scrollable Body inside Feedback Sheet to prevent footer from overflowing */
 .feedback-sheet-body {
+  position: relative !important;
   flex: 1 1 auto !important;
   min-height: 0 !important;
   overflow-y: auto !important;
@@ -13554,15 +13579,29 @@ html body #feedback.feedback-sheet p.takeaway-text {
   }
 }
 
+html body #feedback #quizSheetNext.feedback-sheet-next-btn.btn-correct,
 .feedback-sheet-next-btn.btn-correct {
   background: #10B981 !important;
+  border: none !important;
   color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
   box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35) !important;
 }
 
+html body #feedback #quizSheetNext.feedback-sheet-next-btn.btn-correct span,
+html body #feedback #quizSheetNext.feedback-sheet-next-btn.btn-correct svg,
+html body #feedback #quizSheetNext.feedback-sheet-next-btn.btn-wrong span,
+html body #feedback #quizSheetNext.feedback-sheet-next-btn.btn-wrong svg {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+
+html body #feedback #quizSheetNext.feedback-sheet-next-btn.btn-wrong,
 .feedback-sheet-next-btn.btn-wrong {
   background: #E11D48 !important;
+  border: none !important;
   color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
   box-shadow: 0 4px 14px rgba(225, 29, 72, 0.35) !important;
 }
 
@@ -13593,6 +13632,237 @@ body > #feedback.feedback-sheet div {
   border: 1.5px solid #FDE68A !important;
   border-radius: 14px !important;
   padding: 12px 14px !important;
+}
+
+/* ==========================================================================
+   Structured Side-by-Side Answer Comparison & Unified Insight Hierarchy
+   ========================================================================== */
+html body #feedback.feedback-sheet .fz-ans-compare {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr) !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  margin: 2px 0 4px !important;
+}
+
+html body #feedback.feedback-sheet .fz-ans-compare.is-stacked {
+  grid-template-columns: 1fr !important;
+  gap: 4px !important;
+}
+
+html body #feedback.feedback-sheet .fz-ans-arrow {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #94A3B8 !important;
+}
+
+html body #feedback.feedback-sheet .fz-ans-arrow svg {
+  width: 15px !important;
+  height: 15px !important;
+  color: #94A3B8 !important;
+}
+
+html body #feedback.feedback-sheet .fz-ans-tile {
+  border-radius: 13px !important;
+  padding: 8px 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+}
+
+html body #feedback.feedback-sheet .fz-ans-tile.is-solo {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 9px 13px !important;
+}
+
+html body #feedback.feedback-sheet .fz-ans-tile.is-yours {
+  background: #FFF1F2 !important;
+  border: 1px solid #FECDD3 !important;
+}
+
+html body #feedback.feedback-sheet .fz-ans-tile.is-target {
+  background: #ECFDF5 !important;
+  border: 1px solid #A7F3D0 !important;
+}
+
+html body #feedback.feedback-sheet .fz-ans-label {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+}
+
+html body #feedback.feedback-sheet .fz-ans-label svg {
+  width: 12px !important;
+  height: 12px !important;
+  stroke-width: 2.6 !important;
+}
+
+html body #feedback.feedback-sheet .fz-ans-tile.is-yours .fz-ans-label,
+html body #feedback.feedback-sheet .fz-ans-tile.is-yours .fz-ans-label svg {
+  color: #BE123C !important;
+  -webkit-text-fill-color: #BE123C !important;
+}
+
+html body #feedback.feedback-sheet .fz-ans-tile.is-target .fz-ans-label,
+html body #feedback.feedback-sheet .fz-ans-tile.is-target .fz-ans-label svg {
+  color: #047857 !important;
+  -webkit-text-fill-color: #047857 !important;
+}
+
+html body #feedback.feedback-sheet .fz-ans-val,
+html body #feedback.feedback-sheet .fz-ans-val strong {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  line-height: 1.35 !important;
+  word-break: break-word !important;
+}
+
+html body #feedback.feedback-sheet .fz-ans-tile.is-yours .fz-ans-val,
+html body #feedback.feedback-sheet .fz-ans-tile.is-yours .fz-ans-val strong {
+  color: #881337 !important;
+  -webkit-text-fill-color: #881337 !important;
+}
+
+html body #feedback.feedback-sheet .fz-ans-tile.is-target .fz-ans-val,
+html body #feedback.feedback-sheet .fz-ans-tile.is-target .fz-ans-val strong {
+  color: #064E3B !important;
+  -webkit-text-fill-color: #064E3B !important;
+}
+
+/* Unified 2-Tier Insight Card (Eliminates nested colored border-left clutter) */
+html body #feedback.feedback-sheet .fz-insight-card {
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 15px !important;
+  padding: 10px 13px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 9px !important;
+}
+
+html body #feedback.feedback-sheet .fz-insight-card .fz-insight-row.feedback-your-pick,
+html body #feedback.feedback-sheet .fz-insight-card .fz-insight-row.feedback-takeaway-card {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+}
+
+html body #feedback.feedback-sheet .fz-insight-card .fz-insight-row + .fz-insight-row {
+  padding-top: 9px !important;
+  border-top: 1px solid #E2E8F0 !important;
+}
+
+html body #feedback.feedback-sheet .fz-insight-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  align-self: flex-start !important;
+  gap: 5px !important;
+  padding: 2px 8px !important;
+  border-radius: 6px !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+}
+
+html body #feedback.feedback-sheet .fz-insight-badge svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+html body #feedback.feedback-sheet .fz-insight-badge.is-miss,
+html body #feedback.feedback-sheet .fz-insight-badge.is-miss svg {
+  background: #FFE4E6 !important;
+  color: #BE123C !important;
+  -webkit-text-fill-color: #BE123C !important;
+}
+
+html body #feedback.feedback-sheet .fz-insight-badge.is-key,
+html body #feedback.feedback-sheet .fz-insight-badge.is-key svg {
+  background: #FEF3C7 !important;
+  color: #B45309 !important;
+  -webkit-text-fill-color: #B45309 !important;
+}
+
+html body #feedback.feedback-sheet .fz-insight-text {
+  margin: 0 !important;
+  font-size: 13.5px !important;
+  line-height: 1.5 !important;
+  font-weight: 500 !important;
+  color: #1E293B !important;
+  -webkit-text-fill-color: #1E293B !important;
+}
+
+/* Distractor Comparison Rows in Drawer */
+html body #feedback.feedback-sheet .distractor-breakdown {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+  margin-top: 6px !important;
+}
+
+html body #feedback.feedback-sheet .fz-dist-row {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  padding: 8px 10px !important;
+  border-radius: 10px !important;
+  background: #FFFFFF !important;
+  border: 1px solid #FDE68A !important;
+}
+
+html body #feedback.feedback-sheet .fz-dist-opt {
+  align-self: flex-start !important;
+  padding: 1px 8px !important;
+  border-radius: 6px !important;
+  background: #FEF3C7 !important;
+  color: #92400E !important;
+  -webkit-text-fill-color: #92400E !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+}
+
+html body #feedback.feedback-sheet .fz-dist-why {
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+  color: #334155 !important;
+  -webkit-text-fill-color: #334155 !important;
+}
+
+/* Preserve Grammar Deck semantic accents inside #feedback.feedback-sheet */
+html body #feedback.feedback-sheet .fz-gdeck-fwhen,
+html body #feedback.feedback-sheet .fz-gdeck-headline,
+html body #feedback.feedback-sheet .fz-gdeck-note {
+  color: #64748B !important;
+  -webkit-text-fill-color: #64748B !important;
+}
+html body #feedback.feedback-sheet .fz-gdeck-tab:not(.is-active) span {
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+}
+html body #feedback.feedback-sheet .fz-gdeck-chip,
+html body #feedback.feedback-sheet .fz-gdeck-scount {
+  color: #92400E !important;
+  -webkit-text-fill-color: #92400E !important;
+}
+html body #feedback.feedback-sheet .fz-gdeck-ex-tag {
+  color: #0369A1 !important;
+  -webkit-text-fill-color: #0369A1 !important;
 }
 
 #feedback.feedback-sheet .feedback-memory-kicker {

@@ -289,6 +289,8 @@ assert(vaultCard.includes('startMistakeVaultSession()'), 'Card must have button 
 
 Upgrade.clearMistake('past_simple');
 assert.strictEqual(sandbox.state.mistakeVault.past_simple, undefined, 'clearMistake must remove skill');
+Upgrade.clearMistake('present_simple');
+assert.strictEqual(Upgrade.getMistakeCount(), 0, 'Cleared mistakeVault ({}) must stay 0 and not resurrect history');
 console.log('✓ Test 4 passed: Mistake vault history fallback and SRS tracking verified.');
 
 console.log('--- TEST 5: 4-Level Progressive Disclosure Hint Popover ---');
@@ -325,6 +327,26 @@ assert(popover.innerHTML.includes('Kunci &amp; Memori') || popover.innerHTML.inc
 // Level 5 / Close
 Upgrade.showGrammarHint(qGrammar, anchor);
 assert.strictEqual(fakeDoc.getElementById('grammarHintPopover'), null, 'Popover must be dismissed on wrap/close');
+
+// Verify correctIndex fallback hides key when answerIndex is omitted
+sandbox.grammarHideKey = (text, key) => (text && key ? String(text).replace(new RegExp(key, 'gi'), '…') : text);
+const qCorrectIdx = {
+  type: 'grammar',
+  options: ['go', 'goes', 'went'],
+  correctIndex: 1,
+  explain: {
+    rule: 'She/He/It + V-s',
+    howToAvoid: 'Jangan pakai go, pakai “goes”.',
+    avoid: 'Jangan pakai go, pakai “goes”.',
+    memory: 'Singkatnya ingat “goes”.'
+  }
+};
+Upgrade._renderHintPopover(qCorrectIdx, anchor, 3);
+const popIdx3 = fakeDoc.getElementById('grammarHintPopover');
+assert(popIdx3 && !popIdx3.innerHTML.includes('goes'), 'Level 3 must mask key when only correctIndex is set');
+popIdx3.remove();
+delete sandbox.grammarHideKey;
+
 console.log('✓ Test 5 passed: 4-level progressive disclosure hint popover functioning.');
 
 console.log('--- TEST 6: Video Grammar Decommissioning Verification ---');
