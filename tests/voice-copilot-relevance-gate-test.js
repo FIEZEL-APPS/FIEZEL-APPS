@@ -20,6 +20,8 @@ import {
   detectAiIntent,
   buildContextualFallbackCards,
   evaluateUtteranceClientSide,
+  computeGrammarTokenDiffs,
+  isValidSurgicalCorrection,
 } from '../features/voice-studio/src/lib/liveTransport.ts';
 
 console.log('🧪 Starting Voice Copilot Relevance & Multi-Language Gate Test...');
@@ -392,6 +394,43 @@ test('WH past action dash split & anti-invitation guard (EN/JA regression from L
     !jaCards.some((c) => c.text.includes('他に') || c.text.includes('今日は他')),
     `Must never leak stopwords into JA topic extraction: ${JSON.stringify(jaCards)}`
   );
+});
+
+test('Surgical past-tense token diff & non-Bandung anchor validation', () => {
+  const wrongSentence = 'Yesterday I go to a coffee shop with my best friend and we drink iced latte together.';
+  const ev = evaluateUtteranceClientSide({
+    text: wrongSentence,
+    scenario: {
+      id: 'scen_en_free_talk',
+      titleId: 'Obrolan Bebas',
+      targetLang: 'en',
+      sampleUtterances: [],
+    },
+    targetLang: 'en',
+    locale: 'id',
+  });
+  assert.equal(ev.ok, false);
+  assert.ok(ev.syntacticCorrection && /went/i.test(ev.syntacticCorrection) && /drank/i.test(ev.syntacticCorrection), `Expected went & drank in ${ev.syntacticCorrection}`);
+  assert.ok(!/bandung/i.test(ev.syntacticCorrection), `Must never inject canned Bandung sentence: ${ev.syntacticCorrection}`);
+  assert.equal(isValidSurgicalCorrection(wrongSentence, 'Last weekend I went to Bandung with my family.', 'en'), false);
+  const diffs = computeGrammarTokenDiffs(wrongSentence, ev.syntacticCorrection, 'en');
+  assert.deepEqual(diffs, [
+    { wrong: 'go', right: 'went' },
+    { wrong: 'drink', right: 'drank' },
+  ]);
+});
+
+test('Opening whats-new and casual reaction speech acts never misroute to choice or Yes I do', () => {
+  const opening = "Hey, good to hear your voice! Let's just hang out and talk naturally today. How's your day going so far, anything fun or crazy happen lately?";
+  assert.equal(detectAiIntent(opening, 'en'), 'wh_whats_new');
+  const openCards = buildContextualFallbackCards({ aiText: opening, targetLang: 'en', locale: 'id' });
+  assert.ok(!/first option/i.test(openCards[0].text), `Must never emit choice placeholder: ${openCards[0].text}`);
+
+  const tagQuestion = "Cozy cafes are the best, aren't they? Seriously, pure bliss!";
+  assert.equal(detectAiIntent(tagQuestion, 'en'), 'casual_reaction');
+  const tagCards = buildContextualFallbackCards({ aiText: tagQuestion, targetLang: 'en', locale: 'id' });
+  assert.ok(!/yes,?\s*i\s*do/i.test(tagCards[0].text), `Must never answer tag reaction with Yes I do: ${tagCards[0].text}`);
+  assert.ok(!/\baren'?t is\b/i.test(tagCards[0].text), `Must never leak contraction into topic: ${tagCards[0].text}`);
 });
 
 console.log(`\n🎉 ALL ${passed} VOICE COPILOT RELEVANCE TESTS PASSED 100%!`);

@@ -232,7 +232,7 @@
   "grammar.prompt-natural": "Choose the most natural and appropriate form:\n{stem}",
   "grammar.prompt-petunjuk": "Pay attention to the sentence clues, then complete:\n{stem}",
   "grammar.prompt-pola": "Which option is grammatically correct?\n{stem}",
-  "grammar.quick-rule-peek": "Pattern Guide",
+  "grammar.quick-rule-peek": "Rules & Examples",
   "grammar.right-minimal-materi-ditandai-finish": "Correct at least {LESSON_SKIP_GATE_PASS} → this material is considered complete",
   "grammar.sebenarnya-bener-tapi-ngejelasin-kalimat": "actually true, but that explains the sentence in lesson {skillName}, not the sentence on this card.",
   "grammar.selesai-mastery": "Completed, mastered {mastery} %.",

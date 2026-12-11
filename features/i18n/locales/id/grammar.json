@@ -232,7 +232,7 @@
   "grammar.prompt-natural": "Pilih bentuk yang paling alami dan tepat:\n{stem}",
   "grammar.prompt-petunjuk": "Perhatikan petunjuk kalimat, lalu lengkapi:\n{stem}",
   "grammar.prompt-pola": "Pilihan mana yang tata bahasanya benar?\n{stem}",
-  "grammar.quick-rule-peek": "Konsep Inti",
+  "grammar.quick-rule-peek": "Rumus & Contoh",
   "grammar.right-minimal-materi-ditandai-finish": "Benar minimal {LESSON_SKIP_GATE_PASS} → materi ini dianggap selesai",
   "grammar.sebenarnya-bener-tapi-ngejelasin-kalimat": "sebenarnya bener, tapi itu ngejelasin kalimat di lesson {skillName}, bukan kalimat di kartu ini.",
   "grammar.selesai-mastery": "Selesai, dikuasai {mastery}%.",

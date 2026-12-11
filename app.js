@@ -7061,7 +7061,7 @@ function stepTutorGuidance(q){
     try{
       const skill=String(q.lessonSkill||q.skill||'');
       const item=(G?.[skill]||[]).find(x=>String(x?.[8]||'')===String(q.sourceId||''));
-      const reasoning=String(item?.[11]||'');
+      const reasoning=String(item?.[11]||item?.[16]?.reasoningId||'');
       if(S&&typeof S.decompose==='function'&&reasoning){
         const out=S.decompose(String(q.question||''),{reasoningOperation:reasoning,stem:String(q.question||'')});
         if(out&&Array.isArray(out.steps)&&out.steps.length){
@@ -17309,7 +17309,7 @@ function flashcards(level){
   // tekanan kembali dari sini mengambil entri view Vocabulary dan melempar murid ke Home.
   let i=0,flipped=false;
   const draw=()=>{
-  try{closeConfidencePop(true);document.getElementById('grammarHintPopover')?.remove()}catch(_){}
+  try{closeConfidencePop(true);document.getElementById('grammarHintPopover')?.remove();document.getElementById('tutorHintModalBackdrop')?.remove();document.getElementById('tutorHintModal')?.remove();document.body?.classList?.remove?.('has-tutor-modal')}catch(_){}
     const v=pool[i];if(!v){audio.stop();return exitStage()}flipped=false;
     setApp(`<section class="fade"><div class="topline"><button id="backVocab"><i data-lucide="arrow-left"></i> ${FiezelI18n.t('student.vocab-title')}</button><b>${i+1}/${pool.length}</b><button id="aiWord" class="ai-btn flash-ai-btn" type="button"><i data-lucide="sparkles"></i> <span>${FiezelI18n.t('flash.tanya-ai')}</span></button></div><div class="card-flashcard"><div class="flashcard ${flipped?'flipped':''}" id="flashcard" role="button" tabindex="0"><div class="flash-inner"><div class="flash-face flash-front"><div class="chips-row"><span class="chip chip-level">${esc(v.level)}</span><span class="chip chip-cat">${FiezelI18n.t('flash.kelas-kata')}<b>${esc(indonesianPartOfSpeech(v.partOfSpeech||'kata'))}</b></span></div><div class="flash-front-main"><h2 class="word">${jaWord(v.word,v.phonetic)}</h2><div class="phonetic">${jaPhonetic(v.phonetic,FiezelI18n.t('flash.pelafalan-kosong'))}</div>${jaTogglesMarkup()}</div><div class="flash-front-actions">${targetLangVoiceBlocked()?'':`<button id="speakWord" class="flash-audio-btn" type="button"><i data-lucide="volume-2"></i> ${FiezelI18n.t('flash.dengar-kata')}</button>`}</div><p class="muted flash-flip-hint"><i data-lucide="refresh-cw"></i> ${FiezelI18n.t('flash.tap-meaning')}</p></div><div class="flash-face flash-back"><div class="chips-row"><span class="chip chip-level">${esc(v.level)}</span><span class="chip chip-cat">${FiezelI18n.t('flash.arti')}</span></div><div class="flash-back-main"><h3 class="flash-meaning">${esc(v.meaning)}</h3><div class="flash-example-box"><p class="flash-example-en">“${esc(v.example)}”</p>${v.exampleTranslation?`<p class="flash-example-id">${esc(v.exampleTranslation)}</p>`:''}</div></div>${targetLangVoiceBlocked()?'':`<div class="flash-back-actions"><button id="speakWordBack" class="flash-audio-btn" type="button"><i data-lucide="volume-2"></i> ${FiezelI18n.t('flash.dengar-kata')}</button><button id="speakSentence" class="flash-audio-btn" type="button"><i data-lucide="audio-lines"></i> ${FiezelI18n.t('flash.dengar-kalimat')}</button></div>`}<p class="muted flash-flip-hint"><i data-lucide="rotate-ccw"></i> ${FiezelI18n.t('flash.tap-back')}</p></div></div></div><div class="flash-mastery-bar"><button type="button" id="learning" class="flash-btn-learning"><i data-lucide="book-open"></i> ${FiezelI18n.t('flash.still-learning')}</button><button type="button" class="primary flash-btn-mastered" id="mastered"><i data-lucide="check-circle-2"></i> ${FiezelI18n.t('flash.sudah-dikuasai')}</button></div>${targetLangVoiceBlocked()?`<p class="muted flash-voice-note">${esc(FiezelI18n.t('flash.suara-belum-ada',{bahasa:courseLanguageLabel()}))}</p>`:''}</div></section>`);
     $('backVocab').onclick=()=>{audio.stop();exitStage()};
@@ -17342,7 +17342,7 @@ function reviewVocab(){
   if(!due.length)return showToast(FiezelI18n.t('ulangan.kosong'));
   let i=0,flipped=false;
   const draw=()=>{
-  try{closeConfidencePop(true);document.getElementById('grammarHintPopover')?.remove()}catch(_){}
+  try{closeConfidencePop(true);document.getElementById('grammarHintPopover')?.remove();document.getElementById('tutorHintModalBackdrop')?.remove();document.getElementById('tutorHintModal')?.remove();document.body?.classList?.remove?.('has-tutor-modal')}catch(_){}
     const v=due[i];if(!v)return exitStage();flipped=false;
     setApp(`<section class="fade"><div class="topline"><button id="backReview"><i data-lucide="arrow-left"></i> ${FiezelI18n.t('student.vocab-title')}</button><b>${FiezelI18n.t('ulangan.topline',{idx:i+1,total:due.length})}</b></div><div class="card-flashcard"><div class="flashcard ${flipped?'flipped':''}" id="reviewCard" role="button" tabindex="0"><div class="flash-inner"><div class="flash-face flash-front"><div class="chips-row"><span class="chip chip-level">${esc(v.level)}</span><span class="chip chip-cat">${FiezelI18n.t('flash.kelas-kata')}<b>${esc(indonesianPartOfSpeech(v.partOfSpeech||'kata'))}</b></span></div><div class="flash-front-main"><h2 class="word">${jaWord(v.word,v.phonetic)}</h2><div class="phonetic">${jaPhonetic(v.phonetic,FiezelI18n.t('flash.pelafalan-kosong'))}</div>${jaTogglesMarkup()}</div><div class="flash-front-actions">${targetLangVoiceBlocked()?'':`<button id="reviewSpeakWord" class="flash-audio-btn" type="button"><i data-lucide="volume-2"></i> ${FiezelI18n.t('flash.dengar-kata')}</button>`}</div><p class="muted flash-flip-hint"><i data-lucide="refresh-cw"></i> ${FiezelI18n.t('flash.tap-meaning')}</p></div><div class="flash-face flash-back"><div class="chips-row"><span class="chip chip-level">${esc(v.level)}</span><span class="chip chip-cat">${FiezelI18n.t('flash.arti')}</span></div><div class="flash-back-main"><h3 class="flash-meaning">${esc(v.meaning)}</h3><div class="flash-example-box"><p class="flash-example-en">“${esc(v.example)}”</p>${v.exampleTranslation?`<p class="flash-example-id">${esc(v.exampleTranslation)}</p>`:''}</div></div>${targetLangVoiceBlocked()?'':`<div class="flash-back-actions"><button id="reviewSpeakWordBack" class="flash-audio-btn" type="button"><i data-lucide="volume-2"></i> ${FiezelI18n.t('flash.dengar-kata')}</button><button id="reviewSpeakSentence" class="flash-audio-btn" type="button"><i data-lucide="audio-lines"></i> ${FiezelI18n.t('flash.dengar-kalimat')}</button></div>`}<p class="muted flash-flip-hint"><i data-lucide="rotate-ccw"></i> ${FiezelI18n.t('flash.tap-back')}</p></div></div></div><div class="flash-mastery-bar"><button type="button" id="reviewLearning" class="flash-btn-learning"><i data-lucide="book-open"></i> ${FiezelI18n.t('flash.still-learning')}</button><button type="button" class="primary flash-btn-mastered" id="reviewMastered"><i data-lucide="check-circle-2"></i> ${FiezelI18n.t('flash.sudah-dikuasai')}</button></div></div></section>`);
     $('backReview').onclick=()=>exitStage();const flip=()=>{flipped=!flipped;$('reviewCard').classList.toggle('flipped',flipped);haptic('tap')};
@@ -20785,7 +20785,7 @@ function quizLoop(cfg){
  };
 
  const draw=()=>{
-  try{closeConfidencePop(true);document.getElementById('grammarHintPopover')?.remove()}catch(_){}
+  try{closeConfidencePop(true);document.getElementById('grammarHintPopover')?.remove();document.getElementById('tutorHintModalBackdrop')?.remove();document.getElementById('tutorHintModal')?.remove();document.body?.classList?.remove?.('has-tutor-modal')}catch(_){}
   /* m025-246: soal yang dilewati karena audio gagal dikeluarkan dari PENYEBUT. Ia
      bukan jawaban salah - ia bukan jawaban sama sekali. Math.max(1,...) menjaga
      pembagian tetap sah pada kasus ekstrem "seluruh sesi audionya gagal"; hasilnya 0%
@@ -20913,7 +20913,7 @@ function quizLoop(cfg){
     }
     return `<span class="question-main">${watermarkedStem}</span>`;
   };
-  setApp(`<section class="fade quiz-shell${pawSlot?pawSlot.shellClass:''}"><div class="quiz-topbar"><button id="quizExit" class="quiz-exit" aria-label="${FiezelI18n.t('quiz.exit-aria')}"><i data-lucide="x"></i><span class="quiz-exit-label">${FiezelI18n.t('quiz.exit-label')}</span></button><div class="quiz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${planned}" aria-valuenow="${asked+1}" aria-label="${FiezelI18n.t('quiz.progress-aria',{asked:asked+1,planned})}"><div class="quiz-progress-text"><span class="quiz-progress-num">${asked+1}</span><span class="quiz-progress-sep">/</span><span class="quiz-progress-total">${planned}</span></div><i class="quiz-progress-bar" aria-hidden="true" style="--p:${(asked/Math.max(1,planned)).toFixed(3)}"><b></b></i></div><div id="quizTopbarGem" class="quiz-topbar-gem"><span class="gem-icon" style="color:#0284C7;display:inline-flex;align-items:center;">${fzIcon('gem',15)}</span><span id="quizTopbarGemCount" class="gem-count">${(typeof state!=='undefined'&&state?.gems?.balance!=null)?Number(state.gems.balance).toLocaleString('id-ID'):'120'}</span></div>${(!MEASURE&&!cfg.placement&&!cfg.noHints&&(q.type==='grammar'||q.type==='token-order'||q.explain?.rule))?`<button id="quizGrammarHint" type="button" class="grammar-hint-btn" aria-label="${FiezelI18n.t('grammar.hint-aria','Petunjuk Tata Bahasa')}" title="${FiezelI18n.t('grammar.hint-aria','Petunjuk Tata Bahasa')}"><i data-lucide="lightbulb"></i></button>`:''}<button id="quizNext" class="quiz-next" disabled>${FiezelI18n.t('quiz.next-btn')} <i data-lucide="arrow-right"></i></button></div>${pawSlot?'':`<div class="quiz-mascot" aria-hidden="true">${pawFaceMarkup()}</div>`}${q.passage?card(`<div class="passage passage-reading" id="quizPassage"><div class="eyebrow">${FiezelI18n.t('quiz.reading-eyebrow')}</div><h3>${esc(q.passage.title)}</h3><p>${esc(q.passage.text)}</p></div>`,'card-reading'):(cfg.context?card(`<div class="passage" id="quizPassage"><b>${esc(cfg.context.title)}</b><p>${esc(cfg.context.text)}</p></div>`):'')}${card(`${pawSlot?pawSlot.peek:''}${pawSlot&&pawSlot.above?`<div class="quiz-stage">${pawSlot.above}<div class="quiz-bubble">${quizReviewTag(q)}${alasanSoalTag(q,cfg,MEASURE)}<h2 class="question" id="quizStem">${renderQuizQuestionContent(q)}</h2></div></div>`:''}${q.focus?`<div class="vocab-focus"><span class="vocab-focus-word">${jaWord(q.focus.word,(MEASURE||cfg.placement)?'':q.focus.phonetic)}</span>${(q.focus.phonetic&&!MEASURE&&!cfg.placement)?`<span class="phonetic">${jaPhonetic(q.focus.phonetic,'')}</span>`:''}</div>`:''}${q.passage?`<div class="reading-jump-bar"><button type="button" id="readingJumpBtn" class="reading-jump-btn"><i data-lucide="book-open"></i> <span>${FiezelI18n.t('quiz.reading-eyebrow')}</span> <i data-lucide="arrow-up-right"></i></button></div>`:''}${q.type==='listening'?`<div class="quiz-listen quiz-listen-hero"><div class="quiz-listen-controls"><button id="quizListen" class="quiz-listen-btn quiz-listen-btn-hero"><i data-lucide="volume-2"></i> ${FiezelI18n.t('quiz.listen-btn')}</button><button type="button" id="quizListenSpeed" class="quiz-listen-speed-btn" aria-label="Kecepatan Audio"><span id="quizListenSpeedLabel">1.0x</span></button></div><div class="quiz-audio-wave hidden" id="quizAudioWave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><span id="quizListenNote" class="muted">${FiezelI18n.t('quiz.listen-note')}</span></div>`:''}${pawSlot&&pawSlot.above?'':`${quizReviewTag(q)}${alasanSoalTag(q,cfg,MEASURE)}<h2 class="question" id="quizStem">${renderQuizQuestionContent(q)}</h2>`}${(!MEASURE&&!cfg.placement&&!cfg.noHints&&asked===0&&q.type==='grammar'&&q.explain?.rule)?`<details class="quiz-grammar-brief"><summary><i data-lucide="book-open"></i> <span>${esc(FiezelI18n.t('grammar.quick-rule-peek','Pattern Guide'))}</span><i data-lucide="chevron-down" class="brief-chevron"></i></summary><div class="quiz-grammar-brief-body">${renderStructuredGrammarDeck(q.explain.rule)}</div></details>`:''}<div id="options" class="options"></div><div id="feedback" class="feedback hidden" role="region" aria-live="polite"></div><div id="tutorTurn" class="tutor-turn hidden"></div>`,pawSlot?pawSlot.cardClass:'')}${pawSlot?pawSlot.side:''} </section>`);
+  setApp(`<section class="fade quiz-shell${pawSlot?pawSlot.shellClass:''}"><div class="quiz-topbar"><button id="quizExit" class="quiz-exit" aria-label="${FiezelI18n.t('quiz.exit-aria')}"><i data-lucide="x"></i><span class="quiz-exit-label">${FiezelI18n.t('quiz.exit-label')}</span></button><div class="quiz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${planned}" aria-valuenow="${asked+1}" aria-label="${FiezelI18n.t('quiz.progress-aria',{asked:asked+1,planned})}"><div class="quiz-progress-text"><span class="quiz-progress-num">${asked+1}</span><span class="quiz-progress-sep">/</span><span class="quiz-progress-total">${planned}</span></div><i class="quiz-progress-bar" aria-hidden="true" style="--p:${(asked/Math.max(1,planned)).toFixed(3)}"><b></b></i></div><div id="quizTopbarGem" class="quiz-topbar-gem"><span class="gem-icon" style="color:#0284C7;display:inline-flex;align-items:center;">${fzIcon('gem',15)}</span><span id="quizTopbarGemCount" class="gem-count">${(typeof state!=='undefined'&&state?.gems?.balance!=null)?Number(state.gems.balance).toLocaleString('id-ID'):'120'}</span></div>${(!MEASURE&&!cfg.placement&&!cfg.noHints&&(q.type==='grammar'||q.type==='token-order'||q.explain?.rule))?`<button id="quizGrammarHint" type="button" class="grammar-hint-btn" aria-label="${FiezelI18n.t('grammar.hint-aria','Petunjuk Tata Bahasa')}" title="${FiezelI18n.t('grammar.hint-aria','Petunjuk Tata Bahasa')}"><i data-lucide="lightbulb"></i></button>`:''}<button id="quizNext" class="quiz-next" disabled>${FiezelI18n.t('quiz.next-btn')} <i data-lucide="arrow-right"></i></button></div>${pawSlot?'':`<div class="quiz-mascot" aria-hidden="true">${pawFaceMarkup()}</div>`}${q.passage?card(`<div class="passage passage-reading" id="quizPassage"><div class="eyebrow">${FiezelI18n.t('quiz.reading-eyebrow')}</div><h3>${esc(q.passage.title)}</h3><p>${esc(q.passage.text)}</p></div>`,'card-reading'):(cfg.context?card(`<div class="passage" id="quizPassage"><b>${esc(cfg.context.title)}</b><p>${esc(cfg.context.text)}</p></div>`):'')}${card(`${pawSlot?pawSlot.peek:''}${pawSlot&&pawSlot.above?`<div class="quiz-stage">${pawSlot.above}<div class="quiz-bubble">${quizReviewTag(q)}${alasanSoalTag(q,cfg,MEASURE)}<h2 class="question" id="quizStem">${renderQuizQuestionContent(q)}</h2></div></div>`:''}${q.focus?`<div class="vocab-focus"><span class="vocab-focus-word">${jaWord(q.focus.word,(MEASURE||cfg.placement)?'':q.focus.phonetic)}</span>${(q.focus.phonetic&&!MEASURE&&!cfg.placement)?`<span class="phonetic">${jaPhonetic(q.focus.phonetic,'')}</span>`:''}</div>`:''}${q.passage?`<div class="reading-jump-bar"><button type="button" id="readingJumpBtn" class="reading-jump-btn"><i data-lucide="book-open"></i> <span>${FiezelI18n.t('quiz.reading-eyebrow')}</span> <i data-lucide="arrow-up-right"></i></button></div>`:''}${q.type==='listening'?`<div class="quiz-listen quiz-listen-hero"><div class="quiz-listen-controls"><button id="quizListen" class="quiz-listen-btn quiz-listen-btn-hero"><i data-lucide="volume-2"></i> ${FiezelI18n.t('quiz.listen-btn')}</button><button type="button" id="quizListenSpeed" class="quiz-listen-speed-btn" aria-label="Kecepatan Audio"><span id="quizListenSpeedLabel">1.0x</span></button></div><div class="quiz-audio-wave hidden" id="quizAudioWave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><span id="quizListenNote" class="muted">${FiezelI18n.t('quiz.listen-note')}</span></div>`:''}${pawSlot&&pawSlot.above?'':`${quizReviewTag(q)}${alasanSoalTag(q,cfg,MEASURE)}<h2 class="question" id="quizStem">${renderQuizQuestionContent(q)}</h2>`}${(!MEASURE&&!cfg.placement&&!cfg.noHints&&asked===0&&q.type==='grammar'&&q.explain?.rule)?`<details class="quiz-grammar-brief"><summary><i data-lucide="book-open"></i> <span>${esc(FiezelI18n.t('grammar.quick-rule-peek','Rules & Examples'))}</span><i data-lucide="chevron-down" class="brief-chevron"></i></summary><div class="quiz-grammar-brief-body">${renderStructuredGrammarDeck(q.explain.rule)}</div></details>`:''}<div id="options" class="options"></div><div id="feedback" class="feedback hidden" role="region" aria-live="polite"></div><div id="tutorTurn" class="tutor-turn hidden"></div>`,pawSlot?pawSlot.cardClass:'')}${pawSlot?pawSlot.side:''} </section>`);
   $('quizExit').onclick=()=>confirmQuizExit();/* W1 P1-2: keluar lewat konfirmasi, bukan seketika. */
   if(q.type==='vocab'){$('quizGrammarHint')?.remove();}
   const hintBtn=$('quizGrammarHint');
@@ -21308,14 +21308,15 @@ function quizLoop(cfg){
    enhanceUI();
   };
 
-  /** Centered Pop-up Modal untuk Petunjuk Guru pada kesalahan pertama */
+  /** Centered Pop-up Modal (Desktop) / Bottom Sheet (Mobile) untuk Teacher's Note + Step-by-Step pada kesalahan pertama */
   const showTutorHintModal=(questionObj,lastPickIndex,clueText)=>{
    document.getElementById('tutorHintModalBackdrop')?.remove();
    document.getElementById('tutorHintModal')?.remove();
    document.body.classList.add('has-tutor-modal');
 
    const gd=stepTutorGuidance(questionObj);
-   const cleanDash=s=>String(s||'').replace(/\s*[—–]\s*/g,', ').replace(/,\s*,/g,', ');
+   const cleanDash=s=>String(s||'').replace(/\s*[—–]\s*/g,', ').replace(/,\s*,/g,', ').trim();
+   const isTokenOrder=questionObj?.type==='token-order';
 
    let stepsHtml='';
    if(gd&&Array.isArray(gd.steps)&&gd.steps.length){
@@ -21324,11 +21325,18 @@ function quizLoop(cfg){
        <div class="tutor-modal-steps-list">
          ${gd.steps.map((s,idx)=>{
            let stepText=cleanDash(s?.ask||'');
-           stepText=stepText.replace(/^(Langkah|ขั้นตอนที่)\s*\d+[\s:]*/i,'').trim();
+           try{
+             const dynPfx=String(FiezelI18n.t('brain-step.step-prefix',{n:idx+1})||'').trim();
+             if(dynPfx&&stepText.toLowerCase().startsWith(dynPfx.toLowerCase())){
+               stepText=stepText.slice(dynPfx.length).trim();
+             }
+           }catch(_){}
+           stepText=stepText.replace(/^(?:Langkah|Step|Bước|Hakbang|ステップ|ขั้นตอนที่|ជំហានទី|Шаг)\s*\d+[\s:.\-–—]*/i,'').trim();
+           const renderedStep=typeof formatRuleForDisplay==='function'?formatRuleForDisplay(esc(stepText)):esc(stepText);
            return `<div class="tutor-modal-step-item">
              <span class="tutor-modal-step-num">${idx+1}</span>
              <div class="tutor-modal-step-text">
-               <span class="tutor-modal-step-desc">${esc(stepText)}</span>
+               <span class="tutor-modal-step-desc">${renderedStep}</span>
              </div>
            </div>`;
          }).join('')}
@@ -21347,9 +21355,14 @@ function quizLoop(cfg){
    modal.setAttribute('aria-modal','true');
    modal.setAttribute('aria-label',FiezelI18n.t('quiz.petunjuk-guru','Petunjuk Guru'));
 
-   const displayClue=clueText||questionObj.__diagnosticClue||'';
+   const calloutTitle=isTokenOrder
+     ? FiezelI18n.t('quiz.retry-floating-token-label','Periksa susunan katamu yuk')
+     : FiezelI18n.t('quiz.coba-lagi-title','Coba lagi, pilih jawaban lain');
+   const displayClue=cleanDash(clueText||questionObj.__diagnosticClue||'');
+   const renderedClue=displayClue?(typeof formatRuleForDisplay==='function'?formatRuleForDisplay(esc(displayClue)):esc(displayClue)):'';
 
    modal.innerHTML=`<div class="tutor-modal-card">
+     <div class="tutor-modal-drag-handle" aria-hidden="true"></div>
      <div class="tutor-modal-header">
        <div class="tutor-modal-badge">
          <i data-lucide="graduation-cap"></i>
@@ -21363,8 +21376,8 @@ function quizLoop(cfg){
        <div class="tutor-modal-callout">
          <div class="tutor-modal-callout-icon"><i data-lucide="lightbulb"></i></div>
          <div class="tutor-modal-callout-content">
-           <h4 class="tutor-modal-callout-title">${esc(FiezelI18n.t('quiz.coba-lagi-title','Coba lagi — pilih jawaban lain'))}</h4>
-           ${displayClue?`<p class="tutor-modal-callout-text">${esc(displayClue)}</p>`:''}
+           <h4 class="tutor-modal-callout-title">${esc(calloutTitle)}</h4>
+           ${renderedClue?`<p class="tutor-modal-callout-text">${renderedClue}</p>`:''}
          </div>
        </div>
        ${stepsHtml}
@@ -21384,7 +21397,14 @@ function quizLoop(cfg){
    document.body.appendChild(backdrop);
    document.body.appendChild(modal);
 
+   let closed=false;
+   const onEsc=(ev)=>{
+     if(ev&&ev.key==='Escape')dismissModal();
+   };
    const dismissModal=()=>{
+     if(closed)return;
+     closed=true;
+     try{document.removeEventListener('keydown',onEsc)}catch(_){}
      document.body.classList.remove('has-tutor-modal');
      backdrop.classList.add('is-closing');
      modal.classList.add('is-closing');
@@ -21393,6 +21413,7 @@ function quizLoop(cfg){
        modal.remove();
      },220);
    };
+   try{document.addEventListener('keydown',onEsc)}catch(_){}
 
    const bindModalBtn=(el,handler)=>{
      if(!el)return;
@@ -21420,6 +21441,7 @@ function quizLoop(cfg){
      reveal(questionObj,lastPickIndex,false,{forced:true});
    });
 
+   try{setTimeout(()=>{modal.querySelector('#tutorModalRetryBtn')?.focus?.({preventScroll:true})},40)}catch(_){}
    enhanceUI();
   };
 
@@ -21809,7 +21831,7 @@ function quizLoop(cfg){
       ? `<div class="feedback-distractor-box"><span class="distractor-kicker">${FiezelI18n.t(hasPerOptionDistractors ? 'quiz.bandingkan-pilihan-lain' : 'quiz.pembahasan-lengkap')}</span>${hasPerOptionDistractors ? `<div class="distractor-breakdown">${q.explain.distractors.map(x => `<div class="fz-dist-row"><span class="fz-dist-opt">${esc(x.option)}</span><span class="fz-dist-why">${esc(stripDash(x.reason))}</span></div>`).join('')}</div>` : `<p class="muted">${esc(stripDash(q.explain?.distractor || FiezelI18n.t('quiz.fallback-unsupported')))} ${esc(stripDash(q.explain?.avoid || FiezelI18n.t('quiz.fallback-hint-check')))}</p>`}</div>`
       : '';
 
-    f.innerHTML=`<div class="feedback-sheet-drag-handle" aria-hidden="true"></div><div class="feedback-sheet-header"><div class="feedback-status-pill ${ok?'is-correct':'is-wrong'}"><i data-lucide="${verdictIcon}"></i><b>${verdictTitle}</b></div>${stampHtml}<button type="button" id="feedbackSheetClose" class="feedback-sheet-close-btn" aria-label="${esc(FiezelI18n.t('modal.tutup','Tutup'))}"><i data-lucide="x"></i></button></div><div class="feedback-sheet-body"><div class="feedback-sheet-hero">${compareGridHtml}<div class="fz-insight-card">${pickedWhyFails?`<div class="feedback-your-pick fz-insight-row is-miss"><span class="fz-insight-badge is-miss"><i data-lucide="triangle-alert"></i> ${FiezelI18n.t('quiz.mengapa-salah','Mengapa kurang tepat?')}</span><p class="fz-insight-text">${esc(pickedWhyFails)}</p></div>`:''}<div class="feedback-takeaway-card fz-insight-row is-key"><span class="fz-insight-badge is-key"><i data-lucide="sparkles"></i> ${FiezelI18n.t('quiz.intinya')}</span><p class="takeaway-text fz-insight-text">${esc(finalTakeaway)}</p></div></div>${stepGuidanceHtml}</div><details class="feedback-drawer-details"><summary class="feedback-drawer-summary"><span class="drawer-summary-label"><i data-lucide="book-open"></i> ${FiezelI18n.t('quiz.pembahasan-lengkap','Pembahasan & Aturan Lengkap')}</span><i data-lucide="chevron-down" class="drawer-chevron"></i></summary><div class="feedback-drawer-content">${q.explain?.rule?`<div class="feedback-rule-box feedback-rule-pill"><span class="rule-kicker"><i data-lucide="book-open"></i> ${FiezelI18n.t('quiz.aturannya','Aturan Tata Bahasa')}</span><div class="rule-content">${renderStructuredGrammarDeck(q.explain.rule)}</div></div>`:''}${distractorBoxHtml}<div class="feedback-memory-box memory-tip"><div class="feedback-memory-header"><i data-lucide="zap"></i><span class="feedback-memory-kicker">${FiezelI18n.t('quiz.trik-ingat','Trik Cepat Ingat')}</span></div><div class="feedback-memory-content">${formatMemoryTipForDisplay(esc(stripDash(q.explain?.memory||FiezelI18n.t('quiz.fallback-hint-connect'))))}</div></div><button type="button" class="ai-btn" id="aiExplainBtn"><i data-lucide="sparkles"></i> ${FiezelI18n.t('quiz.jelaskan-dengan-cara-lebih-sederhana')}</button></div></details></div><div class="feedback-sheet-footer"><div class="feedback-sheet-secondary-row"><button type="button" id="quizSheetExit" class="feedback-sheet-exit-btn"><i data-lucide="x"></i> <span>${FiezelI18n.t('quiz.keluar','Keluar')}</span></button><button type="button" id="quizSheetExplain" class="feedback-sheet-explain-btn"><i data-lucide="book-open"></i> <span>${FiezelI18n.t('quiz.buka-pembahasan','Buka Pembahasan')}</span></button></div><button type="button" id="quizSheetNext" class="feedback-sheet-next-btn ${ok?'btn-correct':'btn-wrong'}"><span>${FiezelI18n.t('quiz.next-btn')}</span> <i data-lucide="arrow-right"></i></button></div>`;
+    f.innerHTML=`<div class="feedback-sheet-drag-handle" aria-hidden="true"></div><div class="feedback-sheet-header"><div class="feedback-status-pill ${ok?'is-correct':'is-wrong'}"><i data-lucide="${verdictIcon}"></i><b>${verdictTitle}</b></div>${stampHtml}<button type="button" id="feedbackSheetClose" class="feedback-sheet-close-btn" aria-label="${esc(FiezelI18n.t('modal.tutup','Tutup'))}"><i data-lucide="x"></i></button></div><div class="feedback-sheet-body"><div class="feedback-sheet-hero">${compareGridHtml}<div class="fz-insight-card">${pickedWhyFails?`<div class="feedback-your-pick fz-insight-row is-miss"><span class="fz-insight-badge is-miss"><i data-lucide="triangle-alert"></i> ${FiezelI18n.t('quiz.mengapa-salah','Mengapa kurang tepat?')}</span><p class="fz-insight-text">${esc(pickedWhyFails)}</p></div>`:''}<div class="feedback-takeaway-card fz-insight-row is-key"><span class="fz-insight-badge is-key"><i data-lucide="sparkles"></i> ${FiezelI18n.t('quiz.intinya')}</span><p class="takeaway-text fz-insight-text">${esc(finalTakeaway)}</p></div></div>${stepGuidanceHtml}</div><details class="feedback-drawer-details"><summary class="feedback-drawer-summary"><span class="drawer-summary-label"><i data-lucide="book-open"></i> ${FiezelI18n.t('quiz.pembahasan-lengkap','Pembahasan & Aturan Lengkap')}</span><i data-lucide="chevron-down" class="drawer-chevron"></i></summary><div class="feedback-drawer-content">${q.explain?.rule?`<div class="feedback-rule-box feedback-rule-pill"><span class="rule-kicker"><i data-lucide="book-open"></i> ${FiezelI18n.t('quiz.aturannya','Aturan Tata Bahasa')}</span><div class="rule-content">${renderStructuredGrammarDeck(q.explain.rule)}</div></div>`:''}${distractorBoxHtml}<div class="feedback-memory-box memory-tip"><div class="feedback-memory-header"><i data-lucide="zap"></i><span class="feedback-memory-kicker">${FiezelI18n.t('quiz.trik-ingat','Trik Cepat Ingat')}</span></div><div class="feedback-memory-content">${formatMemoryTipForDisplay(esc(stripDash(q.explain?.memory||FiezelI18n.t('quiz.fallback-hint-connect'))))}</div></div><button type="button" class="ai-btn" id="aiExplainBtn"><i data-lucide="sparkles"></i> ${FiezelI18n.t('quiz.jelaskan-dengan-cara-lebih-sederhana')}</button></div></details></div><div class="feedback-sheet-footer"><div class="feedback-sheet-secondary-row"><button type="button" id="quizSheetExplain" class="feedback-sheet-explain-btn"><i data-lucide="book-open"></i> <span>${FiezelI18n.t('quiz.buka-pembahasan','Buka Pembahasan')}</span></button></div><button type="button" id="quizSheetNext" class="feedback-sheet-next-btn ${ok?'btn-correct':'btn-wrong'}"><span>${FiezelI18n.t('quiz.next-btn')}</span> <i data-lucide="arrow-right"></i></button></div>`;
 
     const bindSheetBtn = (id, handler) => {
       const btn = document.getElementById(id);
@@ -21831,10 +21853,6 @@ function quizLoop(cfg){
     };
 
     bindSheetBtn('feedbackSheetClose', advanceToNextQuestion);
-    bindSheetBtn('quizSheetExit', () => {
-      closeFeedbackSheet(false);
-      confirmQuizExit();
-    });
     const detailsEl=f.querySelector('.feedback-drawer-details');
     const syncExplainLabel=()=>{
       const lbl=document.querySelector('#quizSheetExplain span');
@@ -21866,7 +21884,7 @@ function quizLoop(cfg){
 
     const onSheetTouchStart = (e) => {
       if (!e.touches || !e.touches[0]) return;
-      if (e.target.closest('button, a, input, select, textarea, details, summary, .fz-gdeck, .feedback-sheet-footer, .feedback-sheet-close-btn, .feedback-sheet-secondary-row, .feedback-sheet-exit-btn, .feedback-sheet-explain-btn, .feedback-sheet-next-btn')) {
+      if (e.target.closest('button, a, input, select, textarea, details, summary, .fz-gdeck, .feedback-sheet-footer, .feedback-sheet-close-btn, .feedback-sheet-secondary-row, .feedback-sheet-explain-btn, .feedback-sheet-next-btn')) {
         sheetIsDragging = false;
         return;
       }
@@ -22228,6 +22246,7 @@ function quizLoop(cfg){
    const turn=tutorCompose(q,j,false,answer.scaffold,answer.move,answer.timing,{session:tutor,similar:mirip});
    showQuizFloatingRetry(q,j);
    speak(turn,{retry:true,similar:!!mirip});
+   showTutorHintModal(q,j,hintClueReason||nudgeText);
    setTimeout(()=>{try{pawReact('hint')}catch(_){}},1100);
    enhanceUI();
    return;
@@ -22447,6 +22466,7 @@ function quizLoop(cfg){
  // selamanya sebagai "sedang berjalan".
  enterStage('quiz',{draw:()=>draw(),leave:()=>{
   $('quizFloatingBar')?.remove();
+  try{document.getElementById('tutorHintModalBackdrop')?.remove();document.getElementById('tutorHintModal')?.remove();document.body?.classList?.remove?.('has-tutor-modal')}catch(_){}
   try{const bd=document.getElementById('feedbackBackdrop');if(bd&&typeof bd.remove==='function')bd.remove();else if(bd&&bd.parentNode)bd.parentNode.removeChild(bd);}catch(_){}
   document.querySelectorAll('body > #feedback').forEach(el=>el.remove());
   const fReset=$('feedback');if(fReset){fReset.classList.remove('feedback-sheet','feedback-sheet-correct','feedback-sheet-wrong','is-correct','is-wrong');fReset.classList.add('hidden');}document.body?.classList?.remove?.('has-feedback-sheet-open');

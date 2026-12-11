@@ -2653,15 +2653,15 @@ async function executePartnerTurnCore(ctx, streamHooks = null) {
         isExplanationTurn
           ? `1) "aiReply": Give a crisp, warm mentor opening (2-4 clear sentences, zero filler) in 100% ${targetLocaleName} matching your "coachSpokenScript". Put a concise summary in "aiReplyTranslation".`
           : isSswSensei
-          ? `1) "aiReply": Reply as SSW SENSEI in warm, natural, flowing conversational ${targetLocaleName} (4-7 complete spoken sentences, roughly 70-125 words, no emojis, zero em-dash/en-dash, zero dry textbook bullet lists!). FOCUS STRICTLY on the ONE activeStep inside the dossier: unpack every unfamiliar acronym/Japanese term in everyday ${targetLocaleName} with a real analogy, give a concrete example, and end with 1 light check-in question before moving to the next step! Provide clean concise "aiReplyTranslation" summarizing key Japanese terms in ${targetLocaleName}.`
-          : `1) "aiReply": Reply as ${personaName} in 2-4 punchy spoken sentences (max 48 words, no emojis) 100% in ${targetLang === 'zh' ? 'Simplified Chinese Hanzi' : targetLang === 'ja' ? 'Japanese Kanji+Kana' : 'English'}. Translate into clean aiReplyTranslation (${targetLocaleName}) with ZERO raw Hanzi/Kanji/Kana.`,
+          ? `1) "aiReply": Reply as SSW SENSEI in warm, natural, flowing conversational ${targetLocaleName} (4-7 complete spoken sentences, roughly 70-125 words, no emojis, zero em-dash/en-dash, zero dry textbook bullet lists!). FOCUS STRICTLY on the ONE activeStep inside the dossier: unpack every unfamiliar acronym/Japanese term in everyday ${targetLocaleName} with a real analogy, give a concrete example, and end with 1 light check-in question before moving to the next step! Provide clean concise "aiReplyTranslation" summarizing key Japanese terms in ${targetLocaleName}, plus "userTranslation" translating the learner's latest turn into ${targetLocaleName}.`
+          : `1) "aiReply": Reply as ${personaName} in 2-4 punchy spoken sentences (max 48 words, no emojis) 100% in ${targetLang === 'zh' ? 'Simplified Chinese Hanzi' : targetLang === 'ja' ? 'Japanese Kanji+Kana' : 'English'}. Translate into clean aiReplyTranslation (${targetLocaleName}) AND include clean userTranslation (${targetLocaleName}) translating what the learner just said, with ZERO raw Hanzi/Kanji/Kana.`,
         isSswSensei && !isExplanationTurn
           ? `2) "replies": 3 direct beginner candidate replies in ${targetLocaleName} directly answering or asking about the ACTIVE step in aiReply (plus asking for clarification on an unfamiliar term, saying they understand and want the next step, or asking a concrete check question), with "hint" in ${targetLocaleName} and clean Latin "pronunciation".`
           : `2) "replies": 3 spontaneous spoken replies directly answering your aiReply in ${targetLang === 'zh' ? 'Simplified Chinese Hanzi' : targetLang === 'ja' ? 'Japanese Kanji+Kana' : 'English'}, with ${targetLocaleName} "hint" and clean Romanized "pronunciation".`,
         isExplanationTurn
-          ? `JSON only: {"aiReply":"...","aiReplyTranslation":"...","replies":[{"tier":"easy","text":"...","pronunciation":"...","hint":"..."},{"tier":"mission","text":"...","pronunciation":"...","hint":"..."},{"tier":"rescue","text":"...","pronunciation":"...","hint":"..."}],"uiAction":{"actionType":"open_learning_popup","topicTitle":"...","focusType":"grammar","coachSpokenScript":"...","explanationText":"...","patternFormula":"...","sampleTarget":"...","trapWrongSentence":"...","trapWrongReason":"...","drillMeaningPrompt":"...","drillTargetSentence":"...","drillTrapSentence":"...","phaseLabels":["0 Konsep","1 Penjelasan","2 Praktik","3 Bedah","4 Uji"],"whiteboardSteps":[{"kind":"heading","column":"left","phaseIndex":0,"pauseForInteraction":false,"title":"...","text":"12-24 word clear core definition","spokenNarration":"..."},{"kind":"mind_map","column":"left","phaseIndex":1,"pauseForInteraction":false,"title":"Penjelasan & Contoh Inti","metaphorCenterLabel":"...","branches":[{"label":"1. Fungsi & Konteks","sublabel":"...","example":"...","color":"#0284C7"},{"label":"2. Rumus / Pola","sublabel":"...","example":"...","color":"#10B981"},{"label":"3. Hindari Jebakan","sublabel":"...","example":"...","color":"#F59E0B"}],"spokenNarration":"3-4 clear spoken sentences explaining rules and examples before practice"},{"kind":"interactive_mechanic","mechanic":"venn_bucket_sorter | wire_node_connector","pauseForInteraction":true,"column":"left","phaseIndex":2,"title":"...","socraticPrompt":"...","successVoiceFeedback":"...","spokenNarration":"..."},{"kind":"surgical_strike | step_derivation","pauseForInteraction":true,"column":"right","phaseIndex":3,"title":"...","wrongText":"...","rightText":"...","strikeTokens":["..."],"bugTokenIndex":1,"fixedToken":"","reason":"...","socraticPrompt":"...","spokenNarration":"..."},{"kind":"highlight_callout","column":"right","phaseIndex":4,"pauseForInteraction":false,"title":"Kunci Ingatan","highlightPhrase":"<=10 words","spokenNarration":"..."}]}}`
-          : `3) "diagnosis": Diagnose ANY grammar/syntax/particle/conjugation error in learner's turn (set ok:true if natural/grammatical, ok:false if error exists + choose canonical misconceptionCode from [tense_aspect.timeline_mismatch, tense_aspect.progressive_overuse, tense_aspect.perfect_misuse, tense_aspect.future_form_confusion, agreement.bare_form, agreement.number_mismatch, agreement.missing_auxiliary, structure.double_marking, structure.word_order, structure.malformed_blend, structure.omitted_element, modality.function_confusion, conditionals.type_mismatch, conditionals.clause_form_swap, passive.participle_form, articles.definiteness_mismatch, articles.countability_quantifier, prepositions.semantic_category, prepositions.collocation, lexical.form_confusion, lexical.register_mismatch, complementation.gerund_infinitive_swap, question.auxiliary_error, pronouns.case_form, transfer.id_l1_pattern]).
-JSON only: {"aiReply":"...","aiReplyTranslation":"...","diagnosis":{"ok":true,"misconceptionCode":null,"whyFailsId":"","correction":""},"replies":[{"tier":"easy","text":"...","pronunciation":"...","hint":"..."},{"tier":"mission","text":"...","pronunciation":"...","hint":"..."},{"tier":"rescue","text":"...","pronunciation":"...","hint":"..."}],"uiAction":{"actionType":"none","callMode":"","destination":"","bankTopicId":"","topicTitle":"","focusType":"grammar","coachSpokenScript":"","explanationText":"","patternFormula":"","drillInstruction":"","sampleTarget":"","leadText":"","triggerWord":"","triggerTag":"","wrongWord":"","wrongTag":"","rightWord":"","rightTag":"","tailText":"","trapWrongSentence":"","trapWrongToken":"","trapWrongReason":"","drillMeaningPrompt":"","drillTargetSentence":"","drillTrapSentence":"","phaseLabels":[],"whiteboardSteps":[]}}`,
+          ? `JSON only: {"aiReply":"...","aiReplyTranslation":"...","userTranslation":"...","replies":[{"tier":"easy","text":"...","pronunciation":"...","hint":"..."},{"tier":"mission","text":"...","pronunciation":"...","hint":"..."},{"tier":"rescue","text":"...","pronunciation":"...","hint":"..."}],"uiAction":{"actionType":"open_learning_popup","topicTitle":"...","focusType":"grammar","coachSpokenScript":"...","explanationText":"...","patternFormula":"...","sampleTarget":"...","trapWrongSentence":"...","trapWrongReason":"...","drillMeaningPrompt":"...","drillTargetSentence":"...","drillTrapSentence":"...","phaseLabels":["0 Konsep","1 Penjelasan","2 Praktik","3 Bedah","4 Uji"],"whiteboardSteps":[{"kind":"heading","column":"left","phaseIndex":0,"pauseForInteraction":false,"title":"...","text":"12-24 word clear core definition","spokenNarration":"..."},{"kind":"mind_map","column":"left","phaseIndex":1,"pauseForInteraction":false,"title":"Penjelasan & Contoh Inti","metaphorCenterLabel":"...","branches":[{"label":"1. Fungsi & Konteks","sublabel":"...","example":"...","color":"#0284C7"},{"label":"2. Rumus / Pola","sublabel":"...","example":"...","color":"#10B981"},{"label":"3. Hindari Jebakan","sublabel":"...","example":"...","color":"#F59E0B"}],"spokenNarration":"3-4 clear spoken sentences explaining rules and examples before practice"},{"kind":"interactive_mechanic","mechanic":"venn_bucket_sorter | wire_node_connector","pauseForInteraction":true,"column":"left","phaseIndex":2,"title":"...","socraticPrompt":"...","successVoiceFeedback":"...","spokenNarration":"..."},{"kind":"surgical_strike | step_derivation","pauseForInteraction":true,"column":"right","phaseIndex":3,"title":"...","wrongText":"...","rightText":"...","strikeTokens":["..."],"bugTokenIndex":1,"fixedToken":"","reason":"...","socraticPrompt":"...","spokenNarration":"..."},{"kind":"highlight_callout","column":"right","phaseIndex":4,"pauseForInteraction":false,"title":"Kunci Ingatan","highlightPhrase":"<=10 words","spokenNarration":"..."}]}}`
+          : `3) "diagnosis": Diagnose ANY grammar/syntax/particle/conjugation error in learner's turn (set ok:true if natural/grammatical, ok:false if error exists + choose canonical misconceptionCode from [tense_aspect.timeline_mismatch, tense_aspect.progressive_overuse, tense_aspect.perfect_misuse, tense_aspect.future_form_confusion, agreement.bare_form, agreement.number_mismatch, agreement.missing_auxiliary, structure.double_marking, structure.word_order, structure.malformed_blend, structure.omitted_element, modality.function_confusion, conditionals.type_mismatch, conditionals.clause_form_swap, passive.participle_form, articles.definiteness_mismatch, articles.countability_quantifier, prepositions.semantic_category, prepositions.collocation, lexical.form_confusion, lexical.register_mismatch, complementation.gerund_infinitive_swap, question.auxiliary_error, pronouns.case_form, transfer.id_l1_pattern]). CRITICAL FOR "correction": rewrite ONLY the learner's actual sentence fixing ONLY the broken grammar/words while preserving their exact nouns, scenario, and meaning (never invent a new topic).
+JSON only: {"aiReply":"...","aiReplyTranslation":"...","userTranslation":"...","diagnosis":{"ok":true,"misconceptionCode":null,"whyFailsId":"","correction":""},"replies":[{"tier":"easy","text":"...","pronunciation":"...","hint":"..."},{"tier":"mission","text":"...","pronunciation":"...","hint":"..."},{"tier":"rescue","text":"...","pronunciation":"...","hint":"..."}],"uiAction":{"actionType":"none","callMode":"","destination":"","bankTopicId":"","topicTitle":"","focusType":"grammar","coachSpokenScript":"","explanationText":"","patternFormula":"","drillInstruction":"","sampleTarget":"","leadText":"","triggerWord":"","triggerTag":"","wrongWord":"","wrongTag":"","rightWord":"","rightTag":"","tailText":"","trapWrongSentence":"","trapWrongToken":"","trapWrongReason":"","drillMeaningPrompt":"","drillTargetSentence":"","drillTrapSentence":"","phaseLabels":[],"whiteboardSteps":[]}}`,
       ]
         .filter(Boolean)
         .join('\n');
@@ -2885,12 +2885,22 @@ JSON only: {"aiReply":"...","aiReplyTranslation":"...","diagnosis":{"ok":true,"m
       gen.parsed.aiReplyTranslationTh ||
       ''
   );
+  let userTranslation = cleanSpokenText(
+    gen.parsed.userTranslation ||
+      gen.parsed.userTranslationId ||
+      gen.parsed.userTranslationTh ||
+      ''
+  );
   if (!isSswSensei && targetLang === 'ja' && locale !== 'ja') {
     aiReplyTranslation = aiReplyTranslation
       .replace(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]+/g, '')
       .trim();
+    userTranslation = userTranslation
+      .replace(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]+/g, '')
+      .trim();
   } else if (targetLang === 'zh' && locale !== 'zh' && locale !== 'ja') {
     aiReplyTranslation = aiReplyTranslation.replace(/[\u3400-\u4dbf\u4e00-\u9fff]+/g, '').trim();
+    userTranslation = userTranslation.replace(/[\u3400-\u4dbf\u4e00-\u9fff]+/g, '').trim();
   }
 
   let actionType =
@@ -4255,10 +4265,39 @@ JSON only: {"aiReply":"...","aiReplyTranslation":"...","diagnosis":{"ok":true,"m
     return lang === 'ja' || lang === 'zh' ? 'structure.malformed_blend' : 'lexical.form_confusion';
   };
 
+  const isCorrectionAnchoredToUser = (orig, cand, lang) => {
+    const o = String(orig || '').trim();
+    const c = String(cand || '').trim();
+    if (!o || !c) return false;
+    if (lang === 'ja' || lang === 'zh') {
+      const strip = (s) => s.toLowerCase().replace(/[\s.,!?。、！？「」"'()]+/g, '');
+      const oSet = new Set(Array.from(strip(o)));
+      let hits = 0;
+      for (const ch of Array.from(strip(c))) if (oSet.has(ch)) hits++;
+      return hits >= Math.min(2, Math.ceil(oSet.size * 0.3));
+    }
+    const tok = (s) =>
+      s
+        .toLowerCase()
+        .replace(/[^a-z0-9'\s]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length >= 2);
+    const oToks = tok(o);
+    const cSet = new Set(tok(c));
+    if (!oToks.length || !cSet.size) return false;
+    const pastHint = { go: 'went', drink: 'drank', eat: 'ate', see: 'saw', buy: 'bought', come: 'came', do: 'did', have: 'had', make: 'made', take: 'took', get: 'got' };
+    let hits = 0;
+    for (const w of oToks) {
+      if (cSet.has(w) || (pastHint[w] && cSet.has(pastHint[w]))) hits++;
+    }
+    return hits >= Math.max(1, Math.floor(oToks.length * 0.35));
+  };
+
   let normalizedDiagnosis = null;
   const rawDiag = gen?.parsed?.diagnosis;
   if (rawDiag && typeof rawDiag === 'object' && typeof rawDiag.ok === 'boolean') {
-    const corr = cleanSpokenText(rawDiag.correction || '').slice(0, 280);
+    const rawCorr = cleanSpokenText(rawDiag.correction || '').slice(0, 280);
+    const corr = rawCorr && isCorrectionAnchoredToUser(userText, rawCorr, targetLang) ? rawCorr : '';
     const why = cleanSpokenText(rawDiag.whyFailsId || rawDiag.reason || '').slice(0, 420);
     const hasFixDiff = Boolean(corr && corr.toLowerCase() !== String(userText || '').trim().toLowerCase());
     const diagOk = rawDiag.ok && !rawDiag.misconceptionCode && !hasFixDiff;
@@ -4289,6 +4328,15 @@ JSON only: {"aiReply":"...","aiReplyTranslation":"...","diagnosis":{"ok":true,"m
       locale === 'th'
         ? (aiReplyTranslation || aiReply)
         : cleanSpokenText(gen.parsed.aiReplyTranslationTh || ''),
+    ...(userTranslation ? { userTranslation } : {}),
+    userTranslationId:
+      locale === 'id'
+        ? userTranslation
+        : cleanSpokenText(gen.parsed.userTranslationId || ''),
+    userTranslationTh:
+      locale === 'th'
+        ? userTranslation
+        : cleanSpokenText(gen.parsed.userTranslationTh || ''),
     ...(normalizedDiagnosis ? { diagnosis: normalizedDiagnosis } : {}),
     replies,
     uiAction,
@@ -4747,8 +4795,12 @@ export async function routeVoiceTranslate(ctx) {
       `JSON only: {"translatedText":"..."}`,
     ].join('\n');
 
-    const gen = await runGeminiJsonWithPool(keys, prompt, 0.2, 450);
-    if (gen.ok && gen.parsed) {
+    // Bound Gemini translation to <= 2200ms so real-time voice subtitles never stall behind multi-key pool retries
+    const gen = await Promise.race([
+      runGeminiJsonWithPool(keys, prompt, 0.2, 450),
+      new Promise((resolve) => setTimeout(() => resolve({ ok: false, reason: 'fast_translate_budget' }), 2200)),
+    ]);
+    if (gen && gen.ok && gen.parsed) {
       const gemCand = cleanSpokenText(
         gen.parsed.translatedText || gen.parsed.translation || gen.parsed.aiMeaning || ''
       );
