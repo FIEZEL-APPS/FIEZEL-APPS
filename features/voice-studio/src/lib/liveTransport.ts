@@ -11,6 +11,7 @@ import {
   ensureSharedAnonSession,
   generateDynamicContextualAiReply,
   resolveUnifiedPronunciation,
+  cacheLiveTranslation,
   translateAndPhoneticizeLiveText,
 } from './liveCallHelper.ts';
 import { stripEmojisAndEmotWords, toPhoneticRomaji } from './japanesePhonetics.js';
@@ -58,6 +59,9 @@ export interface FlexibleTurnEvaluationResult {
   aiReply: string;
   aiReplyTranslationId: string;
   aiReplyTranslationTh: string;
+  userTranslation?: string;
+  userTranslationId?: string;
+  userTranslationTh?: string;
   nextSuggestedReplies?: BeginnerReplyCard[];
   audioBase64?: string | null;
   audioMimeType?: string | null;
@@ -440,6 +444,28 @@ export interface RealtimeCopilotAssistResult {
 
 const COPILOT_CACHE_MAX = 60;
 const _copilotTurnCache = new Map<string, RealtimeCopilotAssistResult>();
+function buildCopilotTurnCacheKey(opts: {
+  locale?: string;
+  targetLang: TargetLang;
+  aiText: string;
+  lastUserText?: string;
+  isSswSensei?: boolean;
+  isCambridge?: boolean;
+  cefrLevel?: string;
+  activePopupTargetText?: string;
+  activePopupMode?: string;
+}): string {
+  const popupKey = opts.activePopupTargetText
+    ? `popup:${opts.activePopupMode || ''}:${opts.activePopupTargetText.slice(0, 48).toLowerCase()}::`
+    : '';
+  const modeKey = opts.isSswSensei
+    ? 'ssw::'
+    : opts.isCambridge
+      ? `cambridge_${opts.cefrLevel || 'B1'}::`
+      : '';
+  return `${opts.locale || 'en'}::${opts.targetLang}::${popupKey}${modeKey}${opts.aiText.trim().toLowerCase()}::${(opts.lastUserText || '').trim().toLowerCase()}`;
+}
+
 function copilotCacheSet(key: string, value: RealtimeCopilotAssistResult): void {
   if (_copilotTurnCache.has(key)) _copilotTurnCache.delete(key);
   _copilotTurnCache.set(key, value);
@@ -450,11 +476,59 @@ function copilotCacheSet(key: string, value: RealtimeCopilotAssistResult): void 
   }
 }
 
+export function peekCachedCopilotAssist(opts: {
+  aiText: string;
+  lastUserText?: string;
+  targetLang: TargetLang;
+  locale?: LearnerLocale;
+  persona?: VoicePersona;
+  scenario?: CallScenario;
+  cefrLevel?: string;
+  activePopupTargetText?: string;
+  activePopupMode?: string;
+}): RealtimeCopilotAssistResult | null {
+  const cleanAi = stripEmojisAndEmotWords(opts.aiText || '').trim();
+  if (!cleanAi) return null;
+  const isSswSensei =
+    opts.persona?.id === 'ssw_sensei' ||
+    opts.scenario?.personaId === 'ssw_sensei' ||
+    Boolean(opts.scenario?.id?.startsWith('scen_ssw_'));
+  const isCambridge =
+    !isSswSensei &&
+    (opts.persona?.id === 'cambridge_examiner' ||
+      opts.scenario?.personaId === 'cambridge_examiner' ||
+      Boolean(opts.scenario?.id?.startsWith('scen_ielts')) ||
+      opts.persona?.id === 'dr_julian' ||
+      opts.scenario?.personaId === 'dr_julian' ||
+      Boolean(opts.scenario?.id?.startsWith('scen_pte')));
+  const cefrLevel =
+    opts.cefrLevel ||
+    (typeof localStorage !== 'undefined' ? localStorage.getItem('fz_user_cefr_level') || 'B1' : 'B1');
+  const key = buildCopilotTurnCacheKey({
+    locale: opts.locale || 'en',
+    targetLang: opts.targetLang,
+    aiText: cleanAi,
+    lastUserText: opts.lastUserText,
+    isSswSensei,
+    isCambridge,
+    cefrLevel,
+    activePopupTargetText: opts.activePopupTargetText,
+    activePopupMode: opts.activePopupMode,
+  });
+  const cached = _copilotTurnCache.get(key);
+  return cached && cached.replies.length > 0 ? cached : null;
+}
+
 let _copilotServerCooldownUntil = 0;
+let _partnerServerCooldownUntil = 0;
 
 export type CopilotSpeechAct =
   | 'echo_redemption'
   | 'clarification_repeat'
+  | 'whiteboard_offer'
+  | 'grammar_trouble_check'
+  | 'wh_whats_new'
+  | 'readiness_continue'
   | 'wh_what_past_action'
   | 'wh_what_action'
   | 'invitation'
@@ -478,6 +552,7 @@ export type CopilotSpeechAct =
   | 'yesno_did'
   | 'yesno_would'
   | 'yesno_do'
+  | 'casual_reaction'
   | 'coaching_advice'
   | 'greeting'
   | 'statement';
@@ -726,7 +801,8 @@ export function extractFocalClause(aiText: string, targetLang: TargetLang): Foca
         focalText.match(
           /(?:(?:do you|would you)?\s*(?:prefer|rather|choose between|like|have|want))\s+([a-zA-Z\s]{2,20}?)\s+or\s+([a-zA-Z\s]{2,20}?)(?:[?.!]|$)/i
         ) || focalText.match(/([a-zA-Z\s]{2,20}?)\s+or\s+([a-zA-Z\s]{2,20}?)(?:[?.!]|$)/i);
-      if (mChoice) {
+      const invalidChoiceRe = /\b(anything|something|nothing|anyone|someone|everyone|either|neither|happen|happened|lately|crazy|else|so far|maybe|ever|before)\b/i;
+      if (mChoice && !invalidChoiceRe.test(mChoice[1]) && !invalidChoiceRe.test(mChoice[2])) {
         choiceOptionA = mChoice[1].replace(/^(?:do you|would you|prefer|like|have|want|a|an|the)\s+/i, '').trim();
         choiceOptionB = mChoice[2].replace(/^(?:a|an|the)\s+/i, '').trim();
       }
@@ -770,12 +846,19 @@ export function extractFocalClause(aiText: string, targetLang: TargetLang): Foca
         'thing', 'things', 'stuff', 'something', 'anything', 'everything', 'nothing', 'someone', 'anyone',
         'everyone', 'watch', 'teach', 'research', 'lunch', 'time', 'times', "you'll", "don't", "didn't",
         'else', 'energy', 'moving', 'keep', 'keeps', 'kept', 'structure', 'sentence', 'sounds', 'boom', 'right',
+        'latest', 'world', 'feat', 'kind', 'type', 'sort', 'side', 'point', 'mind', 'head', 'headache',
+        'line', 'whiteboard', 'board', 'break', 'down', 'chatting', 'talking', 'conversation', 'ready',
+        'practice', 'fluency', 'happens', 'flow', 'cool', 'nice', 'putting', 'work', 'happen', 'happening',
+        'crazy', 'juggling', 'impressive', 'quite', 'rule', 'rules', 'slip', 'slips', 'biggest', 'start',
+        'started', 'dive', 'week', 'weeks', 'today', 'yesterday', 'tomorrow', 'morning', 'night', 'evening',
+        'aren', 'isn', 'wasn', 'weren', 'haven', 'hasn', 'wouldn', 'couldn', 'shouldn', 'won',
+        'friend', 'friends', 'best', 'perfect', 'cozy', 'bliss', 'awesome', 'amazing', 'fun', 'hang', 'hanging',
       ]);
       const words = focalText
         .toLowerCase()
         .replace(/[^a-z\s']/g, ' ')
         .split(/\s+/)
-        .filter((w) => w.length > 3 && !w.endsWith('ly') && !stop.has(w));
+        .filter((w) => w.length > 3 && !/['’]/.test(w) && !w.endsWith('ly') && !stop.has(w));
       extractedTopic = words.length ? words[words.length - 1] : undefined;
     }
 
@@ -835,6 +918,76 @@ export function detectAiIntent(aiText: string, targetLang: TargetLang): CopilotS
       /\b(?:pardon|what did you say|line glitched)\b/i.test(s)
     ) {
       return 'clarification_repeat';
+    }
+  }
+
+  // 0.2. Whiteboard / Explanation Offer ("Want me to break that down on the whiteboard, or keep chatting?")
+  if (
+    didAiOfferFurtherExplanation(focal.focalText) ||
+    /\b(?:on the whiteboard|open the whiteboard|break (?:it|that) down|want me to (?:explain|show|teach)|would you like (?:me to explain|a quick breakdown))\b/i.test(
+      s
+    ) ||
+    /(?:ホワイトボードで|もっと詳しく説明しようか|詳しく教えようか|需要我用白板|要不要我详细讲讲)/u.test(
+      focal.focalText
+    )
+  ) {
+    return 'whiteboard_offer';
+  }
+
+  // 0.3. Grammar / Language Trouble Check ("What part of English has been tripping you up lately?")
+  if (targetLang === 'ja') {
+    if (/(?:文法|助詞|活用|発音).*(?:モヤモヤ|ムズい|難しい|苦手|つまず)/u.test(focal.focalText)) {
+      return 'grammar_trouble_check';
+    }
+  } else if (targetLang === 'zh') {
+    if (/(?:哪块儿|语法|声调|发音|中文).*(?:头疼|最难|不顺|困惑)/u.test(focal.focalText)) {
+      return 'grammar_trouble_check';
+    }
+  } else {
+    if (
+      /\b(?:tripping you up|messin'?\s+with your head|biggest headache|(?:grammar|rule|part of english).*?(?:headache|tricky|hard|difficult|confusing|struggle))\b/i.test(
+        s
+      )
+    ) {
+      return 'grammar_trouble_check';
+    }
+  }
+
+  // 0.35. Life Update / "What's the latest with you?" / "What's new?"
+  if (targetLang === 'ja') {
+    if (/(?:最近どう(?:なん)?|何か面白いことあった|何かハマってること)/u.test(focal.focalText)) {
+      return 'wh_whats_new';
+    }
+  } else if (targetLang === 'zh') {
+    if (/(?:最近忙啥|刚才在忙啥|最近有什么新鲜事)/u.test(focal.focalText)) {
+      return 'wh_whats_new';
+    }
+  } else {
+    if (
+      /\bwhat(?:'s| is)\s+(?:the\s+latest|new|popping|good|happening)\b/i.test(s) ||
+      /\bwhat(?:'s| has)\s+been\s+happening\b/i.test(s) ||
+      /\banything\s+(?:fun|new|exciting|crazy|interesting)(?:\s+or\s+(?:fun|new|exciting|crazy|interesting))?\s+happen/i.test(s)
+    ) {
+      return 'wh_whats_new';
+    }
+  }
+
+  // 0.4. Readiness / Continuation Check ("Ready to keep this conversation going?")
+  if (targetLang === 'ja') {
+    if (/(?:準備はいい|続けてもいい|次に進もうか|始めようか)[？?]?$/u.test(focal.focalText)) {
+      return 'readiness_continue';
+    }
+  } else if (targetLang === 'zh') {
+    if (/(?:准备好了吗|继续下一句吧|我们开始吧)[？?]?$/u.test(focal.focalText)) {
+      return 'readiness_continue';
+    }
+  } else {
+    if (
+      /\b(?:ready to (?:keep|start|dive|go|practice|roll|continue)|are you ready|shall we (?:dive|keep going|get started))\b/i.test(
+        s
+      )
+    ) {
+      return 'readiness_continue';
     }
   }
 
@@ -912,7 +1065,7 @@ export function detectAiIntent(aiText: string, targetLang: TargetLang): CopilotS
       return 'choice';
     }
   } else {
-    if (/\bor\b.*\?/i.test(s) || /\b(which one|prefer|rather)\b.*\?/i.test(s)) {
+    if ((focal.choiceOptionA && focal.choiceOptionB) || /\b(which one|prefer|rather)\b.*\?/i.test(s)) {
       return 'choice';
     }
   }
@@ -1082,7 +1235,13 @@ export function detectAiIntent(aiText: string, targetLang: TargetLang): CopilotS
     if (/\b(did you|were you|was it|didn't you)\b/i.test(s)) return 'yesno_did';
     if (/\b(would you|will you|would it|won't you)\b/i.test(s)) return 'yesno_would';
     if (/\b(do you|does it|don't you|doesn't it)\b/i.test(s)) return 'yesno_do';
-    if (/\?/.test(s)) return 'yesno_do';
+    if (
+      /\b(aren't they|isn't it|isn't that|right\?|no way\b|seriously\??!|sounds like|must be)\b/i.test(s) ||
+      /\?\s*[^?]*!$/.test(s) ||
+      /\?/.test(s)
+    ) {
+      return 'casual_reaction';
+    }
   }
 
   // 5. Coaching Advice / Strategy / Practice Recommendation (non-question statements giving concrete study advice)
@@ -2394,6 +2553,94 @@ export function buildContextualFallbackCards(params: {
         "ตอนนี้คุณได้ยินฉันชัดเจนไหม? มาคุยกันต่อนะ!",
       ],
     },
+    whiteboard_offer: {
+      easy: [
+        "Let's keep chatting for now!",
+        approximateEnglishPhoneticId("Let's keep chatting for now!"),
+        "Kita lanjut ngobrol dulu saja!",
+        "เราคุยกันต่อก่อนดีกว่าครับ/ค่ะ!",
+      ],
+      mission: [
+        "Yes, please break it down on the whiteboard so I remember the rule.",
+        approximateEnglishPhoneticId("Yes, please break it down on the whiteboard so I remember the rule."),
+        "Boleh, tolong jelaskan di papan tulis supaya aku ingat rumusnya.",
+        "ได้เลย ช่วยอธิบายบนกระดานให้ฉันจำกฎได้แม่นขึ้นหน่อยนะ",
+      ],
+      rescue: [
+        safeUserEcho
+          ? `Let me repeat it cleanly first: "${safeUserEcho}". Is that right?`
+          : "Let me try repeating the corrected sentence first, is that right?",
+        approximateEnglishPhoneticId(
+          safeUserEcho
+            ? `Let me repeat it cleanly first: "${safeUserEcho}". Is that right?`
+            : "Let me try repeating the corrected sentence first, is that right?"
+        ),
+        safeUserEcho
+          ? `Biar kucoba ulangi kalimat yang benar dulu: "${safeUserEcho}". Sudah tepat?`
+          : "Biar kucoba ulangi kalimat yang benar dulu, apakah sudah tepat?",
+        "ขอฉันลองพูดทวนประโยคที่ถูกต้องก่อนนะ แบบนี้ถูกไหม?",
+      ],
+    },
+    grammar_trouble_check: {
+      easy: [
+        "Past tense verbs still trip me up sometimes.",
+        approximateEnglishPhoneticId("Past tense verbs still trip me up sometimes."),
+        "Kata kerja lampau (past tense) kadang masih bikin aku keliru.",
+        "กริยารูปอดีตยังทำให้ฉันสับสนอยู่บ้างครับ/ค่ะ",
+      ],
+      mission: [
+        "Honestly, I often mix up past tense verbs and prepositions when speaking fast.",
+        approximateEnglishPhoneticId("Honestly, I often mix up past tense verbs and prepositions when speaking fast."),
+        "Jujur, aku sering tertukar kata kerja lampau dan preposisi saat bicara cepat.",
+        "บอกตามตรง เวลาพูดเร็วๆ ฉันมักสับสนกริยาช่อง 2 กับคำบุพบท",
+      ],
+      rescue: [
+        "Past tense is tricky for me. Can we practice it while talking about my week?",
+        approximateEnglishPhoneticId("Past tense is tricky for me. Can we practice it while talking about my week?"),
+        "Past tense masih agak sulit buatku. Bisa kita latih sambil cerita mingguku?",
+        "เรื่องอดีตกาลยังยากสำหรับฉัน เราฝึกเรื่องนี้ไปพร้อมกับเล่าเรื่องสัปดาห์นี้ได้ไหม?",
+      ],
+    },
+    wh_whats_new: {
+      easy: [
+        "Not much, just busy with study and daily routines!",
+        approximateEnglishPhoneticId("Not much, just busy with study and daily routines!"),
+        "Nggak banyak sih, cuma sibuk belajar dan rutinitas harian!",
+        "ไม่มีอะไรมาก แค่ยุ่งกับการเรียนและกิจวัตรประจำวันครับ/ค่ะ!",
+      ],
+      mission: [
+        "Things have been good! Yesterday I hung out at a coffee shop with my best friend.",
+        approximateEnglishPhoneticId("Things have been good! Yesterday I hung out at a coffee shop with my best friend."),
+        "Semuanya lancar! Kemarin aku nongkrong di kedai kopi bareng sahabatku.",
+        "ช่วงนี้ดีเลย! เมื่อวานฉันเพิ่งไปนั่งร้านกาแฟกับเพื่อนสนิทมา",
+      ],
+      rescue: [
+        "Everything is going smoothly this week. What's new with you?",
+        approximateEnglishPhoneticId("Everything is going smoothly this week. What's new with you?"),
+        "Minggu ini semuanya berjalan lancar. Kalau kamu sendiri lagi sibuk apa?",
+        "สัปดาห์นี้ทุกอย่างราบรื่นดี แล้วทางคุณมีอะไรอัปเดตบ้าง?",
+      ],
+    },
+    readiness_continue: {
+      easy: [
+        "Yes, I'm ready! Let's keep going.",
+        approximateEnglishPhoneticId("Yes, I'm ready! Let's keep going."),
+        "Ya, aku siap! Ayo kita lanjutkan.",
+        "พร้อมแล้วครับ/ค่ะ! ไปต่อกันเลย",
+      ],
+      mission: [
+        "Definitely! Let's keep talking naturally so I can build real fluency.",
+        approximateEnglishPhoneticId("Definitely! Let's keep talking naturally so I can build real fluency."),
+        "Tentu saja! Ayo lanjut ngobrol santai supaya bicaraku makin lancar.",
+        "แน่นอน! มาคุยกันต่อแบบธรรมชาติเพื่อฝึกความคล่องแคล่วกันเถอะ",
+      ],
+      rescue: [
+        "I'm totally ready! What topic would you like to ask me next?",
+        approximateEnglishPhoneticId("I'm totally ready! What topic would you like to ask me next?"),
+        "Aku siap banget! Topik apa yang mau kamu tanyakan berikutnya?",
+        "พร้อมเต็มที่เลย! หัวข้อต่อไปคุณอยากถามเรื่องอะไรดี?",
+      ],
+    },
     wh_what_past_action: {
       easy: [
         "Not much, I just practiced a little and rested at home.",
@@ -2439,11 +2686,52 @@ export function buildContextualFallbackCards(params: {
       mission: ["That sounds great, let's do it this week!", 'det saunds greit, lets du it dis wik!', 'Kedengarannya bagus, ayo minggu ini!', 'ฟังดูดีมาก ไปสัปดาห์นี้กันเถอะ!'],
       rescue: ["I'd love to join! What time works best for you?", 'aid lav tu join! wat taim werks best for yu?', 'Aku mau ikut! Jam berapa yang cocok untukmu?', 'ฉันอยากไปด้วยจัง! คุณสะดวกกี่โมงดี?'],
     },
-    choice: {
-      easy: [chosenOpt ? `${chosenOpt}, please.` : 'The first option, please.', chosenOpt ? `${chosenOpt.toLowerCase()}, pliz` : 'de ferst opsyen, pliz', chosenOpt ? `${chosenOpt}, tolong.` : 'Pilihan yang pertama saja.', chosenOpt ? `ขอเป็น${chosenOpt}ครับ/ค่ะ` : 'ขอตัวเลือกแรกครับ/ค่ะ'],
-      mission: [chosenOpt ? `I'd prefer ${chosenOpt}, because I really like the taste.` : "I'd prefer the first option, actually.", chosenOpt ? `aid prifer ${chosenOpt.toLowerCase()}, bikoz ai rili laik de teist` : 'aid prifer de ferst opsyen, ekcuali', chosenOpt ? `Aku lebih pilih ${chosenOpt}, karena suka rasanya.` : 'Aku lebih pilih opsi yang pertama sih.', chosenOpt ? `ฉันชอบ${chosenOpt}มากกว่า เพราะชอบรสชาตินี้` : 'ฉันขอเลือกอันแรกมากกว่านะ'],
-      rescue: [chosenOpt ? `I'll go with ${chosenOpt}. Which one do you recommend?` : "I'm not sure. Which one do you recommend?", chosenOpt ? `ail gou wid ${chosenOpt.toLowerCase()}. wich wan du yu rekomand?` : 'aim not syur. wich wan du yu rekomand?', chosenOpt ? `Aku pilih ${chosenOpt}. Menurutmu mana yang enak?` : 'Aku belum yakin. Menurutmu mana yang kamu rekomendasikan?', chosenOpt ? `ฉันเลือก${chosenOpt}นะ แล้วคุณแนะนำอันไหนล่ะ?` : 'ฉันยังไม่แน่ใจ คุณแนะนำอันไหนเหรอ?'],
-    },
+    choice: (() => {
+      const isFoodOpt = Boolean(
+        chosenOpt &&
+          /\b(coffee|tea|latte|espresso|cappuccino|matcha|water|juice|milk|cake|bread|ramen|noodle|rice|food|drink|hot|iced|sweet|spicy|dish|meal)\b/i.test(
+            chosenOpt
+          )
+      );
+      return {
+        easy: [
+          chosenOpt ? `${chosenOpt}, please.` : 'The first option, please.',
+          chosenOpt ? approximateEnglishPhoneticId(`${chosenOpt}, please.`) : 'de ferst opsyen, pliz',
+          chosenOpt ? `${chosenOpt}, tolong.` : 'Pilihan yang pertama saja.',
+          chosenOpt ? `ขอเป็น${chosenOpt}ครับ/ค่ะ` : 'ขอตัวเลือกแรกครับ/ค่ะ',
+        ],
+        mission: [
+          chosenOpt
+            ? isFoodOpt
+              ? `I'd prefer ${chosenOpt}, because I really like the taste.`
+              : `I'd prefer ${chosenOpt} for now, actually.`
+            : "I'd prefer the first option, actually.",
+          chosenOpt
+            ? approximateEnglishPhoneticId(
+                isFoodOpt
+                  ? `I'd prefer ${chosenOpt}, because I really like the taste.`
+                  : `I'd prefer ${chosenOpt} for now, actually.`
+              )
+            : 'aid prifer de ferst opsyen, ekcuali',
+          chosenOpt
+            ? isFoodOpt
+              ? `Aku lebih pilih ${chosenOpt}, karena suka rasanya.`
+              : `Untuk sekarang aku lebih pilih ${chosenOpt}.`
+            : 'Aku lebih pilih opsi yang pertama sih.',
+          chosenOpt
+            ? isFoodOpt
+              ? `ฉันชอบ${chosenOpt}มากกว่า เพราะชอบรสชาตินี้`
+              : `ตอนนี้ฉันขอเลือก${chosenOpt}มากกว่านะ`
+            : 'ฉันขอเลือกอันแรกมากกว่านะ',
+        ],
+        rescue: [
+          chosenOpt ? `I'll go with ${chosenOpt}. Which one do you prefer?` : "I'm not sure. Which one do you recommend?",
+          chosenOpt ? approximateEnglishPhoneticId(`I'll go with ${chosenOpt}. Which one do you prefer?`) : 'aim not syur. wich wan du yu rekomand?',
+          chosenOpt ? `Aku pilih ${chosenOpt}. Kalau kamu lebih suka yang mana?` : 'Aku belum yakin. Menurutmu mana yang kamu rekomendasikan?',
+          chosenOpt ? `ฉันเลือก${chosenOpt}นะ แล้วคุณชอบอันไหนมากกว่าล่ะ?` : 'ฉันยังไม่แน่ใจ คุณแนะนำอันไหนเหรอ?',
+        ],
+      };
+    })(),
     wh_how_long: {
       easy: ['For about two years now.', 'for abaut tu yirs nau', 'Sudah sekitar dua tahun sekarang.', 'ประมาณสองปีแล้วครับ/ค่ะ'],
       mission: ["I've been working on it for about two years now.", 'aiv bin werking on it for abaut tu yirs nau', 'Aku sudah mengerjakannya sekitar dua tahun.', 'ฉันทำสิ่งนี้มาประมาณสองปีแล้ว'],
@@ -2539,6 +2827,42 @@ export function buildContextualFallbackCards(params: {
       mission: [topic ? `Yes, I really enjoy ${topic}.` : 'Yes, I really enjoy it.', topic ? `yes, ai rili enjoy ${topic}` : 'yes, ai rili enjoy it', topic ? `Ya, aku suka banget ${topic}.` : 'Ya, aku sangat menyukainya.', topic ? `ใช่ ฉันชอบ${topic}มากเลย` : 'ใช่ ฉันชอบสิ่งนี้มากเลย'],
       rescue: ['Yes, I do! Do you enjoy it as well?', 'yes, ai du! du yu enjoy it ez wel?', 'Ya, tentu! Apakah kamu juga menyukainya?', 'ใช่แน่นอน! แล้วคุณชอบเหมือนกันไหม?'],
     },
+    casual_reaction: (() => {
+      const safeTopic =
+        topic &&
+        /^(?:coffee|tea|latte|lattes|music|reading|cooking|coding|travel|traveling|practice|practicing|gaming|photography|sports|movies|books|cafes|apps|food|study|studying)$/i.test(
+          topic
+        )
+          ? topic
+          : '';
+      const copula = safeTopic.endsWith('s') ? 'are' : 'is';
+      return {
+        easy: [
+          safeTopic ? `Right?! ${capitalizeWord(safeTopic)} ${copula} the best!` : "Right?! I'm really excited about it!",
+          safeTopic
+            ? approximateEnglishPhoneticId(`Right?! ${capitalizeWord(safeTopic)} ${copula} the best!`)
+            : approximateEnglishPhoneticId("Right?! I'm really excited about it!"),
+          safeTopic ? `Benar banget! Soal ${safeTopic} itu memang seru!` : 'Benar banget! Aku juga senang banget membahas itu!',
+          safeTopic ? `ใช่เลย! เรื่อง${safeTopic}นี่สุดยอดที่สุดแล้ว!` : 'ใช่เลย! ฉันตื่นเต้นกับเรื่องนี้มากเลย!',
+        ],
+        mission: [
+          safeTopic ? `Yes! Talking about ${safeTopic} always makes my day so much better.` : 'Yes, for sure! It really was such a fun experience.',
+          safeTopic
+            ? approximateEnglishPhoneticId(`Yes! Talking about ${safeTopic} always makes my day so much better.`)
+            : approximateEnglishPhoneticId('Yes, for sure! It really was such a fun experience.'),
+          safeTopic ? `Iya banget! Ngobrol tentang ${safeTopic} selalu bikin hariku makin seru.` : 'Pastinya! Pengalaman itu benar-benar menyenangkan buatku.',
+          safeTopic ? `แน่นอนเลย! การพูดคุยเรื่อง${safeTopic}ทำให้วันของฉันสดใสขึ้นเสมอ` : 'แน่นอนเลย! มันเป็นประสบการณ์ที่สนุกมากจริงๆ',
+        ],
+        rescue: [
+          safeTopic ? `Totally! Are you also a big fan of ${safeTopic}?` : 'Totally! What about you, what have you been enjoying lately?',
+          safeTopic
+            ? approximateEnglishPhoneticId(`Totally! Are you also a big fan of ${safeTopic}?`)
+            : approximateEnglishPhoneticId('Totally! What about you, what have you been enjoying lately?'),
+          safeTopic ? `Setuju banget! Apakah kamu juga penggemar berat ${safeTopic}?` : 'Setuju banget! Kalau kamu sendiri, akhir-akhir ini lagi suka apa?',
+          safeTopic ? `เห็นด้วยเลย! แล้วคุณเองก็ชอบ${safeTopic}เหมือนกันใช่ไหม?` : 'เห็นด้วยเลย! แล้วช่วงนี้คุณชอบทำอะไรเป็นพิเศษบ้างไหม?',
+        ],
+      };
+    })(),
     coaching_advice: {
       easy: [
         enAdviceEasy,
@@ -2634,6 +2958,86 @@ export function buildContextualFallbackCards(params: {
         toPhoneticRomaji("今はっきり聞こえますか？続けましょう！"),
         "Sekarang sudah terdengar jelas? Ayo kita lanjut!",
         "ตอนนี้ได้ยินชัดเจนไหมครับ/ค่ะ? มาคุยกันต่อเถอะ!",
+      ],
+    },
+    whiteboard_offer: {
+      easy: [
+        'まずはこのままおしゃべりを続けましょう！',
+        toPhoneticRomaji('まずはこのままおしゃべりを続けましょう！'),
+        'Kita lanjut ngobrol dulu saja!',
+        'คุยกันต่อแบบนี้ก่อนเถอะครับ/ค่ะ!',
+      ],
+      mission: [
+        'はい、ホワイトボードで詳しく教えてください！',
+        toPhoneticRomaji('はい、ホワイトボードで詳しく教えてください！'),
+        'Boleh, tolong jelaskan detailnya di papan tulis!',
+        'ได้เลย ช่วยอธิบายละเอียดๆ บนกระดานหน่อยครับ/ค่ะ!',
+      ],
+      rescue: [
+        'まずは正しい文をもう一度言ってみてもいいですか？',
+        toPhoneticRomaji('まずは正しい文をもう一度言ってみてもいいですか？'),
+        'Boleh aku coba ucapkan ulang kalimat yang benar dulu?',
+        'ขอฉันลองพูดประโยคที่ถูกต้องซ้ำอีกครั้งก่อนได้ไหม?',
+      ],
+    },
+    grammar_trouble_check: {
+      easy: [
+        '助詞の使い分けがまだ少し苦手です。',
+        toPhoneticRomaji('助詞の使い分けがまだ少し苦手です。'),
+        'Membedakan partikel masih agak sulit buatku.',
+        'การแยกใช้คำช่วยยังยากอยู่นิดหน่อยครับ/ค่ะ',
+      ],
+      mission: [
+        '急いで話すと、過去形や助詞をよく間違えてしまいます。',
+        toPhoneticRomaji('急いで話すと、過去形や助詞をよく間違えてしまいます。'),
+        'Kalau bicara cepat, aku sering keliru bentuk lampau dan partikel.',
+        'พอพูดเร็วๆ มักจะใช้รูปอดีตและคำช่วยผิดอยู่บ่อยๆ',
+      ],
+      rescue: [
+        '動詞の活用が難しいです。会話しながら練習できますか？',
+        toPhoneticRomaji('動詞の活用が難しいです。会話しながら練習できますか？'),
+        'Konjugasi kata kerja masih sulit. Bisa kita latih sambil ngobrol?',
+        'การผันกริยายังยากอยู่ เราฝึกไปพร้อมกับคุยกันได้ไหม?',
+      ],
+    },
+    wh_whats_new: {
+      easy: [
+        '最近は勉強や毎日のことで少し忙しいです。',
+        toPhoneticRomaji('最近は勉強や毎日のことで少し忙しいです。'),
+        'Belakangan ini lumayan sibuk belajar dan urusan harian.',
+        'ช่วงนี้ค่อนข้างยุ่งกับการเรียนและกิจวัตรประจำวันครับ/ค่ะ',
+      ],
+      mission: [
+        '元気ですよ！昨日、親友と一緒にカフェへ行きました。',
+        toPhoneticRomaji('元気ですよ！昨日、親友と一緒にカフェへ行きました。'),
+        'Baik kok! Kemarin aku pergi ke kafe bareng sahabatku.',
+        'สบายดีเลย! เมื่อวานเพิ่งไปคาเฟ่กับเพื่อนสนิทมา',
+      ],
+      rescue: [
+        '今週は順調です。そちらは最近どうですか？',
+        toPhoneticRomaji('今週は順調です。そちらは最近どうですか？'),
+        'Minggu ini lancar. Kalau kamu belakangan ini bagaimana?',
+        'สัปดาห์นี้ราบรื่นดี แล้วทางคุณช่วงนี้เป็นยังไงบ้าง?',
+      ],
+    },
+    readiness_continue: {
+      easy: [
+        'はい、準備バッチリです！続けましょう。',
+        toPhoneticRomaji('はい、準備バッチリです！続けましょう。'),
+        'Ya, aku sudah siap! Ayo kita lanjut.',
+        'พร้อมเต็มที่แล้วครับ/ค่ะ! ไปต่อกันเลย',
+      ],
+      mission: [
+        'もちろん！もっと自然に話せるように練習したいです。',
+        toPhoneticRomaji('もちろん！もっと自然に話せるように練習したいです。'),
+        'Tentu! Aku ingin terus latihan supaya bicaraku makin natural.',
+        'แน่นอน! อยากฝึกพูดให้เป็นธรรมชาติมากขึ้นครับ/ค่ะ',
+      ],
+      rescue: [
+        '準備OKです！次はどんな話題で話しますか？',
+        toPhoneticRomaji('準備OKです！次はどんな話題で話しますか？'),
+        'Siap! Berikutnya kita mau ngobrol topik apa?',
+        'พร้อมแล้ว! หัวข้อต่อไปเราจะคุยเรื่องอะไรกันดี?',
       ],
     },
     wh_what_past_action: {
@@ -2781,6 +3185,11 @@ export function buildContextualFallbackCards(params: {
       mission: [topic ? `はい、${topic}が大好きです。` : 'はい、とても楽しんでやっていますよ。', topic ? `hai, ${toPhoneticRomaji(topic)} ga daisuki desu.` : 'hai, totemo tanoshinde yatte imasu yo.', topic ? `Ya, aku sangat suka "${toPhoneticRomaji(topic)}".` : 'Ya, aku sangat menikmatinya.', topic ? `ใช่ ฉันชอบ "${toPhoneticRomaji(topic)}" มากเลย` : 'ใช่ ฉันสนุกกับมันมากเลย'],
       rescue: ['はい、そうです！あなたもよくしますか？', 'hai, sou desu! anata mo yoku shimasu ka?', 'Ya, benar! Kamu juga sering melakukannya?', 'ใช่เลย! แล้วคุณทำบ่อยเหมือนกันไหม?'],
     },
+    casual_reaction: {
+      easy: ['そうなんです！本当に楽しいんですよ。', 'sou nan desu! hontou ni tanoshii n desu yo.', 'Betul sekali! Itu memang seru banget.', 'ใช่เลย! มันสนุกมากจริงๆ นะ'],
+      mission: ['ええ、本当にその通りだと思います！とてもワクワクしますね。', 'ee, hontou ni sono toori da to omoimasu! totemo wakuwaku shimasu ne.', 'Ya, aku setuju banget! Rasanya bikin bersemangat sekali.', 'ใช่เลย ฉันเห็นด้วยมากๆ รู้สึกตื่นเต้นสุดๆ เลย'],
+      rescue: ['ですよね！あなたもそういうのがお好きですか？', 'desu yo ne! anata mo sou iu no ga osuki desu ka?', 'Iya kan! Kamu juga suka hal seperti itu ya?', 'ใช่ไหมล่ะ! คุณเองก็ชอบอะไรแบบนี้เหมือนกันเหรอ?'],
+    },
     coaching_advice: {
       easy: [
         advicePhrase ? `わかりました、これから${advicePhrase}ようにしてみます！` : 'なるほど、そのコツをやってみます！',
@@ -2843,6 +3252,86 @@ export function buildContextualFallbackCards(params: {
         toPhoneticPinyin("现在能听清楚了吗？我们继续聊吧！"),
         "Sekarang sudah terdengar jelas? Ayo kita lanjut ngobrol!",
         "ตอนนี้ได้ยินชัดเจนไหม? มาคุยกันต่อนะ!",
+      ],
+    },
+    whiteboard_offer: {
+      easy: [
+        '我们先继续聊天吧！',
+        toPhoneticPinyin('我们先继续聊天吧！'),
+        'Kita lanjut ngobrol dulu saja!',
+        'เราคุยกันต่อก่อนดีกว่าครับ/ค่ะ!',
+      ],
+      mission: [
+        '好的，请用白板给我详细讲一下吧！',
+        toPhoneticPinyin('好的，请用白板给我详细讲一下吧！'),
+        'Boleh, tolong jelaskan detailnya di papan tulis!',
+        'ได้เลย ช่วยอธิบายละเอียดๆ บนกระดานหน่อยนะ!',
+      ],
+      rescue: [
+        '我先把正确的句子重说一遍可以吗？',
+        toPhoneticPinyin('我先把正确的句子重说一遍可以吗？'),
+        'Boleh aku ulangi dulu kalimat yang benar sekali lagi?',
+        'ขอฉันลองพูดทวนประโยคที่ถูกต้องก่อนได้ไหม?',
+      ],
+    },
+    grammar_trouble_check: {
+      easy: [
+        '中文的声调和语序对我来说还有点难。',
+        toPhoneticPinyin('中文的声调和语序对我来说还有点难。'),
+        'Nada dan urutan kata Mandarin masih agak sulit buatku.',
+        'วรรณยุกต์และลำดับคำภาษาจีนยังยากสำหรับฉันนิดหน่อย',
+      ],
+      mission: [
+        '说快的时候，我经常把时间词和地点词的位置放错。',
+        toPhoneticPinyin('说快的时候，我经常把时间词和地点词的位置放错。'),
+        'Saat bicara cepat, aku sering salah menaruh posisi keterangan waktu dan tempat.',
+        'เวลาพูดเร็วๆ ฉันมักวางตำแหน่งคำบอกเวลาและสถานที่สลับกัน',
+      ],
+      rescue: [
+        '量词和声调最让我头疼。我们可以边聊天边练吗？',
+        toPhoneticPinyin('量词和声调最让我头疼。我们可以边聊天边练吗？'),
+        'Kata penggolong dan nada paling bikin pusing. Bisa kita latih sambil ngobrol?',
+        'คำลักษณนามและวรรณยุกต์ยากสุดเลย เราฝึกไปพร้อมกับคุยกันได้ไหม?',
+      ],
+    },
+    wh_whats_new: {
+      easy: [
+        '最近就是忙着学习和处理日常的事情！',
+        toPhoneticPinyin('最近就是忙着学习和处理日常的事情！'),
+        'Belakangan ini cuma sibuk belajar dan urusan sehari-hari!',
+        'ช่วงนี้ก็ยุ่งกับการเรียนและธุระประจำวันครับ/ค่ะ!',
+      ],
+      mission: [
+        '挺不错的！昨天我和好朋友一起去咖啡馆喝了冰拿铁。',
+        toPhoneticPinyin('挺不错的！昨天我和好朋友一起去咖啡馆喝了冰拿铁。'),
+        'Cukup baik! Kemarin aku pergi ke kafe minum es latte bareng sahabatku.',
+        'ดีเลย! เมื่อวานฉันไปร้านกาแฟดื่มลาเต้เย็นกับเพื่อนสนิทมา',
+      ],
+      rescue: [
+        '这周一切都很顺利。你最近忙些什么呢？',
+        toPhoneticPinyin('这周一切都很顺利。你最近忙些什么呢？'),
+        'Minggu ini semuanya lancar. Kamu sendiri belakangan sibuk apa?',
+        'สัปดาห์นี้ทุกอย่างราบรื่นดี แล้วช่วงนี้คุณยุ่งเรื่องอะไรอยู่บ้าง?',
+      ],
+    },
+    readiness_continue: {
+      easy: [
+        '我准备好了，我们继续聊吧！',
+        toPhoneticPinyin('我准备好了，我们继续聊吧！'),
+        'Aku sudah siap, ayo kita lanjut ngobrol!',
+        'ฉันพร้อมแล้ว มาคุยกันต่อเถอะ!',
+      ],
+      mission: [
+        '当然准备好了！我想多练习自然流畅的口语。',
+        toPhoneticPinyin('当然准备好了！我想多练习自然流畅的口语。'),
+        'Tentu siap! Aku ingin banyak latihan bicara yang alami dan lancar.',
+        'พร้อมแน่นอน! ฉันอยากฝึกพูดให้คล่องและเป็นธรรมชาติมากขึ้น',
+      ],
+      rescue: [
+        '完全准备好了！接下来我们聊什么话题？',
+        toPhoneticPinyin('完全准备好了！接下来我们聊什么话题？'),
+        'Siap banget! Berikutnya kita mau ngobrolin topik apa?',
+        'พร้อมเต็มที่เลย! หัวข้อต่อไปเราจะคุยเรื่องอะไรกันดี?',
       ],
     },
     wh_what_past_action: {
@@ -2989,6 +3478,11 @@ export function buildContextualFallbackCards(params: {
       easy: ['是的，我挺喜欢的。', 'Shì de, wǒ tǐng xǐhuān de.', 'Ya, saya menyukainya.', 'ใช่ ฉันชอบสิ่งนี้ครับ/ค่ะ'],
       mission: [topic ? `是的，我非常喜欢${topic}。` : '是的，我觉得这非常有意思。', topic ? `Shì de, wǒ fēicháng xǐhuān ${toPhoneticPinyin(topic)}.` : 'Shì de, wǒ juéde zhè fēicháng yǒu yìsi.', topic ? `Ya, saya sangat suka "${toPhoneticPinyin(topic)}".` : 'Ya, kurasa ini sangat menarik.', topic ? `ใช่ ฉันชอบ "${toPhoneticPinyin(topic)}" มากเลย` : 'ใช่ ฉันคิดว่าสิ่งนี้น่าสนใจมาก'],
       rescue: ['是的！你平时也喜欢这个吗？', 'Shì de! Nǐ píngshí yě xǐhuān zhè gè ma?', 'Ya! Kamu sendiri biasanya suka ini juga?', 'ใช่เลย! แล้วปกติคุณชอบสิ่งนี้เหมือนกันไหม?'],
+    },
+    casual_reaction: {
+      easy: ['是呀，真的特别棒！', 'Shì ya, zhēn de tèbié bàng!', 'Iya banget, beneran seru!', 'ใช่เลย ดีมากๆ จริงๆ!'],
+      mission: ['没错！我也觉得这样特别开心，特别放松。', 'Méicuò! Wǒ yě juéde zhèyàng tèbié kāixīn, tèbié fàngsōng.', 'Betul! Aku juga merasa itu sangat seru dan bikin rileks.', 'ถูกต้องเลย! ฉันก็รู้สึกว่ามันสนุกและผ่อนคลายมากจริงๆ'],
+      rescue: ['对吧！你平时也喜欢这样的安排吗？', 'Duì ba! Nǐ píngshí yě xǐhuān zhèyàng de ānpái ma?', 'Iya kan! Kamu juga suka hal seperti ini ya?', 'ใช่ไหมล่ะ! ปกติคุณชอบอะไรแบบนี้เหมือนกันไหม?'],
     },
     coaching_advice: {
       easy: [
@@ -3207,10 +3701,17 @@ export async function requestRealtimeCopilotAssist(params: {
     params.cefrLevel ||
     (typeof localStorage !== 'undefined' ? localStorage.getItem('fz_user_cefr_level') || 'B1' : 'B1');
 
-  const popupKey = params.activePopupTargetText
-    ? `popup:${params.activePopupMode || ''}:${params.activePopupTargetText.slice(0, 48).toLowerCase()}::`
-    : '';
-  const cacheKey = `${params.locale || 'en'}::${params.targetLang}::${popupKey}${isSswSensei ? 'ssw::' : isCambridge ? `cambridge_${cefrLevel}::` : ''}${cleanAiText.toLowerCase()}::${(params.lastUserText || '').trim().toLowerCase()}`;
+  const cacheKey = buildCopilotTurnCacheKey({
+    locale: params.locale || 'en',
+    targetLang: params.targetLang,
+    aiText: cleanAiText,
+    lastUserText: params.lastUserText,
+    isSswSensei,
+    isCambridge,
+    cefrLevel,
+    activePopupTargetText: params.activePopupTargetText,
+    activePopupMode: params.activePopupMode,
+  });
   if (variationSeed === 0 && (!params.excludeTexts || params.excludeTexts.length === 0)) {
     const cached = _copilotTurnCache.get(cacheKey);
     if (cached && cached.replies.length > 0) return cached;
@@ -3292,9 +3793,10 @@ export async function requestRealtimeCopilotAssist(params: {
       clearTimeout(timer);
       params.signal?.removeEventListener('abort', onAbort);
       if (!res.ok) {
-        if (res.status === 429) {
+        if (res.status === 429 || res.status === 503) {
           const ra = Number(res.headers.get('retry-after') || 0);
-          _copilotServerCooldownUntil = Date.now() + (ra > 0 ? Math.min(ra, 30) * 1000 : 8000);
+          const cooldownMs = ra > 0 ? Math.min(ra, 45) * 1000 : res.status === 503 ? 45000 : 12000;
+          _copilotServerCooldownUntil = Date.now() + cooldownMs;
         }
         continue;
       }
@@ -3599,6 +4101,383 @@ export function translateLearnerIndonesianIntent(
   return null;
 }
 
+const EN_PAST_VERB_MAP: Record<string, string> = {
+  go: 'went',
+  goes: 'went',
+  eat: 'ate',
+  eats: 'ate',
+  drink: 'drank',
+  drinks: 'drank',
+  buy: 'bought',
+  buys: 'bought',
+  see: 'saw',
+  sees: 'saw',
+  meet: 'met',
+  meets: 'met',
+  come: 'came',
+  comes: 'came',
+  take: 'took',
+  takes: 'took',
+  make: 'made',
+  makes: 'made',
+  get: 'got',
+  gets: 'got',
+  have: 'had',
+  has: 'had',
+  do: 'did',
+  does: 'did',
+  say: 'said',
+  says: 'said',
+  tell: 'told',
+  tells: 'told',
+  speak: 'spoke',
+  speaks: 'spoke',
+  write: 'wrote',
+  writes: 'wrote',
+  sleep: 'slept',
+  sleeps: 'slept',
+  feel: 'felt',
+  feels: 'felt',
+  leave: 'left',
+  leaves: 'left',
+  spend: 'spent',
+  spends: 'spent',
+  send: 'sent',
+  sends: 'sent',
+  give: 'gave',
+  gives: 'gave',
+  find: 'found',
+  finds: 'found',
+  think: 'thought',
+  thinks: 'thought',
+  bring: 'brought',
+  brings: 'brought',
+  teach: 'taught',
+  teaches: 'taught',
+  catch: 'caught',
+  catches: 'caught',
+  pay: 'paid',
+  pays: 'paid',
+  run: 'ran',
+  runs: 'ran',
+  swim: 'swam',
+  swims: 'swam',
+  sing: 'sang',
+  sings: 'sang',
+  begin: 'began',
+  begins: 'began',
+  wake: 'woke',
+  wakes: 'woke',
+  wear: 'wore',
+  wears: 'wore',
+  drive: 'drove',
+  drives: 'drove',
+  ride: 'rode',
+  rides: 'rode',
+  fly: 'flew',
+  flies: 'flew',
+  know: 'knew',
+  knows: 'knew',
+  lose: 'lost',
+  loses: 'lost',
+  win: 'won',
+  wins: 'won',
+  sit: 'sat',
+  sits: 'sat',
+  stand: 'stood',
+  stands: 'stood',
+  understand: 'understood',
+  understands: 'understood',
+  forget: 'forgot',
+  forgets: 'forgot',
+  choose: 'chose',
+  chooses: 'chose',
+  break: 'broke',
+  breaks: 'broke',
+  hear: 'heard',
+  hears: 'heard',
+  walk: 'walked',
+  walks: 'walked',
+  play: 'played',
+  plays: 'played',
+  watch: 'watched',
+  watches: 'watched',
+  visit: 'visited',
+  visits: 'visited',
+  stay: 'stayed',
+  stays: 'stayed',
+  study: 'studied',
+  studies: 'studied',
+  work: 'worked',
+  works: 'worked',
+  cook: 'cooked',
+  cooks: 'cooked',
+  talk: 'talked',
+  talks: 'talked',
+  call: 'called',
+  calls: 'called',
+  try: 'tried',
+  tries: 'tried',
+  help: 'helped',
+  helps: 'helped',
+  finish: 'finished',
+  finishes: 'finished',
+  start: 'started',
+  starts: 'started',
+  clean: 'cleaned',
+  cleans: 'cleaned',
+  order: 'ordered',
+  orders: 'ordered',
+  want: 'wanted',
+  wants: 'wanted',
+  need: 'needed',
+  needs: 'needed',
+  like: 'liked',
+  likes: 'liked',
+  love: 'loved',
+  loves: 'loved',
+  enjoy: 'enjoyed',
+  enjoys: 'enjoyed',
+  arrive: 'arrived',
+  arrives: 'arrived',
+};
+
+const EN_PAST_TO_BASE_MAP: Record<string, string> = {
+  went: 'go',
+  ate: 'eat',
+  drank: 'drink',
+  bought: 'buy',
+  saw: 'see',
+  met: 'meet',
+  came: 'come',
+  took: 'take',
+  made: 'make',
+  got: 'get',
+  had: 'have',
+  did: 'do',
+  said: 'say',
+  told: 'tell',
+  spoke: 'speak',
+  wrote: 'write',
+  slept: 'sleep',
+  felt: 'feel',
+  left: 'leave',
+  spent: 'spend',
+  sent: 'send',
+  gave: 'give',
+  found: 'find',
+  thought: 'think',
+  brought: 'bring',
+  taught: 'teach',
+  caught: 'catch',
+  paid: 'pay',
+  ran: 'run',
+  woke: 'wake',
+  wore: 'wear',
+  drove: 'drive',
+  rode: 'ride',
+  flew: 'fly',
+  knew: 'know',
+  lost: 'lose',
+  won: 'win',
+  sat: 'sit',
+  stood: 'stand',
+  forgot: 'forget',
+  chose: 'choose',
+  broke: 'break',
+  heard: 'hear',
+};
+
+const EN_PAST_TIME_ANCHOR_RE =
+  /\b(?:yesterday|last\s+(?:night|week|weekend|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday|summer|winter|holiday|time)|(?:\d+|two|three|four|five|six|seven|eight|nine|ten|a\s+few|several)\s+(?:minutes?|hours?|days?|weeks?|months?|years?)\s+ago|the\s+other\s+day|earlier\s+today)\b/i;
+
+function inflect3sgPresent(verbLower: string): string {
+  if (verbLower === 'have') return 'has';
+  if (verbLower === 'go') return 'goes';
+  if (verbLower === 'do') return 'does';
+  if (/[^aeiou]y$/.test(verbLower)) return `${verbLower.slice(0, -1)}ies`;
+  if (/(?:s|sh|ch|x|z|o)$/.test(verbLower)) return `${verbLower}es`;
+  return `${verbLower}s`;
+}
+
+function inflectPastAnchoredEnglish(input: string): string {
+  if (!EN_PAST_TIME_ANCHOR_RE.test(input)) return input;
+  // Split off any explicit present/future contrast clause ("... but right now ...", "... and tomorrow ...")
+  const contrastIdx = input.search(
+    /\b(?:but|and|while|whereas)\s+(?:now|right\s+now|today|tomorrow|next\s+\w+|usually|every\s+\w+)\b/i
+  );
+  const pastPart = contrastIdx > 0 ? input.slice(0, contrastIdx) : input;
+  const restPart = contrastIdx > 0 ? input.slice(contrastIdx) : '';
+
+  let out = pastPart;
+  // Negations in past context: "I don't go" -> "I didn't go", "she doesn't eat" -> "she didn't eat"
+  out = out.replace(
+    /\b(i|we|you|they|he|she|it|(?:my|our|your|his|her|their|the)\s+(?:best\s+|close\s+)?(?:friend|friends|family|parents|mother|mom|father|dad|brother|sister|teacher|team))\s+(?:don't|doesn't|do\s+not|does\s+not)\b/gi,
+    '$1 didn\'t'
+  );
+  // Copula in past context before adjectives/nouns (not progressive -ing that was intentionally added):
+  out = out.replace(
+    /\b(i|he|she|it)\s+(?:am|is)\s+(?!going\s+to\b)([a-zA-Z]+)\b/gi,
+    (m, subj, nextWord) => {
+      if (/ing$/i.test(nextWord)) return m;
+      return `${subj} was ${nextWord}`;
+    }
+  );
+  out = out.replace(
+    /\b(we|you|they)\s+are\s+(?!going\s+to\b)([a-zA-Z]+)\b/gi,
+    (m, subj, nextWord) => {
+      if (/ing$/i.test(nextWord)) return m;
+      return `${subj} were ${nextWord}`;
+    }
+  );
+
+  // Subject pronoun or common NP subject + optional adverb + finite present verb -> V2
+  const subjPattern =
+    '(?:i|we|you|they|he|she|it|(?:my|our|your|his|her|their|the)\\s+(?:best\\s+|close\\s+|old\\s+)?(?:friend|friends|family|parents|mother|mom|father|dad|brother|sister|teacher|boss|team|classmate|classmates|colleague|colleagues|partner))';
+  const advPattern = '(?:(?:really|just|also|only|even|almost|finally|quickly|together|actually)\\s+)?';
+  const verbKeys = Object.keys(EN_PAST_VERB_MAP).join('|');
+  const finiteSubjVerbRe = new RegExp(`\\b(${subjPattern})\\s+(${advPattern})(${verbKeys})\\b`, 'gi');
+
+  out = out.replace(finiteSubjVerbRe, (_m, subj: string, adv: string, verb: string) => {
+    const v2 = EN_PAST_VERB_MAP[verb.toLowerCase()];
+    if (!v2) return _m;
+    const cleanSubj = /^i$/i.test(subj) ? 'I' : subj;
+    return `${cleanSubj} ${adv || ''}${v2}`;
+  });
+
+  // Coordinated subjectless second verb: "Yesterday I went to a cafe and drink iced latte" -> "and drank"
+  const coordVerbRe = new RegExp(
+    `\\b(and|then)\\s+(${advPattern})(${verbKeys})\\b(?!\\s+(?:shop|store|bar|cup|glass|menu|list|plan|break|time)\\b)`,
+    'gi'
+  );
+  out = out.replace(coordVerbRe, (m, conj: string, adv: string, verb: string, offset: number, str: string) => {
+    // Do not shift if preceded by "to X and Y" infinitive coordination ("wanted to sit and drink")
+    const before = str.slice(Math.max(0, offset - 28), offset);
+    if (/\bto\s+[a-z]+(?:\s+[a-z]+)?\s*$/i.test(before)) return m;
+    const v2 = EN_PAST_VERB_MAP[verb.toLowerCase()];
+    return v2 ? `${conj} ${adv || ''}${v2}` : m;
+  });
+
+  return out + restPart;
+}
+
+export interface GrammarTokenDiff {
+  wrong: string;
+  right: string;
+}
+
+/**
+ * Extracts concise token-level replacements between the learner's raw utterance and the
+ * surgical correction (e.g. `[{ wrong: 'go', right: 'went' }, { wrong: 'drink', right: 'drank' }]`)
+ * so the UI can display instant visual diff pills without overwhelming prose.
+ */
+export function computeGrammarTokenDiffs(
+  original: string,
+  corrected: string,
+  targetLang: TargetLang = 'en'
+): GrammarTokenDiff[] {
+  const cleanOrig = String(original || '').trim();
+  const cleanCorr = String(corrected || '').trim();
+  if (!cleanOrig || !cleanCorr || targetLang === 'ja' || targetLang === 'zh') return [];
+
+  const tokenize = (s: string) =>
+    s
+      .replace(/^[,\s.!?]+|[,\s.!?]+$/g, '')
+      .split(/\s+/)
+      .map((w) => w.replace(/^[,"'“”()]+|[,"'“”().!?]+$/g, ''))
+      .filter(Boolean);
+
+  const a = tokenize(cleanOrig);
+  const b = tokenize(cleanCorr);
+  if (!a.length || !b.length) return [];
+
+  // LCS dynamic programming table on word tokens (case-insensitive match)
+  const m = a.length;
+  const n = b.length;
+  if (m > 48 || n > 48) return [];
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      if (a[i].toLowerCase() === b[j].toLowerCase()) {
+        dp[i][j] = 1 + dp[i + 1][j + 1];
+      } else {
+        dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+  }
+
+  const diffs: GrammarTokenDiff[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < m || j < n) {
+    if (i < m && j < n && a[i].toLowerCase() === b[j].toLowerCase()) {
+      i++;
+      j++;
+      continue;
+    }
+    const wrongChunk: string[] = [];
+    const rightChunk: string[] = [];
+    while (i < m || j < n) {
+      if (i < m && j < n && a[i].toLowerCase() === b[j].toLowerCase()) break;
+      if (i < m && (j >= n || dp[i + 1][j] >= dp[i][j + 1])) {
+        wrongChunk.push(a[i++]);
+      } else if (j < n) {
+        rightChunk.push(b[j++]);
+      }
+    }
+    const wStr = wrongChunk.join(' ').trim();
+    const rStr = rightChunk.join(' ').trim();
+    if ((wStr || rStr) && wStr.toLowerCase() !== rStr.toLowerCase()) {
+      // Ignore pure hesitation removals like "ahem" -> ""
+      if (!rStr && /^(?:ahem|ahm|uh|um|er|ah)$/i.test(wStr)) continue;
+      diffs.push({ wrong: wStr || '∅', right: rStr || '(hapus)' });
+    }
+  }
+  return diffs.slice(0, 4);
+}
+
+/**
+ * Verifies that a proposed correction is genuinely anchored to the learner's own utterance
+ * and NOT a canned or hallucinated unrelated sentence.
+ */
+export function isValidSurgicalCorrection(
+  original: string,
+  candidate: string,
+  targetLang: TargetLang = 'en'
+): boolean {
+  const orig = String(original || '').trim();
+  const cand = String(candidate || '').trim();
+  if (!orig || !cand) return false;
+  const norm = (s: string) => s.toLowerCase().replace(/[\s.,!?。、！？「」『』"'“”()（）\-]+/g, '');
+  if (norm(orig) === norm(cand)) return false;
+
+  if (targetLang === 'ja' || targetLang === 'zh') {
+    const origChars = new Set(Array.from(norm(orig)));
+    let shared = 0;
+    for (const ch of Array.from(norm(cand))) {
+      if (origChars.has(ch)) shared++;
+    }
+    return shared >= Math.min(2, Math.ceil(origChars.size * 0.3));
+  }
+
+  const tok = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9'\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 2);
+  const origTokens = tok(orig);
+  const candSet = new Set(tok(cand));
+  if (origTokens.length === 0 || candSet.size === 0) return false;
+  let hits = 0;
+  for (const w of origTokens) {
+    if (candSet.has(w) || (EN_PAST_VERB_MAP[w] && candSet.has(EN_PAST_VERB_MAP[w]))) {
+      hits++;
+    }
+  }
+  return hits >= Math.max(1, Math.floor(origTokens.length * 0.35));
+}
+
 /**
  * Synthesizes a natural, grammatical reformulation of the student's EXACT words,
  * addressing their exact grammar/morphology/spelling misconception while strictly
@@ -3621,7 +4500,7 @@ export function synthesizeNaturalReformulation(
     // 1. Clean introductory hesitation sounds ("ahem", "ahm", "uh", "um", "ah")
     text = text.replace(/^\s*\b(ahem|ahm|uh|um|er|ah)\b\s*[,.]*\s*/i, '');
 
-    // 2. Fix common spoken typos & possessive pronouns (e.g. "mine jobe" -> "my job")
+    // 2. Fix common spoken typos, uncountable plurals & possessive pronouns (e.g. "mine jobe" -> "my job")
     text = text.replace(/\bmine\s+([a-zA-Z]+)\b/gi, (_match, word) => {
       if (word.toLowerCase() === 'jobe') return 'my job';
       return `my ${word}`;
@@ -3631,28 +4510,30 @@ export function synthesizeNaturalReformulation(
     text = text.replace(/\ba\s+apps\b/gi, 'an app');
     text = text.replace(/\byour's\s+([a-zA-Z]+)\b/gi, 'your $1');
     text = text.replace(/\byours\s+([a-zA-Z]+)\b/gi, 'your $1');
+    text = text.replace(/\binformations\b/gi, 'information');
+    text = text.replace(/\badvices\b/gi, 'advice');
+    text = text.replace(/\bhomeworks\b/gi, 'homework');
+    text = text.replace(/\bequipments\b/gi, 'equipment');
+    text = text.replace(/\bmuch\s+(people|friends|books|things|places|students)\b/gi, 'many $1');
 
-    // 3. Fix Redundant 'Be' before Base Verb (e.g. "I'm agree" -> "I agree", "I am think" -> "I think")
+    // 3. Fix Redundant 'Be' before Base Verb (e.g. "I'm agree" -> "I agree", "I am think" -> "I think", "I am want" -> "I want")
+    const baseVerbsAfterBe =
+      'agree|disagree|think|believe|want|need|prefer|like|know|understand|feel|go|eat|drink|buy|work|study|live|have|stay|visit';
+    text = text.replace(new RegExp(`\\b(i|we|they|you)\\s+am\\s+(${baseVerbsAfterBe})\\b`, 'gi'), '$1 $2');
+    text = text.replace(new RegExp(`\\bi'm\\s+(${baseVerbsAfterBe})\\b`, 'gi'), 'I $1');
+    text = text.replace(new RegExp(`\\b(you|we|they)\\s+are\\s+(${baseVerbsAfterBe})\\b`, 'gi'), '$1 $2');
     text = text.replace(
-      /\b(i|we|they|you)\s+am\s+(agree|disagree|think|believe|want|need|prefer|like|know|understand|feel)\b/gi,
-      '$1 $2'
-    );
-    text = text.replace(
-      /\bi'm\s+(agree|disagree|think|believe|want|need|prefer|like|know|understand|feel)\b/gi,
-      'I $1'
-    );
-    text = text.replace(
-      /\b(you|we|they)\s+are\s+(agree|disagree|think|believe|want|need|prefer|like|know|understand|feel)\b/gi,
-      '$1 $2'
-    );
-    text = text.replace(
-      /\b(he|she|it)\s+is\s+(agree|disagree|think|believe|want|need|prefer|like|know|understand|feel)\b/gi,
-      '$1 $2s'
+      new RegExp(`\\b(he|she|it)\\s+is\\s+(${baseVerbsAfterBe})\\b`, 'gi'),
+      (_m, subj: string, v: string) => `${subj} ${inflect3sgPresent(v.toLowerCase())}`
     );
 
-    // 4. Fix Double Conjunctions: "Although A, but B" -> "Although A, B"
-    text = text.replace(/\b(although|though)\b([^.?!]+?),\s*but\b/gi, '$1$2,');
-    text = text.replace(/\bbecause\b([^.?!]+?),\s*so\b/gi, 'Because$1,');
+    // 3b. Fix Clause Subject Drop ("because is delicious" -> "because it is delicious")
+    text = text.replace(/\bbecause\s+(is|was|can|will|helps|saves|makes)\b/gi, 'because it $1');
+    text = text.replace(/\bthink\s+is\b/gi, 'think it is');
+
+    // 4. Fix Double Conjunctions (with or without comma): "Although A, but B" -> "Although A, B"
+    text = text.replace(/\b(although|though)\b([^.?!]+?)(?:,\s*|\s+)but\s+/gi, (_m, conj, mid) => `${conj}${mid.trimEnd()}, `);
+    text = text.replace(/\bbecause\b([^.?!]+?)(?:,\s*|\s+)so\s+/gi, (_m, mid) => `Because${mid.trimEnd()}, `);
 
     // 5. Fix Missing Auxiliary in Progressive: "I still figuring" -> "I am still figuring"
     text = text.replace(
@@ -3664,29 +4545,107 @@ export function synthesizeNaturalReformulation(
       'I am $2'
     );
     text = text.replace(
-      /\b(we|they|you)\s+(meeting|going|studying|working|eating|drinking)\b/gi,
+      /\b(we|they|you)\s+(meeting|going|studying|working|eating|drinking|buying|staying|visiting|reading|waiting)\b/gi,
       '$1 are $2'
     );
     text = text.replace(
-      /\b(he|she)\s+(meeting|going|studying|working|eating|drinking)\b/gi,
+      /\b(he|she)\s+(meeting|going|studying|working|eating|drinking|buying|staying|visiting|reading|waiting)\b/gi,
       '$1 is $2'
     );
 
     // 6. Fix Modal + to: "can to do" -> "can do"
     text = text.replace(/\b(can|could|must|should|will|would)\s+to\s+([a-zA-Z]+)\b/gi, '$1 $2');
 
-    // 7. Fix Irregular Past Tense: "goed" -> "went"
-    text = text.replace(/\bgoed\b/gi, 'went');
-    text = text.replace(/\bbuyed\b/gi, 'bought');
-    text = text.replace(/\beated\b/gi, 'ate');
-    text = text.replace(/\bdrinked\b/gi, 'drank');
+    // 6b. Fix Double Past after did/didn't: "didn't went" -> "didn't go", "did you ate" -> "did you eat"
+    const pastKeys = Object.keys(EN_PAST_TO_BASE_MAP).join('|');
+    text = text.replace(
+      new RegExp(`\\b(didn't|did\\s+not)\\s+(${pastKeys})\\b`, 'gi'),
+      (_m, aux: string, pv: string) => `${aux} ${EN_PAST_TO_BASE_MAP[pv.toLowerCase()] || pv}`
+    );
+    text = text.replace(
+      new RegExp(`\\bdid\\s+(you|i|we|they|he|she|it)\\s+(${pastKeys})\\b`, 'gi'),
+      (_m, subj: string, pv: string) => `did ${/^i$/i.test(subj) ? 'I' : subj} ${EN_PAST_TO_BASE_MAP[pv.toLowerCase()] || pv}`
+    );
 
-    // 8. Fix Word Order & Prepositions
-    text = text.replace(/\bwent\s+i\b/gi, 'I went');
-    text = text.replace(/\bbought\s+i\b/gi, 'I bought');
-    text = text.replace(/\bate\s+i\b/gi, 'I ate');
+    // 7. Fix Overregularized Irregular Past Tense: "goed" -> "went", "drinked" -> "drank", etc.
+    const overregPast: Array<[RegExp, string]> = [
+      [/\bgoed\b/gi, 'went'],
+      [/\bbuyed\b/gi, 'bought'],
+      [/\beated\b/gi, 'ate'],
+      [/\bdrinked\b/gi, 'drank'],
+      [/\b(?:sawd|seed)\b/gi, 'saw'],
+      [/\b(?:taked|tooked)\b/gi, 'took'],
+      [/\bmaked\b/gi, 'made'],
+      [/\bcomed\b/gi, 'came'],
+      [/\bthinked\b/gi, 'thought'],
+      [/\bbringed\b/gi, 'brought'],
+      [/\bteached\b/gi, 'taught'],
+      [/\bcatched\b/gi, 'caught'],
+      [/\bsleeped\b/gi, 'slept'],
+      [/\bfeeled\b/gi, 'felt'],
+      [/\bleaved\b/gi, 'left'],
+      [/\bspended\b/gi, 'spent'],
+      [/\bsended\b/gi, 'sent'],
+      [/\bgived\b/gi, 'gave'],
+      [/\bfinded\b/gi, 'found'],
+      [/\bknowed\b/gi, 'knew'],
+      [/\brunned\b/gi, 'ran'],
+      [/\bwinned\b/gi, 'won'],
+      [/\blosed\b/gi, 'lost'],
+      [/\bwrited\b/gi, 'wrote'],
+      [/\bspeaked\b/gi, 'spoke'],
+      [/\bchoosed\b/gi, 'chose'],
+      [/\bbreaked\b/gi, 'broke'],
+      [/\bforgetted\b/gi, 'forgot'],
+      [/\bheared\b/gi, 'heard'],
+      [/\bmetted\b/gi, 'met'],
+    ];
+    for (const [re, rep] of overregPast) {
+      text = text.replace(re, rep);
+    }
+
+    // 7b. Surgical Past-Time Anchor Coordinated Clause Inflection ("Yesterday I go ... and we drink ..." -> "went ... drank")
+    text = inflectPastAnchoredEnglish(text);
+
+    // 7c. Fix 3rd-Person Singular Subject-Verb Agreement in Non-Past Clauses ("she don't" -> "she doesn't", "he have" -> "he has")
+    if (!EN_PAST_TIME_ANCHOR_RE.test(text)) {
+      text = text.replace(/\b(he|she|it)\s+don't\b/gi, "$1 doesn't");
+      text = text.replace(/\b(he|she|it)\s+do\s+not\b/gi, '$1 does not');
+      text = text.replace(
+        /\b(doesn't|does\s+not)\s+(has|goes|does|likes|wants|needs|works|lives|eats|drinks|studies|plays|makes|takes)\b/gi,
+        (_m, aux: string, v: string) => {
+          const vl = v.toLowerCase();
+          const base =
+            vl === 'has'
+              ? 'have'
+              : vl === 'goes'
+                ? 'go'
+                : vl === 'does'
+                  ? 'do'
+                  : vl === 'studies'
+                    ? 'study'
+                    : vl.replace(/s$/, '');
+          return `${aux} ${base}`;
+        }
+      );
+      text = text.replace(
+        /\b(he|she|it)\s+(?:(really|always|usually|often|never|just|also)\s+)?(have|go|do|like|love|want|need|work|live|eat|drink|study|play|prefer)\b/gi,
+        (_m, subj: string, adv: string, v: string) =>
+          `${subj} ${adv || ''}${inflect3sgPresent(v.toLowerCase())}`
+      );
+    }
+
+    // 8. Fix Word Order, Double Comparatives & L1 Preposition Collocations
+    text = text.replace(/\b(went|bought|ate|drank|visited|stayed)\s+i\b/gi, 'I $1');
     text = text.replace(/\b(went|go)\s+(bandung|jakarta|bali|tokyo|osaka|kyoto)\b/gi, '$1 to $2');
     text = text.replace(/\b(in|go)\s+library\b/gi, 'at the library');
+    text = text.replace(/\bmore\s+(better|easier|faster|bigger|smaller|cheaper|harder|higher|lower|longer)\b/gi, '$1');
+    text = text.replace(/\bmarried\s+with\b/gi, 'married to');
+    text = text.replace(/\binterested\s+on\b/gi, 'interested in');
+    text = text.replace(/\b(depend|depends|depended)\s+of\b/gi, '$1 on');
+    text = text.replace(/\bgood\s+in\s+(english|japanese|mandarin|speaking|writing|reading|math|cooking|coding|sports)\b/gi, 'good at $1');
+    text = text.replace(/\b(discuss|discussed|discussing)\s+about\b/gi, '$1');
+    text = text.replace(/\b(listen|listening|listened)\s+music\b/gi, '$1 to music');
 
     // 8b. Fix Redundant Subject Pronoun after Noun: "this app it has" -> "this app has"
     text = text.replace(/\b(this\s+[a-zA-Z]+|the\s+[a-zA-Z]+|my\s+[a-zA-Z]+)\s+(it|he|she|they)\s+/gi, '$1 ');
@@ -3720,35 +4679,54 @@ export function synthesizeNaturalReformulation(
     text = text.replace(/(私|僕|俺|君|あなた)を(行き|来|食べ|飲み|勉強し)/g, '$1は$2');
     // Fix wrong object particle に -> を on food/drink items before consume verbs
     text = text.replace(
-      /(コーヒー|アイスコーヒー|ホットコーヒー|紅茶|水|お茶|ラテ|ケーキ|パン|サンドイッチ|ご飯|ラーメン|寿司)に([^。、]*?(?:飲み|食べ|ください|お願い))/g,
+      /(コーヒー|アイスコーヒー|ホットコーヒー|紅茶|水|お茶|ラテ|ケーキ|パン|サンドイッチ|ご飯|ラーメン|寿司)に([^。、]*?(?:飲み|飲む|食べ|ください|お願い))/g,
       '$1を$2'
     );
-    // Fix verb dict + desu: "飲むです" -> "飲みます"
-    text = text.replace(/飲むです/g, '飲みます');
-    text = text.replace(/食べるです/g, '食べます');
-    text = text.replace(/勉強するです/g, '勉強します');
+    // Fix verb dict + desu -> polite masu across N5/N4 core verbs
+    const jaDictToMasu: Array<[RegExp, string]> = [
+      [/飲む\s*です/g, '飲みます'],
+      [/食べる\s*です/g, '食べます'],
+      [/行く\s*です/g, '行きます'],
+      [/来る\s*です/g, '来ます'],
+      [/勉強する\s*です/g, '勉強します'],
+      [/お願いする\s*です/g, 'お願いします'],
+      [/する\s*です/g, 'します'],
+      [/見る\s*です/g, '見ます'],
+      [/買う\s*です/g, '買います'],
+      [/読む\s*です/g, '読みます'],
+      [/書く\s*です/g, '書きます'],
+      [/話す\s*です/g, '話します'],
+      [/帰る\s*です/g, '帰ります'],
+      [/待つ\s*です/g, '待ちます'],
+      [/遊ぶ\s*です/g, '遊びます'],
+      [/休む\s*です/g, '休みます'],
+      [/働く\s*です/g, '働きます'],
+    ];
+    for (const [re, rep] of jaDictToMasu) {
+      text = text.replace(re, rep);
+    }
     // Fix location particle: "図書館に勉強" -> "図書館で勉強"
     text = text.replace(/(図書館|カフェ|部屋|学校|うち|家|教室)に(勉強|練習|仕事|読書)(する|します|した|しました)/g, '$1で$2$3');
 
-    // Fix past tense slips
-    text = text.replace(/行きますでした/g, '行きました');
-    text = text.replace(/食べますでした/g, '食べました');
-    text = text.replace(/飲みますでした/g, '飲みました');
-    text = text.replace(/見ますでした/g, '見ました');
-    text = text.replace(/言いますでした/g, '言いました');
-    text = text.replace(/しますでした/g, 'しました');
-    text = text.replace(/来ますでした/g, '来ました');
-    text = text.replace(/勉強しますでした/g, '勉強しました');
+    // Fix past tense slips: "〜ますでした" -> "〜ました"
+    text = text.replace(/(行き|食べ|飲み|見|言い|し|来|買い|読み|書き|話し|勉強し|遊び|休み|働き|帰り)ますでした/g, '$1ました');
     // Fix i-adjective past: "美味しいでした" -> "美味しかったです"
-    text = text.replace(/美味しいでした/g, '美味しかったです');
-    text = text.replace(/おいしいでした/g, 'おいしかったです');
-    text = text.replace(/いいでした/g, 'よかったです');
+    text = text.replace(
+      /(美味しい|おいしい|忙しい|楽しい|面白い|難しい|易しい|高い|安い|暑い|寒い)でした/g,
+      (adj) => `${adj.slice(0, -4)}かったです`
+    );
+    text = text.replace(/(?:いい|良い)でした/g, 'よかったです');
     // Fix na-adjective / noun double copula
     text = text.replace(/静かでしたです/g, '静かでした');
     text = text.replace(/綺麗でしたです/g, '綺麗でした');
     // Fix conditional tara: "勉強するたら" -> "勉強したら"
     text = text.replace(/勉強するたら/g, '勉強したら');
-    text = text.replace(/行くたら/g, '行ったら');
+    text = text.replace(/するたら/g, 'したら');
+    text = text.replace(/くるたら|来るたら/g, '来たら');
+    text = text.replace(/行くたら|いくたら/g, '行ったら');
+    text = text.replace(/買うたら/g, '買ったら');
+    text = text.replace(/飲むたら/g, '飲んだら');
+    text = text.replace(/読むたら/g, '読んだら');
     text = text.replace(/食べるたら/g, '食べたら');
 
     text = text.replace(/\s{2,}/g, ' ').trim();
@@ -4057,8 +5035,14 @@ export function evaluateUtteranceClientSide(params: {
       /\b(in\s+library|go\s+library|went\s+i\s+yesterday|go\s+bandung|went\s+bandung)\b/i.test(
         lower
       );
+    const pastAnchoredReform = EN_PAST_TIME_ANCHOR_RE.test(exact)
+      ? inflectPastAnchoredEnglish(exact)
+      : exact;
+    const hasSurgicalPastShift =
+      pastAnchoredReform.trim().toLowerCase() !== exact.trim().toLowerCase();
     const hasPastTenseError =
-      /\b(yesterday\s+i\s+(go|eat|buy|meet|see|take|come)|last\s+(week|weekend|night|month|year)\s+[^.?!]*?\b(i|we|they)\s+(go|eat|buy|meet|see|drink)|i\s+buy\s+many|i\s+eat\s+at|we\s+eat\s+delicious|\bgoed\b|\bbuyed\b|\beated\b|\bdrinked\b|\bsawd\b|\bmetted\b)\b/i.test(
+      hasSurgicalPastShift ||
+      /\b(goed|buyed|eated|drinked|sawd|seed|taked|tooked|maked|comed|thinked|bringed|teached|catched|sleeped|feeled|leaved|spended|sended|gived|finded|knowed|runned|winned|losed|writed|speaked|choosed|breaked|forgetted|heared|metted)\b/i.test(
         lower
       ) ||
       ((scenarioId.includes('past') || scenarioId.includes('weekend')) &&
@@ -4066,6 +5050,26 @@ export function evaluateUtteranceClientSide(params: {
         !/\b(will|can|to|would|could|should|usually|always)\s+(go|eat|buy|drink|meet|see|take)\b/i.test(
           lower
         ));
+    const hasDoublePastError =
+      /\b(?:didn't|did\s+not|did\s+(?:you|i|we|they|he|she|it))\s+(?:went|ate|drank|bought|saw|met|came|took|made|got|had|said|told|spoke|wrote|slept|felt|left|spent|sent|gave|found|thought|brought|taught|caught|paid|ran|woke|drove|knew|lost|won|forgot|chose|broke|heard)\b/i.test(
+        lower
+      );
+    const has3sgAgreementError =
+      !EN_PAST_TIME_ANCHOR_RE.test(exact) &&
+      (/\b(he|she|it)\s+(?:don't|do\s+not)\b/i.test(lower) ||
+        /\b(?:doesn't|does\s+not)\s+(?:has|goes|does|likes|wants|needs|works|lives|eats|drinks|studies|plays|makes|takes)\b/i.test(
+          lower
+        ) ||
+        /\b(he|she|it)\s+(?:(?:really|always|usually|often|never|just|also)\s+)?(have|go|do|like|love|want|need|work|live|eat|drink|study|play|prefer)\b/i.test(
+          lower
+        ));
+    const hasDoubleComparativeOrUncountable =
+      /\bmore\s+(?:better|easier|faster|bigger|smaller|cheaper|harder|higher|lower|longer)\b/i.test(
+        lower
+      ) ||
+      /\b(?:informations|advices|homeworks|equipments|much\s+(?:people|friends|books|things|places|students))\b/i.test(
+        lower
+      );
     const hasModalToError = /\b(can\s+to|must\s+to|should\s+to|will\s+to|would\s+to|could\s+to)\b/i.test(
       lower
     );
@@ -4074,7 +5078,9 @@ export function evaluateUtteranceClientSide(params: {
         lower
       );
     const hasItIsLookOrSimilarWith =
-      /\b(it\s+is\s+look|it's\s+look|similar\s+with)\b/i.test(lower);
+      /\b(it\s+is\s+look|it's\s+look|similar\s+with|married\s+with|interested\s+on|depend(?:s|ed)?\s+of|good\s+in\s+(?:english|japanese|mandarin|speaking|writing|reading|math|cooking|coding|sports)|discuss(?:ed|ing)?\s+about|listen(?:ing|ed)?\s+music)\b/i.test(
+        lower
+      );
     const hasBareWantRequest =
       /\b(i\s+want\s+(hot\s+|iced\s+|a\s+)?(coffee|tea|latte|water|cake|drink|food)|give\s+me\s+coffee)\b/i.test(
         lower
@@ -4164,6 +5170,9 @@ export function evaluateUtteranceClientSide(params: {
       hasMissingAuxProgressive ||
       hasBrokenWordOrderOrPrep ||
       hasPastTenseError ||
+      hasDoublePastError ||
+      has3sgAgreementError ||
+      hasDoubleComparativeOrUncountable ||
       hasModalToError ||
       hasPossessiveMineNoun ||
       hasItIsLookOrSimilarWith ||
@@ -4176,124 +5185,114 @@ export function evaluateUtteranceClientSide(params: {
         'Kalimat masih terlalu singkat atau belum memuat struktur subjek + kata kerja yang utuh sesuai konteks situasi.';
       let whyFailsTh =
         'ประโยคยังสั้นเกินไปหรือยังไม่มีโครงสร้างประธาน + กริยาที่สมบูรณ์ตามบริบทของสถานการณ์';
-      let syntacticCorrection = synthesizeNaturalReformulation(exact, 'en') || exact;
 
       if (hasBePlusBaseVerb && hasDoubleConjunction) {
         misconceptionId = 'EN_STATIVE_BE_AND_DOUBLE_CONJ';
         whyFailsId =
-          'Miskonsepsi Ganda: (1) Kata kerja "agree/want" adalah verba aktif/statif sehingga tidak boleh didahului "am/is/are" (gunakan "I agree", bukan "I am agree"). (2) Dalam satu kalimat kompleks, jangan gunakan "Although" dan "but" sekaligus, pilih salah satu.';
+          'Perhatikan 2 hal: (1) Kata kerja seperti "agree/want/think" tidak boleh didahului "am/is/are". (2) Jangan gunakan "Although" dan "but" bersamaan dalam satu kalimat.';
         whyFailsTh =
-          'ความเข้าใจผิด 2 จุด: (1) ห้ามใช้ am/is/are นำหน้ากริยา agree/want (ต้องใช้ "I agree" ไม่ใช่ "I am agree") และ (2) ห้ามใช้ "Although" ร่วมกับ "but" ในประโยคเดียวกัน';
-        syntacticCorrection =
-          'I agree that remote work is beneficial. Although it saves commuting time, people can feel isolated at home.';
+          'ข้อควรระวัง 2 จุด: (1) ห้ามใช้ am/is/are นำหน้ากริยา agree/want และ (2) ห้ามใช้ "Although" ร่วมกับ "but" ในประโยคเดียวกัน';
       } else if (hasBePlusBaseVerb && hasMissingAuxProgressive) {
         misconceptionId = 'EN_DOUBLE_VERB_AND_MISSING_AUX';
         whyFailsId =
-          'Miskonsepsi Verba Ganda & Progressive: (1) Jangan gabungkan "am" dengan kata kerja dasar "want" (gunakan "I would like a hot coffee"). (2) Untuk rencana Present Continuous, wajib sertakan to be "am" sebelum V-ing ("I am meeting my friend at the library").';
+          'Jangan gabungkan "am/is/are" dengan kata kerja dasar, namun sertakan "am/is/are" sebelum bentuk "-ing" (Present Continuous).';
         whyFailsTh =
-          'ความเข้าใจผิดเรื่องกริยาซ้อน: (1) ห้ามใช้ "I am want" (ควรใช้ "I would like...") และ (2) ต้องใส่ "am" หน้า V-ing ("I am meeting my friend at the library")';
-        syntacticCorrection =
-          "I'd like a hot coffee, please. After this, I am meeting my friend at the library.";
+          'ห้ามใช้ am/is/are หน้ากริยาช่อง 1 แต่ต้องใส่ am/is/are หน้ากริยาเติม -ing';
       } else if (hasBePlusBaseVerb) {
         misconceptionId = 'stative_verb_continuous';
         whyFailsId =
-          'Miskonsepsi To Be + Kata Kerja Dasar: Jangan menaruh "am/is/are" di depan kata kerja murni seperti "want", "think", atau "agree". Gunakan langsung "I agree...", "I think...", atau bentuk sopan "I would like...".';
+          'To Be + Kata Kerja Dasar: Jangan menaruh "am/is/are" di depan kata kerja murni seperti "want", "think", atau "agree". Gunakan langsung Subjek + Kata Kerja.';
         whyFailsTh =
-          'ความเข้าใจผิดเรื่อง To Be + กริยาแท้: ห้ามใส่ "am/is/are" หน้ากริยาแท้ เช่น want, think หรือ agree ให้ใช้ "I agree..." หรือ "I would like..."';
-        syntacticCorrection = scenarioId.includes('ielts')
-          ? 'I agree that remote work is good because it saves commuting time.'
-          : "I'd like a hot coffee, please.";
+          'ห้ามใส่ "am/is/are" หน้ากริยาแท้ เช่น want, think หรือ agree ให้ใช้ประธานตามด้วยกริยาได้เลย';
       } else if (hasDoubleConjunction) {
         misconceptionId = 'double_conjunction_although_but';
         whyFailsId =
-          'Miskonsepsi Konjungsi Ganda (Although ... but): Dalam tata bahasa Inggris, klausa yang diawali "Although" tidak boleh diikuti "but" pada klausa utama. Hapus kata "but".';
+          'Konjungsi Ganda: Kalimat dengan "Although" tidak boleh memakai "but" lagi (dan "Because" tidak boleh memakai "so"). Pilih salah satu.';
         whyFailsTh =
-          'ความเข้าใจผิดเรื่องคำเชื่อมซ้อน (Although ... but): เมื่อใช้ "Although" แล้ว ห้ามใส่ "but" ซ้ำในประโยคหลัก';
-        syntacticCorrection =
-          'Although remote work saves commuting time, employees can feel lonely at home.';
+          'คำเชื่อมซ้อน: เมื่อใช้ "Although" แล้ว ห้ามใส่ "but" ซ้ำในประโยคหลัก';
       } else if (hasMissingAuxProgressive) {
         misconceptionId = 'missing_be_auxiliary_continuous';
         whyFailsId =
-          'Miskonsepsi Present Continuous Tanpa Auxiliary (To Be): Kata kerja "-ing" (seperti "meeting" / "going") wajib didahului "am/is/are" ("I am meeting...").';
+          'Present Continuous: Kata kerja berakhiran "-ing" membutuhkan to be ("am / is / are") di depannya.';
         whyFailsTh =
-          'ความเข้าใจผิดเรื่อง Present Continuous ที่ขาดกริยาช่วย (To Be): กริยาเติม -ing ต้องมี am/is/are นำหน้าเสมอ ("I am meeting...")';
-        syntacticCorrection =
-          "I'd like a hot coffee, please. After this, I am meeting my friend at the library.";
+          'กริยาเติม -ing ใน Present Continuous ต้องมี am/is/are นำหน้าเสมอ';
       } else if (hasBrokenWordOrderOrPrep) {
         misconceptionId = 'EN_WORD_ORDER_SVO_AND_PREPOSITION';
         whyFailsId =
-          'Miskonsepsi Urutan Kata (SVO) & Preposisi Arah: Bahasa Inggris wajib berpola Subjek + Kata Kerja ("I went", bukan "Went I"), tujuan menggunakan preposisi "to" ("went to Bandung"), dan sifat memerlukan kopula ("I was very happy").';
+          'Urutan Kata & Preposisi: Gunakan urutan Subjek + Kata Kerja, tambahkan "to" sebelum nama kota tujuan, dan "at the" untuk lokasi seperti library.';
         whyFailsTh =
-          'ความเข้าใจผิดเรื่องลำดับคำ (SVO) และบุพบท: ต้องเรียง ประธาน + กริยา ("I went" ไม่ใช่ "Went I") ใช้ "to" บอกจุดหมาย ("went to Bandung") และใช้กริยาช่วย "was" หน้าคำคุณศัพท์';
-        syntacticCorrection =
-          'Yesterday I went to Bandung with my family, and I was very happy.';
+          'ลำดับคำและบุพบท: ต้องเรียง ประธาน + กริยา และใช้บุพบทบอกสถานที่ให้ถูกต้อง';
+      } else if (hasDoublePastError) {
+        misconceptionId = 'double_past_did_plus_v2';
+        whyFailsId =
+          'Double Past: Setelah kata bantu lampau "did / didn\'t", kata kerja wajib kembali ke bentuk dasar (V1), bukan V2.';
+        whyFailsTh =
+          'หลังกริยาช่วย "did / didn\'t" ต้องใช้กริยาช่องที่ 1 (V1) เสมอ ห้ามใช้กริยาช่องที่ 2 ซ้ำ';
       } else if (hasPastTenseError) {
         misconceptionId = 'past_tense_irregular_goed';
         whyFailsId =
-          'Miskonsepsi Morfologi Past Simple: Untuk menceritakan pengalaman lampau, gunakan kata kerja bentuk kedua (V2 irregular: "went", "bought", "ate", bukan "go/goed", "buy/buyed", atau "eat/eated").';
+          'Past Simple (Kejadian Lampau): Karena ada keterangan waktu lampau, ubah kata kerja ke bentuk kedua (V2).';
         whyFailsTh =
-          'ความเข้าใจผิดเรื่อง Past Simple: เมื่อเล่าเหตุการณ์ในอดีต ต้องใช้กริยาช่องที่ 2 (went, bought, ate ไม่ใช่ go/goed หรือ eat/eated)';
-        syntacticCorrection =
-          'Last weekend I went to Bandung with my family and we ate delicious local food.';
+          'เมื่อเล่าเหตุการณ์ในอดีตที่มีคำบอกเวลาชัดเจน ต้องผันกริยาเป็นช่องที่ 2 (Past Simple)';
+      } else if (has3sgAgreementError) {
+        misconceptionId = 'subject_verb_agreement_3sg';
+        whyFailsId =
+          'Kesesuaian Subjek Tunggal (He/She/It): Gunakan "doesn\'t" (diikuti V1) untuk kalimat negatif, dan tambahkan akhiran -s/-es (atau "has") pada kalimat positif.';
+        whyFailsTh =
+          'ประธานเอกพจน์บุรุษที่ 3 (He/She/It): ต้องใช้ doesn\'t + V1 ในประโยคปฏิเสธ หรือเติม -s/-es ในประโยคบอกเล่า';
+      } else if (hasDoubleComparativeOrUncountable) {
+        misconceptionId = 'comparison_or_countability_slip';
+        whyFailsId =
+          'Bentuk Perbandingan & Kata Benda Tak Terhitung: Jangan tambahkan "more" sebelum kata berakhiran "-er" (cukup "better/easier"), dan kata seperti "information/advice/homework" tidak memakai "-s".';
+        whyFailsTh =
+          'ห้ามใช้ "more" ซ้อนหน้าคำขั้นกว่าที่ลงท้ายด้วย -er และคำนามนับไม่ได้ เช่น information/advice/homework ไม่เติม -s';
       } else if (hasPossessiveMineNoun) {
         misconceptionId = 'possessive_pronoun_mine_noun';
         whyFailsId =
-          'Miskonsepsi Kata Ganti Kepemilikan: Jangan gunakan "mine" di depan kata benda (seperti "mine job"). Gunakan possessive determiner "my" sebelum kata benda ("my job").';
+          'Kata Ganti Kepemilikan: Jangan gunakan "mine" di depan kata benda; gunakan "my" sebelum kata benda.';
         whyFailsTh =
-          'ความเข้าใจผิดเรื่องคำแสดงความเป็นเจ้าของ: ห้ามใช้ "mine" หน้าคำนามโดยตรง ให้ใช้ "my" หน้าคำนาม ("my job")';
-        syntacticCorrection = 'I like my job.';
+          'ห้ามใช้ "mine" หน้าคำนามโดยตรง ให้ใช้ "my" หน้าคำนาม';
       } else if (hasItIsLookOrSimilarWith) {
         misconceptionId = 'preposition_collocation_similar_with';
         whyFailsId =
-          'Miskonsepsi Verba Kopula & Preposisi Pasangan: Jangan gunakan "it is look" (gunakan "it looks") dan pasangan tepat untuk "similar" adalah "similar to" (bukan "similar with").';
+          'Pasangan Kata (Collocation) & Preposisi: Gunakan pasangan preposisi bahasa Inggris yang alami (mis. "similar to", "interested in", "good at", "listen to music", "discuss" tanpa "about").';
         whyFailsTh =
-          'ความเข้าใจผิดเรื่องกริยาและบุพบท: ห้ามใช้ "it is look" (ต้องใช้ "it looks") และคำว่า "similar" ต้องคู่กับ "to" ("similar to")';
-        syntacticCorrection = 'It looks similar to Duolingo.';
+          'การใช้กริยาและบุพบทคู่คำ: ควรใช้คู่บุพบทที่ถูกต้องตามธรรมชาติของภาษาอังกฤษ (เช่น similar to, interested in, good at)';
       } else if (hasBareWantRequest) {
         misconceptionId = 'EN_PRAGMATIC_BARE_WANT';
         whyFailsId =
-          'Miskonsepsi Pragmatis Kesopanan: Mengucapkan "I want..." secara langsung di kafe terdengar kurang sopan. Gunakan "I would like..." atau "Could I have...".';
+          'Kesopanan Memesan: Mengucapkan "I want..." langsung saat memesan terdengar kurang sopan. Gunakan "I would like..., please".';
         whyFailsTh =
-          'การใช้ "I want..." โดยตรงฟังดูห้วนเกินไปในร้านอาหาร ควรใช้ "I would like..." หรือ "Could I have..."';
-        syntacticCorrection =
-          "I'd like an iced latte, please. Afterward, I plan to read at the library.";
+          'การใช้ "I want..." โดยตรงฟังดูห้วนเกินไป ควรใช้ "I would like..., please"';
       } else if (hasSubjectDrop || hasModalToError) {
         misconceptionId = hasModalToError ? 'modal_plus_to_infinitive' : 'EN_CLAUSE_SUBJECT_OMISSION';
         whyFailsId =
-          'Miskonsepsi Sintaksis Klausa: Kata hubung "because" wajib diikuti Subjek eksplisit ("because it is..."), dan modal verb tidak boleh diikuti "to".';
+          'Sintaksis Klausa & Modal: Kata hubung "because" wajib diikuti Subjek ("because it is..."), dan modal ("can/should/must") langsung diikuti V1 tanpa "to".';
         whyFailsTh =
-          'ความเข้าใจผิดด้านโครงสร้างประโยค: หลัง "because" ต้องมีประธานชัดเจน ("because it is...") และหลังกริยาช่วยไม่ต้องใส่ "to"';
-        syntacticCorrection =
-          'Although working from home is convenient because it saves time, it can reduce team collaboration.';
+          'หลัง "because" ต้องมีประธานชัดเจน และหลังกริยาช่วย (can/should/must) ไม่ต้องใส่ "to"';
       } else if (isOffTopicOrGibberish) {
         misconceptionId = 'EN_OFF_TOPIC_OR_NO_PREDICATE';
         whyFailsId =
-          'Kalimat belum memiliki kata kerja (predikat) yang bermakna atau kata-kata yang disusun belum menjawab konteks skenario percakapan. Gunakan kalimat utuh berpola Subjek + Kata Kerja + Objek.';
+          'Kalimat belum memiliki kata kerja (predikat) yang utuh. Gunakan pola Subjek + Kata Kerja + Objek.';
         whyFailsTh =
-          'ประโยคยังไม่มีคำกริยาที่สมบูรณ์ หรือคำที่เรียงยังไม่ตรงกับบริบทของสถานการณ์ กรุณาพูดเป็นประโยคที่มี ประธาน + กริยา + กรรม';
-        syntacticCorrection = synthesizeNaturalReformulation(exact, 'en') || exact;
+          'ประโยคยังไม่มีคำกริยาที่สมบูรณ์ กรุณาพูดเป็นประโยคที่มี ประธาน + กริยา + กรรม';
       }
 
-      // ANTI-NONSENSE NATURAL REFORMULATION:
-      // Derive natural reformulation directly from the learner's ACTUAL utterance!
-      // Never force a canned scenario sentence (like "I'd like a hot coffee, please")
-      // when the learner actually said "ahem All right, yeah, I'm agree" or "i like mine jobe".
+      // STRICT ANTI-CANNED REFORMULATION INVARIANT:
+      // Reformulate ONLY the learner's ACTUAL words. NEVER substitute unrelated static sentences ("Bandung", "hot coffee", etc.)!
       const naturalReform = synthesizeNaturalReformulation(exact, 'en', misconceptionId);
-      if (
-        naturalReform &&
-        naturalReform.trim().toLowerCase() !== exact.trim().toLowerCase() &&
-        naturalReform.split(/\s+/).length >= 2
-      ) {
-        syntacticCorrection = naturalReform;
+      const hasGenuineSurgicalDiff = isValidSurgicalCorrection(exact, naturalReform, 'en');
+      const syntacticCorrection: string | null = hasGenuineSurgicalDiff ? naturalReform : null;
+      const tokenDiffs = syntacticCorrection ? computeGrammarTokenDiffs(exact, syntacticCorrection, 'en') : [];
+      if (tokenDiffs.length > 0) {
+        const diffSummary = tokenDiffs.map((d) => `"${d.wrong}" -> "${d.right}"`).join(', ');
+        whyFailsId = `${whyFailsId} (${diffSummary})`;
       }
 
-      const aiReply = scenarioId.includes('cafe')
-        ? `Hold on! Drop the direct translation, use "I would like..." and "I am meeting... at the library." Say it back to me cleanly right now: "${syntacticCorrection}"`
-        : scenarioId.includes('past') || scenarioId.includes('weekend')
-          ? `Wait right there! For past events, use the real past tense verb like "went to..." and "ate...". Repeat this sentence aloud first: "${syntacticCorrection}"`
-          : scenarioId.includes('ielts')
-            ? `Hold on, let's fix that grammar slip right now: say "I agree" (never "I am agree") and don't pair "Although" with "but". Repeat cleanly: "${syntacticCorrection}"`
-            : `Hold on, your grammar slipped there! Don't translate word-by-word in your head. Repeat this natural sentence out loud right now: "${syntacticCorrection}"`;
+      const spokenFixTarget = syntacticCorrection || exact;
+      const aiReply = syntacticCorrection
+        ? `Hold on, small grammar slip there! A more natural way to say your sentence is: "${syntacticCorrection}"`
+        : `Hold on! Try expressing that with a complete Subject + Verb sentence so your meaning comes through clearly.`;
 
       return {
         ok: false,
@@ -4307,7 +5306,7 @@ export function evaluateUtteranceClientSide(params: {
         whyFailsTh,
         missingTokens,
         syntacticCorrection,
-        naturalReformulation: syntacticCorrection,
+        naturalReformulation: spokenFixTarget,
         pedagogicalFeedbackId: `${whyFailsId}${
           missingTokens.length > 0
             ? ` Kata/pola yang masih tertinggal: ${missingTokens.join(', ')}.`
@@ -4317,13 +5316,9 @@ export function evaluateUtteranceClientSide(params: {
           missingTokens.length > 0 ? ` คำหรือโครงสร้างที่ยังขาด: ${missingTokens.join(', ')}` : ''
         }`,
         aiReply,
-        aiReplyTranslationId: scenarioId.includes('cafe')
-          ? `Tunggu dulu! Jangan terjemahkan mentah, gunakan "I would like..." serta "I am meeting... at the library." Coba ulangi kalimat yang benar sekarang: "${syntacticCorrection}"`
-          : scenarioId.includes('past') || scenarioId.includes('weekend')
-            ? `Stop sebentar! Untuk cerita masa lalu, wajib pakai kata kerja lampau V2 seperti "went to..." dan "ate...". Ulangi dengan lantang dulu: "${syntacticCorrection}"`
-            : scenarioId.includes('ielts')
-              ? `Tunggu dulu, kita luruskan grammar-mu sekarang: katakan "I agree" (tanpa "am") dan jangan gabungkan "Although" dengan "but". Ulangi dengan bersih: "${syntacticCorrection}"`
-              : `Tunggu sebentar, grammar-mu meleset! Jangan terjemahkan kata-per-kata di kepala. Coba ulangi kalimat natural ini sekarang: "${syntacticCorrection}"`,
+        aiReplyTranslationId: syntacticCorrection
+          ? `Tunggu sebentar, ada sedikit selip grammar! Cara yang lebih alami untuk kalimatmu adalah: "${syntacticCorrection}"`
+          : 'Tunggu sebentar! Coba ucapkan dalam kalimat utuh Subjek + Kata Kerja agar maksudmu jelas.',
         aiReplyTranslationTh:
           'เดี๋ยวก่อน ไวยากรณ์ยังคลาดเคลื่อนอยู่ ลองพูดทวนประโยคที่ถูกต้องตามคำแนะนำนี้อีกครั้งนะ',
         nextSuggestedReplies: [],
@@ -4610,28 +5605,23 @@ export function evaluateUtteranceClientSide(params: {
             ? 'verb_plus_desu'
             : 'particle_o_missing';
       whyFailsId =
-        'Miskonsepsi Partikel Objek & Konjugasi Masu-kei: (1) Objek pesanan wajib ditandai partikel 「を」 (bukan 「に」). (2) Kata kerja bentuk kamus seperti 「飲む」 TIDAK BOLEH langsung ditambah 「です」（「×飲むです」 salah; gunakan 「飲みます」 atau pola pesanan sopan 「ホットコーヒーを一つお願いします」).';
+        'Miskonsepsi Partikel Objek & Konjugasi Masu-kei: (1) Objek makanan/minuman wajib ditandai partikel 「を」 (bukan 「に」). (2) Kata kerja bentuk kamus seperti 「飲む」 TIDAK BOLEH langsung ditambah 「です」; ubah ke bentuk 「〜ます」.';
       whyFailsTh =
-        'ความเข้าใจผิดเรื่องคำช่วยกรรมตรงและรูปกริยา: (1) กรรมตรงต้องใช้คำช่วย 「を」 (ไม่ใช่ 「に」) และ (2) ห้ามวาง 「です」 หลังกริยารูปพจนานุกรมโดยตรง (「×飲むです」 ผิด ต้องใช้ 「飲みます」 หรือ 「〜をお願いします」)';
-      syntacticCorrection = 'ホットコーヒーを一つお願いします。';
-      missingTokens.push('を (partikel objek)', '〜をお願いします / 飲みます');
+        'ความเข้าใจผิดเรื่องคำช่วยกรรมตรงและรูปกริยา: (1) กรรมตรงต้องใช้คำช่วย 「を」 (ไม่ใช่ 「に」) และ (2) ห้ามวาง 「です」 หลังกริยารูปพจนานุกรมโดยตรง ต้องผันเป็นรูป 「〜ます」';
+      missingTokens.push('を (partikel objek)', '〜ます');
     } else if (hasWrongTaraConjugation) {
       misconceptionId = 'tara_conditional_conjugation';
       whyFailsId =
-        'Miskonsepsi Konjugasi Pengandaian/Saran (〜たら): Pola 「〜たらいいですか」 wajib dibentuk dari Ta-form (bentuk lampau biasa), bukan bentuk kamus + たら. Ubah 「×勉強するたら」 menjadi 「○勉強したら」（する → した + ら = したら）dan tambahkan 「どうやって」 untuk menanyakan cara.';
+        'Miskonsepsi Konjugasi Pengandaian/Saran (〜たら): Pola 「〜たら」 wajib dibentuk dari Ta-form (bentuk lampau biasa), bukan bentuk kamus + たら (mis. 「する → したら」).';
       whyFailsTh =
-        'ความเข้าใจผิดเรื่องการผันรูป 〜たら: ต้องผันกริยาเป็นรูปอดีต (Ta-form) ก่อนเติม ら ดังนั้น 「×勉強するたら」 จึงผิด ต้องใช้ 「○勉強したら」 (する → した + ら)';
-      syntacticCorrection = '来週テストがあるので、どうやって勉強したらいいですか？';
-      missingTokens.push('勉強したら (Ta-form + ら)', 'どうやって');
+        'ความเข้าใจผิดเรื่องการผันรูป 〜たら: ต้องผันกริยาเป็นรูปอดีต (Ta-form) ก่อนเติม ら (เช่น 「する → したら」)';
+      missingTokens.push('Ta-form + ら');
     } else if (hasWrongLocationParticle) {
       misconceptionId = 'particle_confusion_ni_de';
       whyFailsId =
-        'Miskonsepsi Partikel Lokasi Aktivitas: Untuk tempat berlangsungnya aksi aktif (seperti belajar atau minum di kafe), gunakan partikel 「で」 (mis. 「図書館で勉強します」), bukan 「に」.';
+        'Miskonsepsi Partikel Lokasi Aktivitas: Untuk tempat berlangsungnya aksi aktif (seperti belajar atau bekerja), gunakan partikel 「で」, bukan 「に」.';
       whyFailsTh =
-        'ความเข้าใจผิดเรื่องคำช่วยสถานที่ทำกิจกรรม: สถานที่ที่ทำกิจกรรมต้องใช้คำช่วย 「で」 (เช่น 「図書館で勉強します」) ไม่ใช่ 「に」';
-      syntacticCorrection = scenarioId.includes('senpai')
-        ? '図書館で一緒に勉強してもいいですか？'
-        : '店内でホットコーヒーを飲みます。';
+        'ความเข้าใจผิดเรื่องคำช่วยสถานที่ทำกิจกรรม: สถานที่ที่ทำกิจกรรมต้องใช้คำช่วย 「で」 ไม่ใช่ 「に」';
       missingTokens.push('で (partikel lokasi aksi)');
     } else if (hasOverusedWatashiWa) {
       misconceptionId = 'overuse_watashi_wa';
@@ -4639,32 +5629,32 @@ export function evaluateUtteranceClientSide(params: {
         'Kebiasaan Kaku Buku Teks (Mengulang 私は): Dalam percakapan Jepang alami, jangan mengulang 「私は (watashi wa)」 di setiap kalimat bila subjek pembicara sudah jelas.';
       whyFailsTh =
         'การพูด 私は (watashi wa) ซ้ำทุกประโยคทำให้ฟังดูแข็งทื่อเหมือนตำราเรียน ในภาษาญี่ปุ่นธรรมชาติสามารถละประธานเมื่อรู้กันอยู่แล้วได้';
-      syntacticCorrection = exact.replace(/(?:私は|わたしは)\s*/g, '').trim() || exact;
     } else if (isGibberishJa || isTooShortJa) {
       misconceptionId = 'JA_OFF_TOPIC_OR_INCOMPLETE';
       whyFailsId =
-        'Kalimat belum memuat kosakata atau maksud yang sesuai dengan konteks percakapan saat ini. Gunakan kosakata skenario (seperti menyebutkan pesanan dengan 「〜をお願いします」 atau bertanya kepada lawan bicara).';
+        'Kalimat belum memuat kosakata atau predikat yang utuh sesuai konteks percakapan saat ini.';
       whyFailsTh =
-        'ประโยคยังไม่มีคำศัพท์หรือความหมายที่ตรงกับบริบทของการสนทนา กรุณาใช้คำศัพท์และโครงสร้างที่แนะนำในสถานการณ์นี้';
-      syntacticCorrection = synthesizeNaturalReformulation(exact, 'ja') || exact;
+        'ประโยคยังไม่มีคำศัพท์หรือความหมายที่ตรงกับบริบทของการสนทนา';
       missingTokens.push('〜をお願いします / 〜です');
     } else if (lacksPoliteEnding) {
       missingTokens.push('〜です / 〜ます / 〜をお願いします');
     }
 
-    // ANTI-NONSENSE NATURAL REFORMULATION (JAPANESE):
-    const naturalReformJa = synthesizeNaturalReformulation(exact, 'ja', misconceptionId);
-    if (
+    // STRICT ANTI-CANNED REFORMULATION (JAPANESE): Only use surgical fix of learner's own words!
+    const naturalReformJa =
+      misconceptionId === 'overuse_watashi_wa'
+        ? exact.replace(/(?:私は|わたしは)\s*/g, '').trim()
+        : synthesizeNaturalReformulation(exact, 'ja', misconceptionId);
+    const hasJaSurgicalFix = Boolean(
       naturalReformJa &&
-      naturalReformJa.trim() !== exact.trim() &&
-      naturalReformJa.length >= 3
-    ) {
-      syntacticCorrection = naturalReformJa;
-    }
+        naturalReformJa.trim() !== exact.trim() &&
+        isValidSurgicalCorrection(exact, naturalReformJa, 'ja')
+    );
+    syntacticCorrection = hasJaSurgicalFix ? naturalReformJa : null;
 
-    const aiReply = scenarioId.includes('senpai')
-      ? `ちょっと待った！「勉強するたら」じゃなくて、タ形を使って「${syntacticCorrection}」って言ってみて！もう一回どうぞ！`
-      : `ちょっと待って、今の文法はおかしいわよ！正しくは「${syntacticCorrection}」よ。ほら、今すぐもう一回声に出して言ってみて！`;
+    const aiReply = syntacticCorrection
+      ? `ちょっと待って、今の文法を直そう！より自然には「${syntacticCorrection}」と言うよ。もう一回言ってみて！`
+      : `ちょっと待って！文の最後まで「〜です / 〜ます」をつけてはっきり言ってみてね！`;
 
     return {
       ok: false,
@@ -4678,15 +5668,15 @@ export function evaluateUtteranceClientSide(params: {
       whyFailsTh,
       missingTokens,
       syntacticCorrection,
-      naturalReformulation: syntacticCorrection,
+      naturalReformulation: syntacticCorrection || exact,
       pedagogicalFeedbackId: whyFailsId,
       pedagogicalFeedbackTh: whyFailsTh,
       aiReply,
-      aiReplyTranslationId: scenarioId.includes('senpai')
-        ? `Tunggu dulu! Bukan "benkyou suru tara", tapi pakai bentuk Ta menjadi "${syntacticCorrection}". Ayo coba ulangi sekali lagi sekarang!`
-        : `Tunggu sebentar, grammar-mu barusan keliru! Yang benar adalah "${syntacticCorrection}". Ayo, langsung ucapkan ulang kalimat yang benar sekarang!`,
+      aiReplyTranslationId: syntacticCorrection
+        ? `Tunggu sebentar, kita luruskan grammar-mu! Bentuk yang lebih alami adalah "${syntacticCorrection}". Ayo coba ucapkan lagi!`
+        : 'Tunggu sebentar! Coba ucapkan kalimat lengkap dengan akhiran sopan desu/masu ya!',
       aiReplyTranslationTh:
-        'เดี๋ยวก่อน ไวยากรณ์เมื่อกี้ผิดนะ! ต้องพูดว่า "' + syntacticCorrection + '" ลองพูดทวนอีกครั้งเดี๋ยวนี้เลย!',
+        'เดี๋ยวก่อน ไวยากรณ์เมื่อกี้ยังคลาดเคลื่อน ลองพูดทวนประโยคที่ถูกต้องอีกครั้งนะ!',
       nextSuggestedReplies: [],
     };
   }
@@ -5312,7 +6302,9 @@ export async function resolveAiReply(
       translationId: string,
       translationTh: string,
       nextSuggestedReplies?: BeginnerReplyCard[],
-      uiAction?: VoiceUiAction
+      uiAction?: VoiceUiAction,
+      serverDiagnosis?: FlexibleTurnEvaluationResult['serverDiagnosis'],
+      userTranslation?: string
     ) => void;
   }
 ): Promise<FlexibleTurnEvaluationResult> {
@@ -5370,10 +6362,11 @@ export async function resolveAiReply(
     wbGate.allowOpen && wbGate.reason === 'user_affirmative_consent' && wbGate.resolvedTopicTitle
       ? `[WHITEBOARD_REQUEST] ${wbGate.resolvedTopicTitle}`
       : params.text;
+  if (looksLikeExplainQuery || Date.now() >= _partnerServerCooldownUntil) {
   for (const base of resolveVoiceApiCandidateBases()) {
     await ensureVoiceWorkerSession(base);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 30000);
+    const timer = setTimeout(() => controller.abort(), looksLikeExplainQuery ? 30000 : 7500);
     try {
       const endpointPath = looksLikeExplainQuery ? '/api/voice/whiteboard-stream' : '/api/voice/partner-turn';
       let res = await fetch(`${base}${endpointPath}`, {
@@ -5480,11 +6473,40 @@ export async function resolveAiReply(
         if (partnerReply && (isSswSensei || isExplanation || replyLooksLikeTargetLanguage(partnerReply, params.targetLang))) {
           const transId = stripEmojisAndEmotWords(String(data?.aiReplyTranslationId || '')).trim();
           const transTh = stripEmojisAndEmotWords(String(data?.aiReplyTranslationTh || '')).trim();
+          const userTransRaw = stripEmojisAndEmotWords(
+            String(
+              data?.userTranslation ||
+                (params.locale === 'id' ? data?.userTranslationId || '' : '') ||
+                (params.locale === 'th' ? data?.userTranslationTh || '' : '')
+            )
+          ).trim();
+          const userTransId =
+            stripEmojisAndEmotWords(String(data?.userTranslationId || '')).trim() ||
+            (params.locale === 'id' ? userTransRaw : '');
+          const userTransTh =
+            stripEmojisAndEmotWords(String(data?.userTranslationTh || '')).trim() ||
+            (params.locale === 'th' ? userTransRaw : '');
+          if (userTransId) cacheLiveTranslation(params.text, 'id', userTransId);
+          if (userTransTh) cacheLiveTranslation(params.text, 'th', userTransTh);
+          if (userTransRaw && params.locale) {
+            cacheLiveTranslation(params.text, params.locale, userTransRaw);
+          }
+
           const rtCards = clampCambridgeCards(
             normalizeServerCopilotCards(data?.replies, params.targetLang, isSswSensei, params.locale)
           );
           if (rtCards.length > 0) {
-            const cacheKey = `${params.locale || 'en'}::${params.targetLang}::${partnerReply.toLowerCase()}::${params.text.trim().toLowerCase()}`;
+            const cacheKey = buildCopilotTurnCacheKey({
+              locale: params.locale || 'en',
+              targetLang: params.targetLang,
+              aiText: partnerReply,
+              lastUserText: params.text,
+              isSswSensei,
+              isCambridge,
+              cefrLevel,
+              activePopupTargetText: params.expectedTargetText,
+              activePopupMode: params.activePopupMode,
+            });
             copilotCacheSet(cacheKey, {
               ok: true,
               source: 'ai-realtime',
@@ -5501,16 +6523,10 @@ export async function resolveAiReply(
           const finalReplyText = hasStrictReadAloudFailure ? localResult.aiReply : partnerReply;
           const finalTransId = hasStrictReadAloudFailure ? localResult.aiReplyTranslationId : transId;
           const finalTransTh = hasStrictReadAloudFailure ? localResult.aiReplyTranslationTh : transTh;
+          if (finalTransId) cacheLiveTranslation(finalReplyText, 'id', finalTransId);
+          if (finalTransTh) cacheLiveTranslation(finalReplyText, 'th', finalTransTh);
 
-          options?.onTextReady?.(
-            finalReplyText,
-            finalTransId,
-            finalTransTh,
-            rtCards.length > 0 ? rtCards : undefined,
-            uiAction
-          );
-
-          const serverDiag =
+          const rawServerDiag =
             data?.diagnosis && typeof data.diagnosis === 'object' && typeof data.diagnosis.ok === 'boolean'
               ? {
                   ok: Boolean(data.diagnosis.ok),
@@ -5525,6 +6541,26 @@ export async function resolveAiReply(
                   source: String(data.diagnosis.source || 'gemini_neural_partner'),
                 }
               : null;
+          const serverDiag =
+            rawServerDiag &&
+            !rawServerDiag.ok &&
+            rawServerDiag.correction &&
+            !isValidSurgicalCorrection(params.text, rawServerDiag.correction, params.targetLang)
+              ? {
+                  ...rawServerDiag,
+                  correction: localResult.syntacticCorrection || '',
+                }
+              : rawServerDiag;
+
+          options?.onTextReady?.(
+            finalReplyText,
+            finalTransId,
+            finalTransTh,
+            rtCards.length > 0 ? rtCards : undefined,
+            uiAction,
+            serverDiag,
+            userTransRaw || undefined
+          );
 
           // When opening a learning popup, InCallLearningWorkbenchModal owns the single unified explanation
           // speech in the learner's locale (`id` / `th`), so NEVER fire a second competing English TTS here!
@@ -5534,6 +6570,9 @@ export async function resolveAiReply(
               aiReply: finalReplyText,
               aiReplyTranslationId: finalTransId,
               aiReplyTranslationTh: finalTransTh,
+              userTranslation: userTransRaw || undefined,
+              userTranslationId: userTransId || undefined,
+              userTranslationTh: userTransTh || undefined,
               nextSuggestedReplies: rtCards.length > 0 ? rtCards : undefined,
               audioBase64: null,
               audioMimeType: 'audio/wav',
@@ -5554,6 +6593,9 @@ export async function resolveAiReply(
             aiReply: finalReplyText,
             aiReplyTranslationId: finalTransId,
             aiReplyTranslationTh: finalTransTh,
+            userTranslation: userTransRaw || undefined,
+            userTranslationId: userTransId || undefined,
+            userTranslationTh: userTransTh || undefined,
             nextSuggestedReplies: rtCards.length > 0 ? rtCards : undefined,
             audioBase64: ttsRes?.audioBase64 || null,
             audioMimeType: ttsRes?.audioMimeType || 'audio/wav',
@@ -5566,10 +6608,15 @@ export async function resolveAiReply(
         }
       } else {
         clearTimeout(timer);
+        if (!looksLikeExplainQuery && (res.status === 429 || res.status === 503)) {
+          _partnerServerCooldownUntil = Date.now() + 45000;
+          break;
+        }
       }
     } catch {
       clearTimeout(timer);
     }
+  }
   }
 
   // Production AI partner (/api/ai/task conversation_turn fallback — owner API keys stay 100% server-side).
@@ -5600,6 +6647,9 @@ export async function resolveAiReply(
       : params.locale === 'th'
         ? cleanPartnerTrans
         : '';
+
+    if (transId) cacheLiveTranslation(cleanPartnerReply, 'id', transId);
+    if (transTh) cacheLiveTranslation(cleanPartnerReply, 'th', transTh);
 
     // Reveal AI reply text immediately; App.tsx triggers real-time Copilot assist in parallel!
     options?.onTextReady?.(cleanPartnerReply, transId, transTh, undefined);

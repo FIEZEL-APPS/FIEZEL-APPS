@@ -43,7 +43,7 @@
     'grammar.belum-lulus-progresmu-aman-gerbangnya': 'Belum lulus? Progresmu aman — gerbangnya membuka lagi setelah 24 jam, materinya tetap menunggumu di jalur',
     'grammar.bener-diminta-pola-kalimat': 'tepat, ini yang diminta pola {focus} di kalimat ini.',
     'grammar.lead-correct-option': 'tepat: ',
-    'grammar.quick-rule-peek': 'Konsep Inti',
+    'grammar.quick-rule-peek': 'Rumus & Contoh',
     'grammar.tab-quick-formula': 'Rumus Kilat',
     'grammar.tab-examples': 'Slide Contoh',
     'grammar.example-tag': 'Contoh',

@@ -20,6 +20,8 @@ import {
   MessageSquare,
   BookOpen,
   Video,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   BraincoreStoreState,
@@ -129,6 +131,8 @@ import {
 import {
   type BeginnerReplyCard,
   fetchLiveTranslation,
+  peekCachedLiveTranslation,
+  cacheLiveTranslation,
   subscribeLiveTranslationUpdates,
   translateAndPhoneticizeLiveText,
 } from './lib/liveCallHelper';
@@ -142,10 +146,13 @@ import {
 } from './lib/whiteboardConsentGate';
 import {
   buildContextualFallbackCards,
+  computeGrammarTokenDiffs,
   evaluateTurnLocal,
+  isValidSurgicalCorrection,
   LivePcmStreamScheduler,
   type LiveTransportMode,
   pcm16Base64ToAudioBuffer,
+  peekCachedCopilotAssist,
   reportGeminiLiveSessionDrop,
   requestGeminiLiveSessionToken,
   requestNeuralUtteranceDiagnosis,
@@ -711,6 +718,7 @@ export default function App() {
     }
   };
   const [showTranslations, setShowTranslations] = useState<boolean>(true);
+  const [showCourseTranscript, setShowCourseTranscript] = useState<boolean>(false);
   const [pttRecordingSec, setPttRecordingSec] = useState<number>(0);
   const [copilotCards, setCopilotCards] = useState<BeginnerReplyCard[]>([]);
   const [copilotSource, setCopilotSource] = useState<'ai-realtime' | 'loading'>('loading');
@@ -719,6 +727,7 @@ export default function App() {
   const copilotAbortRef = useRef<AbortController | null>(null);
   const inFlightCopilotKeyRef = useRef<string>('');
   const lastCopilotAiKeyRef = useRef<string>('');
+  const committedCopilotTurnKeyRef = useRef<string>('');
   const copilotVariationSeedRef = useRef<number>(0);
   const copilotCardsRef = useRef<BeginnerReplyCard[]>([]);
   copilotCardsRef.current = copilotCards;
@@ -1659,6 +1668,17 @@ export default function App() {
     setLiveAiTranslationDraft(joinedDraft);
   };
 
+  const buildCopilotDedupKey = (opts: {
+    scenarioId: string;
+    targetLang: TargetLang;
+    popupMode?: string;
+    popupTarget?: string;
+    aiText: string;
+    lastUserText: string;
+    cefrLevel: string;
+  }): string =>
+    `${opts.scenarioId}::${opts.targetLang}::${opts.popupMode || ''}::${(opts.popupTarget || '').slice(0, 60)}::${opts.aiText.trim()}::${opts.lastUserText}::${opts.cefrLevel}`;
+
   const triggerRealtimeCopilotForAi = async (
     aiLine: string,
     lastUserLine: string,
@@ -1669,6 +1689,7 @@ export default function App() {
       forceVariation?: boolean;
       excludeTexts?: string[];
       isDebouncedStreaming?: boolean;
+      warmCacheOnly?: boolean;
       cefrLevelOverride?: CefrLevel;
     }
   ) => {
@@ -1683,7 +1704,15 @@ export default function App() {
     const popupMode = activeWorkbenchTargetRef.current.isOpen
       ? activeWorkbenchTargetRef.current.contextMode
       : undefined;
-    const dedupKey = `${scen.id}::${scen.targetLang}::${popupMode || ''}::${(popupTarget || '').slice(0, 60)}::${cleanAi}::${lastUserLine}::${effectiveCefrLevel}`;
+    const dedupKey = buildCopilotDedupKey({
+      scenarioId: scen.id,
+      targetLang: scen.targetLang,
+      popupMode,
+      popupTarget,
+      aiText: cleanAi,
+      lastUserText: lastUserLine,
+      cefrLevel: effectiveCefrLevel,
+    });
 
     const isCambridge =
       pers?.id === 'cambridge_examiner' ||
@@ -1693,8 +1722,64 @@ export default function App() {
       scen?.personaId === 'dr_julian' ||
       scen?.id.startsWith('scen_pte');
 
-    // INSTANT OPTIMISTIC ZERO-LATENCY COPILOT (<50ms):
-    // Synthesize calibrated answer immediately so the learner NEVER suffers from network lag/spinners!
+    if (opts?.warmCacheOnly) {
+      if (inFlightCopilotKeyRef.current === dedupKey || committedCopilotTurnKeyRef.current === dedupKey) {
+        return;
+      }
+      const alreadyCached = peekCachedCopilotAssist({
+        aiText: cleanAi,
+        lastUserText: lastUserLine,
+        targetLang: scen.targetLang,
+        locale,
+        persona: pers,
+        scenario: scen,
+        cefrLevel: effectiveCefrLevel,
+        activePopupTargetText: popupTarget,
+        activePopupMode: popupMode,
+      });
+      if (alreadyCached && alreadyCached.replies.length > 0) return;
+      inFlightCopilotKeyRef.current = dedupKey;
+      inFlightCopilotWasStreamingRef.current = true;
+      try {
+        await requestRealtimeCopilotAssist({
+          aiText: cleanAi,
+          lastUserText: lastUserLine,
+          scenario: scen,
+          persona: pers,
+          targetLang: scen.targetLang,
+          locale,
+          cefrLevel: effectiveCefrLevel,
+          history: historyList.slice(-8),
+          variationSeed: 0,
+          budgetMs: 2500,
+          activePopupTargetText: popupTarget,
+          activePopupMode: popupMode,
+        });
+      } finally {
+        if (inFlightCopilotKeyRef.current === dedupKey) {
+          inFlightCopilotKeyRef.current = '';
+          inFlightCopilotWasStreamingRef.current = false;
+        }
+      }
+      return;
+    }
+
+    if (!opts?.forceVariation) {
+      if (committedCopilotTurnKeyRef.current === dedupKey && copilotCardsRef.current.length > 0) {
+        return;
+      }
+      if (lastRealtimeCopilotKeyRef.current === dedupKey && copilotCardsRef.current.length > 0) {
+        committedCopilotTurnKeyRef.current = dedupKey;
+        return;
+      }
+      if (
+        inFlightCopilotKeyRef.current === dedupKey &&
+        (opts?.isDebouncedStreaming || !inFlightCopilotWasStreamingRef.current)
+      ) {
+        return;
+      }
+    }
+
     const instantCards = buildContextualFallbackCards({
       aiText: cleanAi,
       targetLang: scen.targetLang,
@@ -1709,41 +1794,39 @@ export default function App() {
       activePopupMode: popupMode,
     });
 
-    if (!opts?.forceVariation) {
-      if (lastRealtimeCopilotKeyRef.current === dedupKey && copilotCardsRef.current.length > 0) {
-        return;
-      }
-      if (
-        inFlightCopilotKeyRef.current === dedupKey &&
-        (opts?.isDebouncedStreaming || !inFlightCopilotWasStreamingRef.current)
-      ) {
-        if (copilotCardsRef.current.length === 0 && instantCards.length > 0) {
-          lastCopilotAiKeyRef.current = dedupKey;
-          setCopilotCards(isCambridge ? instantCards.slice(0, 1) : instantCards);
-          setCopilotSource('ai-realtime');
-          setIsGeneratingCopilot(false);
-        }
-        return;
-      }
-    }
+    const cachedRealtime = !opts?.forceVariation
+      ? peekCachedCopilotAssist({
+          aiText: cleanAi,
+          lastUserText: lastUserLine,
+          targetLang: scen.targetLang,
+          locale,
+          persona: pers,
+          scenario: scen,
+          cefrLevel: effectiveCefrLevel,
+          activePopupTargetText: popupTarget,
+          activePopupMode: popupMode,
+        })
+      : null;
 
     const currentSeq = ++copilotSeqRef.current;
 
-    if (instantCards.length > 0) {
+    if (cachedRealtime && cachedRealtime.replies.length > 0) {
+      const clampedCached = isCambridge ? cachedRealtime.replies.slice(0, 1) : cachedRealtime.replies;
       lastCopilotAiKeyRef.current = dedupKey;
-      setCopilotCards(isCambridge ? instantCards.slice(0, 1) : instantCards);
+      lastRealtimeCopilotKeyRef.current = dedupKey;
+      committedCopilotTurnKeyRef.current = dedupKey;
+      setCopilotCards(clampedCached);
       setCopilotSource('ai-realtime');
       setIsGeneratingCopilot(false);
-    } else {
+      return;
+    }
+
+    // Show calm shimmer briefly instead of committing fallback cards that would be overwritten ~700ms later.
+    if (!opts?.forceVariation) {
+      lastCopilotAiKeyRef.current = dedupKey;
       setIsGeneratingCopilot(true);
-      if (
-        !opts?.isDebouncedStreaming &&
-        (copilotCardsRef.current.length === 0 || lastCopilotAiKeyRef.current !== dedupKey)
-      ) {
-        lastCopilotAiKeyRef.current = dedupKey;
-        setCopilotSource('loading');
-        setCopilotCards([]);
-      }
+      setCopilotSource('loading');
+      setCopilotCards([]);
     }
 
     const instantMeaning = translateAndPhoneticizeLiveText(cleanAi, scen.targetLang);
@@ -1779,6 +1862,27 @@ export default function App() {
     inFlightCopilotKeyRef.current = dedupKey;
     inFlightCopilotWasStreamingRef.current = Boolean(opts?.isDebouncedStreaming);
 
+    // Responsive 750ms ceiling: commit once and lock the turn so cards NEVER get overwritten mid-read ("anti-tertimpa").
+    let turnLockedByFloor = false;
+    const floorTimer = instantCards.length > 0
+      ? window.setTimeout(() => {
+          if (
+            controller.signal.aborted ||
+            copilotSeqRef.current !== currentSeq ||
+            activeScenarioRef.current.targetLang !== scen.targetLang ||
+            committedCopilotTurnKeyRef.current === dedupKey
+          ) {
+            return;
+          }
+          turnLockedByFloor = true;
+          lastCopilotAiKeyRef.current = dedupKey;
+          committedCopilotTurnKeyRef.current = dedupKey;
+          setCopilotCards(isCambridge ? instantCards.slice(0, 1) : instantCards);
+          setCopilotSource('ai-realtime');
+          setIsGeneratingCopilot(false);
+        }, 750)
+      : null;
+
     try {
       const res = await requestRealtimeCopilotAssist({
         aiText: cleanAi,
@@ -1796,6 +1900,7 @@ export default function App() {
         activePopupTargetText: popupTarget,
         activePopupMode: popupMode,
       });
+      if (floorTimer) window.clearTimeout(floorTimer);
       if (
         controller.signal.aborted ||
         copilotSeqRef.current !== currentSeq ||
@@ -1806,26 +1911,29 @@ export default function App() {
       const rawList = res.replies || res.cards || [];
       const validCards = rawList.filter((c) => c.isRealtimeAi && !c.isOfflineFallback);
       const nonFallbackCards = rawList.filter((c) => !c.isOfflineFallback);
-      if (validCards.length > 0) {
-        lastCopilotAiKeyRef.current = dedupKey;
-        lastRealtimeCopilotKeyRef.current = dedupKey;
-        setCopilotCards(isCambridge ? validCards.slice(0, 1) : validCards);
-        setCopilotSource('ai-realtime');
-      } else if (
-        nonFallbackCards.length > 0 &&
-        (!instantCards || instantCards.length === 0 || lastRealtimeCopilotKeyRef.current !== dedupKey)
-      ) {
-        lastCopilotAiKeyRef.current = dedupKey;
-        setCopilotCards(isCambridge ? nonFallbackCards.slice(0, 1) : nonFallbackCards);
-        setCopilotSource('ai-realtime');
-      } else if (rawList.length > 0 && (!instantCards || instantCards.length === 0)) {
-        lastCopilotAiKeyRef.current = dedupKey;
-        setCopilotCards(isCambridge ? rawList.slice(0, 1) : rawList);
-        setCopilotSource('ai-realtime');
+      const chosenCards =
+        validCards.length > 0
+          ? validCards
+          : nonFallbackCards.length > 0
+            ? nonFallbackCards
+            : instantCards.length > 0
+              ? instantCards
+              : rawList;
+
+      if (!turnLockedByFloor && (opts?.forceVariation || committedCopilotTurnKeyRef.current !== dedupKey)) {
+        if (chosenCards.length > 0) {
+          lastCopilotAiKeyRef.current = dedupKey;
+          if (validCards.length > 0) lastRealtimeCopilotKeyRef.current = dedupKey;
+          committedCopilotTurnKeyRef.current = dedupKey;
+          setCopilotCards(isCambridge ? chosenCards.slice(0, 1) : chosenCards);
+          setCopilotSource('ai-realtime');
+        }
       }
       if (res.aiMeaningId || res.aiMeaningTh) {
         const cleanId = res.aiMeaningId && !isGenericPlaceholderTranslation(res.aiMeaningId) ? res.aiMeaningId : '';
         const cleanTh = res.aiMeaningTh && !isGenericPlaceholderTranslation(res.aiMeaningTh) ? res.aiMeaningTh : '';
+        if (cleanId) cacheLiveTranslation(cleanAi, 'id', cleanId);
+        if (cleanTh) cacheLiveTranslation(cleanAi, 'th', cleanTh);
         if (cleanId || cleanTh) {
           setTurns((prev) =>
             prev.map((tr) => {
@@ -1846,6 +1954,7 @@ export default function App() {
         }
       }
     } catch {
+      if (floorTimer) window.clearTimeout(floorTimer);
       if (
         controller.signal.aborted ||
         copilotSeqRef.current !== currentSeq ||
@@ -1853,7 +1962,14 @@ export default function App() {
       ) {
         return;
       }
+      if (!turnLockedByFloor && instantCards.length > 0 && committedCopilotTurnKeyRef.current !== dedupKey) {
+        lastCopilotAiKeyRef.current = dedupKey;
+        committedCopilotTurnKeyRef.current = dedupKey;
+        setCopilotCards(isCambridge ? instantCards.slice(0, 1) : instantCards);
+        setCopilotSource('ai-realtime');
+      }
     } finally {
+      if (floorTimer) window.clearTimeout(floorTimer);
       if (copilotAbortRef.current === controller) {
         copilotAbortRef.current = null;
         if (inFlightCopilotKeyRef.current === dedupKey) {
@@ -1864,6 +1980,7 @@ export default function App() {
       if (copilotSeqRef.current === currentSeq && activeScenarioRef.current.targetLang === scen.targetLang) {
         setIsGeneratingCopilot(false);
         if (copilotCardsRef.current.length === 0 && instantCards.length > 0) {
+          committedCopilotTurnKeyRef.current = dedupKey;
           setCopilotCards(isCambridge ? instantCards.slice(0, 1) : instantCards);
           setCopilotSource('ai-realtime');
         }
@@ -2186,6 +2303,8 @@ export default function App() {
     inFlightCopilotKeyRef.current = '';
     lastCopilotAiKeyRef.current = '';
     lastRealtimeCopilotKeyRef.current = '';
+    committedCopilotTurnKeyRef.current = '';
+    setShowCourseTranscript(false);
     setCopilotCards([]);
     setCopilotSource('loading');
     setIsGeneratingCopilot(true);
@@ -4232,6 +4351,11 @@ export default function App() {
     };
   }) => {
     if (opts.diag.ok || !opts.diag.misconceptionCode) return;
+    const rawCorr = String(opts.diag.correction || '').trim();
+    const validCorr =
+      rawCorr && isValidSurgicalCorrection(opts.uText, rawCorr, activeScenario.targetLang)
+        ? rawCorr
+        : '';
     const fresh = loadBraincoreState();
     const recRes = reconcileNeuralDiagnosis(fresh, {
       competencyId: activeScenario.competencyId,
@@ -4242,7 +4366,7 @@ export default function App() {
       neuralOk: false,
       misconceptionCode: opts.diag.misconceptionCode,
       whyFailsId: opts.diag.whyFailsId || null,
-      correctionPattern: opts.diag.correction || null,
+      correctionPattern: validCorr || null,
       hintsUsed: opts.hintsUsed,
     });
     brainStateRef.current = recRes.nextState;
@@ -4258,8 +4382,8 @@ export default function App() {
                 ok: false,
                 misconceptionId: opts.diag.misconceptionCode,
                 whyFailsId: opts.diag.whyFailsId || tr.diagnosis.whyFailsId,
-                syntacticCorrection: opts.diag.correction || tr.diagnosis.syntacticCorrection,
-                naturalReformulation: opts.diag.correction || tr.diagnosis.naturalReformulation,
+                syntacticCorrection: validCorr || tr.diagnosis.syntacticCorrection,
+                naturalReformulation: validCorr || tr.diagnosis.naturalReformulation,
                 pedagogicalFeedbackId: opts.diag.whyFailsId || tr.diagnosis.pedagogicalFeedbackId,
                 bktAfter: recRes.bktAfter,
                 thetaAfter: recRes.thetaAfter,
@@ -4498,10 +4622,14 @@ export default function App() {
         masteryStateAfter: attemptOutcome.masteryStateAfter,
       };
 
+      const initialUserTrans = peekCachedLiveTranslation(exactTranscript, locale) || '';
       const userTurn: CallTurn = {
         id: `turn_u_${Date.now()}`,
         speaker: 'user',
         text: exactTranscript,
+        translationId: locale === 'id' ? initialUserTrans : undefined,
+        translationTh: locale === 'th' ? initialUserTrans : undefined,
+        translationLocale: initialUserTrans || undefined,
         timestamp: Date.now(),
         speakingDurationSec: measuredDurationSec,
         diagnosis,
@@ -4520,6 +4648,26 @@ export default function App() {
       void brainSyncFlush(attemptOutcome.nextState).then(({ nextState }) =>
         setBrainState(nextState)
       );
+      if (activeScenario.targetLang !== locale && (!initialUserTrans || isGenericPlaceholderTranslation(initialUserTrans))) {
+        void fetchLiveTranslation(exactTranscript, locale).then((uTrans) => {
+          if (!uTrans || isGenericPlaceholderTranslation(uTrans)) return;
+          setTurns((prev) =>
+            prev.map((tr) =>
+              tr.id === userTurn.id
+                ? {
+                    ...tr,
+                    translationId: locale === 'id' ? uTrans : tr.translationId,
+                    translationTh: locale === 'th' ? uTrans : tr.translationTh,
+                    translationJa: locale === 'ja' ? uTrans : tr.translationJa,
+                    translationZh: locale === 'zh' ? uTrans : tr.translationZh,
+                    translationEn: locale === 'en' ? uTrans : tr.translationEn,
+                    translationLocale: uTrans,
+                  }
+                : tr
+            )
+          );
+        }).catch(() => {});
+      }
 
       // STEP 2, the REAL AI partner reply + REAL-TIME AI Copilot answers (never static templates).
       if (copilotAbortRef.current) {
@@ -4529,6 +4677,7 @@ export default function App() {
           // Ignore
         }
       }
+      committedCopilotTurnKeyRef.current = '';
       setCopilotCards([]);
       setCopilotSource('loading');
       setIsGeneratingCopilot(true);
@@ -4537,12 +4686,39 @@ export default function App() {
 
       const aiTurnId = `turn_ai_${Date.now() + 1}`;
       let textAlreadyShown = false;
+      let didReconcileNeuralDiag = false;
 
       const replyEv = await resolveAiReply(evalParams, localEv, {
-        onTextReady: (aiText, transId, transTh, suggestions, serverUiAction) => {
+        onTextReady: (aiText, transId, transTh, suggestions, serverUiAction, serverDiag, userTransFromServer) => {
           textAlreadyShown = true;
           isAiThinkingRef.current = false;
           setIsAiThinking(false);
+          if (userTransFromServer && !isGenericPlaceholderTranslation(userTransFromServer)) {
+            cacheLiveTranslation(exactTranscript, locale, userTransFromServer);
+            setTurns((prev) =>
+              prev.map((tr) =>
+                tr.id === userTurn.id
+                  ? {
+                      ...tr,
+                      translationId: locale === 'id' ? userTransFromServer : tr.translationId,
+                      translationTh: locale === 'th' ? userTransFromServer : tr.translationTh,
+                      translationEn: locale === 'en' ? userTransFromServer : tr.translationEn,
+                      translationLocale: userTransFromServer,
+                    }
+                  : tr
+              )
+            );
+          }
+          if (!didReconcileNeuralDiag && serverDiag && !serverDiag.ok && serverDiag.misconceptionCode) {
+            didReconcileNeuralDiag = true;
+            applyNeuralDiagnosisReconciliation({
+              turnId: userTurn.id,
+              uText: exactTranscript,
+              priorBktBefore: attemptOutcome.bktBefore,
+              hintsUsed: effectiveHints,
+              diag: serverDiag,
+            });
+          }
           if (
             serverUiAction &&
             myTurnSeq === workbenchSessionRef.current.turnSeq &&
@@ -4551,6 +4727,21 @@ export default function App() {
             executeVoiceUiAction(serverUiAction, exactTranscript);
           }
           const isPopupAction = serverUiAction?.actionType === 'open_learning_popup';
+          const popupTargetNow = activeWorkbenchTargetRef.current.isOpen
+            ? activeWorkbenchTargetRef.current.activeTargetText
+            : undefined;
+          const popupModeNow = activeWorkbenchTargetRef.current.isOpen
+            ? activeWorkbenchTargetRef.current.contextMode
+            : undefined;
+          const activeCopilotKey = buildCopilotDedupKey({
+            scenarioId: activeScenario.id,
+            targetLang: activeScenario.targetLang,
+            popupMode: popupModeNow,
+            popupTarget: popupTargetNow,
+            aiText,
+            lastUserText: exactTranscript,
+            cefrLevel: userCefrLevel,
+          });
           if (Array.isArray(suggestions) && suggestions.length > 0) {
             const isCambridge =
               activePersona?.id === 'cambridge_examiner' ||
@@ -4561,7 +4752,9 @@ export default function App() {
               activeScenario.id.startsWith('scen_pte');
             const aiOnly = suggestions.filter((c) => c.isRealtimeAi && !c.isOfflineFallback);
             if (aiOnly.length > 0) {
-              lastCopilotAiKeyRef.current = `${activeScenario.id}::${activeScenario.targetLang}::${aiText.trim()}::${exactTranscript}`;
+              lastCopilotAiKeyRef.current = activeCopilotKey;
+              lastRealtimeCopilotKeyRef.current = activeCopilotKey;
+              committedCopilotTurnKeyRef.current = activeCopilotKey;
               setCopilotCards(isCambridge ? aiOnly.slice(0, 1) : aiOnly);
               setCopilotSource('ai-realtime');
               setIsGeneratingCopilot(false);
@@ -4581,12 +4774,18 @@ export default function App() {
           } else {
             setIsGeneratingCopilot(false);
           }
+          const cachedAiTrans = peekCachedLiveTranslation(aiText, locale) || '';
+          const resolvedInitId =
+            transId || (locale === 'id' && cachedAiTrans ? cachedAiTrans : '');
+          const resolvedInitTh =
+            transTh || (locale === 'th' && cachedAiTrans ? cachedAiTrans : '');
           const immediateAiTurn: CallTurn = {
             id: aiTurnId,
             speaker: 'ai',
             text: aiText,
-            translationId: transId,
-            translationTh: transTh,
+            translationId: resolvedInitId,
+            translationTh: resolvedInitTh,
+            translationLocale: cachedAiTrans || (locale === 'id' ? resolvedInitId : locale === 'th' ? resolvedInitTh : '') || undefined,
             timestamp: Date.now() + 1,
             replySource: 'ai',
           };
@@ -4594,6 +4793,31 @@ export default function App() {
             if (prev.some((t) => t.id === aiTurnId)) return prev;
             return [...prev, immediateAiTurn];
           });
+          const needsHedgingAiTrans =
+            activeScenario.targetLang !== locale &&
+            !(locale === 'id' && resolvedInitId && !isGenericPlaceholderTranslation(resolvedInitId)) &&
+            !(locale === 'th' && resolvedInitTh && !isGenericPlaceholderTranslation(resolvedInitTh)) &&
+            !cachedAiTrans;
+          if (needsHedgingAiTrans) {
+            void fetchLiveTranslation(aiText, locale).then((hedged) => {
+              if (!hedged || isGenericPlaceholderTranslation(hedged)) return;
+              setTurns((prev) =>
+                prev.map((tr) =>
+                  tr.id === aiTurnId
+                    ? {
+                        ...tr,
+                        translationId: locale === 'id' ? hedged : tr.translationId,
+                        translationTh: locale === 'th' ? hedged : tr.translationTh,
+                        translationJa: locale === 'ja' ? hedged : tr.translationJa,
+                        translationZh: locale === 'zh' ? hedged : tr.translationZh,
+                        translationEn: locale === 'en' ? hedged : tr.translationEn,
+                        translationLocale: hedged,
+                      }
+                    : tr
+                )
+              );
+            }).catch(() => {});
+          }
         },
       });
 
@@ -4671,9 +4895,28 @@ export default function App() {
           activeScenario.id.startsWith('scen_pte');
         const aiOnly = replyEv.nextSuggestedReplies.filter((c) => c.isRealtimeAi && !c.isOfflineFallback);
         if (aiOnly.length > 0) {
-          lastCopilotAiKeyRef.current = `${activeScenario.id}::${activeScenario.targetLang}::${replyEv.aiReply.trim()}::${exactTranscript}`;
-          setCopilotCards(isCambridge ? aiOnly.slice(0, 1) : aiOnly);
-          setCopilotSource('ai-realtime');
+          const popupTargetDone = activeWorkbenchTargetRef.current.isOpen
+            ? activeWorkbenchTargetRef.current.activeTargetText
+            : undefined;
+          const popupModeDone = activeWorkbenchTargetRef.current.isOpen
+            ? activeWorkbenchTargetRef.current.contextMode
+            : undefined;
+          const doneKey = buildCopilotDedupKey({
+            scenarioId: activeScenario.id,
+            targetLang: activeScenario.targetLang,
+            popupMode: popupModeDone,
+            popupTarget: popupTargetDone,
+            aiText: replyEv.aiReply,
+            lastUserText: exactTranscript,
+            cefrLevel: userCefrLevel,
+          });
+          if (committedCopilotTurnKeyRef.current !== doneKey) {
+            lastCopilotAiKeyRef.current = doneKey;
+            lastRealtimeCopilotKeyRef.current = doneKey;
+            committedCopilotTurnKeyRef.current = doneKey;
+            setCopilotCards(isCambridge ? aiOnly.slice(0, 1) : aiOnly);
+            setCopilotSource('ai-realtime');
+          }
           setIsGeneratingCopilot(false);
         } else if (!textAlreadyShown && replyEv.aiReply && !isOpeningPopup) {
           void triggerRealtimeCopilotForAi(replyEv.aiReply, exactTranscript, [
@@ -7838,6 +8081,7 @@ ${
                 ];
                 void triggerRealtimeCopilotRef.current(curDraft, lastUserForCopilot, hist, {
                   isDebouncedStreaming: true,
+                  warmCacheOnly: true,
                 });
               }
             }, 250);
@@ -8135,16 +8379,41 @@ ${
                 masteryStateAfter: outcome.masteryStateAfter,
               };
 
+              const activeLocUser = String(locale || 'id').toLowerCase();
+              const initialUserTransLive = peekCachedLiveTranslation(uText, activeLocUser) || '';
               setTurns((prev) => [
                 ...prev,
                 {
                   id: liveTurnId,
                   speaker: 'user',
                   text: uText,
+                  translationId: activeLocUser === 'id' ? initialUserTransLive : undefined,
+                  translationTh: activeLocUser === 'th' ? initialUserTransLive : undefined,
+                  translationLocale: initialUserTransLive || undefined,
                   timestamp: Date.now(),
                   diagnosis: turnDiag,
                 },
               ]);
+              if (activeScenario.targetLang !== activeLocUser && (!initialUserTransLive || isGenericPlaceholderTranslation(initialUserTransLive))) {
+                void fetchLiveTranslation(uText, activeLocUser).then((uTrans) => {
+                  if (!uTrans || isGenericPlaceholderTranslation(uTrans)) return;
+                  setTurns((prev) =>
+                    prev.map((tr) =>
+                      tr.id === liveTurnId
+                        ? {
+                            ...tr,
+                            translationId: activeLocUser === 'id' ? uTrans : tr.translationId,
+                            translationTh: activeLocUser === 'th' ? uTrans : tr.translationTh,
+                            translationJa: activeLocUser === 'ja' ? uTrans : tr.translationJa,
+                            translationZh: activeLocUser === 'zh' ? uTrans : tr.translationZh,
+                            translationEn: activeLocUser === 'en' ? uTrans : tr.translationEn,
+                            translationLocale: uTrans,
+                          }
+                        : tr
+                    )
+                  );
+                }).catch(() => {});
+              }
               if (!resolvedLiveOk || didAiOfferFurtherExplanation(aText)) {
                 const liveFix =
                   ev.syntacticCorrection ||
@@ -8226,6 +8495,8 @@ ${
                               translationTh: activeLoc === 'th' ? trans : t.translationTh,
                               translationJa: activeLoc === 'ja' ? trans : t.translationJa,
                               translationZh: activeLoc === 'zh' ? trans : t.translationZh,
+                              translationEn: activeLoc === 'en' ? trans : t.translationEn,
+                              translationLocale: trans,
                             }
                           : t
                       )
@@ -9295,20 +9566,20 @@ ${
       '',
   };
 
+  const cachedAiHudTrans = activeAiLiveText ? peekCachedLiveTranslation(activeAiLiveText, locale) : '';
   const resolvedActiveAiMeaning = (() => {
     try {
-      const loadingTranslationText = t(locale, 'ui.loadingTranslation');
-
       let rawMeaning = '';
       if (locale === 'th') {
-        rawMeaning = activeAiSubtitle.translationTh || defaultOpeningTransTh || '';
+        rawMeaning = activeAiSubtitle.translationTh || cachedAiHudTrans || defaultOpeningTransTh || '';
       } else if (locale === 'id') {
-        rawMeaning = activeAiSubtitle.translationId || defaultOpeningTransId || '';
+        rawMeaning = activeAiSubtitle.translationId || cachedAiHudTrans || defaultOpeningTransId || '';
       } else if (locale === 'ja') {
         rawMeaning =
           (isStreamingAiLive ? liveAiTranslationDraft : '') ||
           activeAiSubtitle.translationJa ||
           activeAiSubtitle.translationLocale ||
+          cachedAiHudTrans ||
           (!isStreamingAiLive && (!lastAiTurn || lastAiTurn.id?.startsWith('turn_open_')) ? defaultOpeningTransLocale : '') ||
           '';
       } else if (locale === 'zh') {
@@ -9316,6 +9587,7 @@ ${
           (isStreamingAiLive ? liveAiTranslationDraft : '') ||
           activeAiSubtitle.translationZh ||
           activeAiSubtitle.translationLocale ||
+          cachedAiHudTrans ||
           (!isStreamingAiLive && (!lastAiTurn || lastAiTurn.id?.startsWith('turn_open_')) ? defaultOpeningTransLocale : '') ||
           '';
       } else if (locale === 'en') {
@@ -9324,23 +9596,23 @@ ${
           (lastAiTurn && !lastAiTurn.id?.startsWith('turn_open_') ? ((lastAiTurn as any).translationEn || '') : defaultOpeningTransLocale || defaultOpeningTransEn) ||
           activeAiSubtitle.translationEn ||
           activeAiSubtitle.translationLocale ||
+          cachedAiHudTrans ||
           '';
       } else {
         rawMeaning =
           (isStreamingAiLive ? liveAiTranslationDraft : '') ||
           activeAiSubtitle.translationLocale ||
+          cachedAiHudTrans ||
           (!isStreamingAiLive && (!lastAiTurn || lastAiTurn.id?.startsWith('turn_open_')) ? defaultOpeningTransLocale : '') ||
           '';
       }
 
-      // 1. Jika terjemahan valid sudah tersedia (dari skenario/turn/memori terjemahan),
-      // TAMPILKAN LANGSUNG agar murid bisa membaca arti saat Mochi sedang berbicara!
       if (rawMeaning && hasRealLettersForMeaning(rawMeaning) && !isGenericPlaceholderTranslation(rawMeaning) && !/^[\s,.:;!?"'“”‘’()（）\-—]+$/.test(rawMeaning)) {
         if (locale !== 'zh' && locale !== 'ja' && /[\u4E00-\u9FFF\u3040-\u30FF]/.test(rawMeaning)) {
           const cjkCount = (rawMeaning.match(/[\u4E00-\u9FFF\u3040-\u30FF]/g) || []).length;
           const latinWords = (rawMeaning.match(/[A-Za-zÀ-ÖØ-öø-ÿ]{2,}/g) || []).length;
           if (latinWords === 0 && cjkCount > 0) {
-            return isStreamingAiLive || isAiThinking ? loadingTranslationText : '';
+            return '';
           }
           rawMeaning = rawMeaning.replace(/[\u4E00-\u9FFF\u3040-\u30FF]+/g, (cjkMatch) => {
             const phonetic =
@@ -9351,11 +9623,6 @@ ${
           });
         }
         return rawMeaning.trim();
-      }
-
-      // 2. Jika terjemahan belum tiba dan AI sedang berpikir atau streaming ucapan baru, tampilkan status memuat
-      if (isStreamingAiLive || isPlayingAiAudio || isAiThinking) {
-        return loadingTranslationText;
       }
       return '';
     } catch {
@@ -9395,20 +9662,21 @@ ${
         { locale, forceFetch: !liveUserDraft.trim() }
       )
     : null;
+  const cachedUserHudTrans = activeUserLiveText ? peekCachedLiveTranslation(activeUserLiveText, locale) : '';
   const resolvedActiveUserMeaning = (() => {
     if (!activeUserSubtitle) return '';
     const candidate =
       locale === 'th'
-        ? activeUserSubtitle.translationTh || ''
+        ? activeUserSubtitle.translationTh || cachedUserHudTrans || ''
         : locale === 'id'
-        ? activeUserSubtitle.translationId || activeUserSubtitle.translationTh
+        ? activeUserSubtitle.translationId || cachedUserHudTrans || activeUserSubtitle.translationTh
         : locale === 'ja'
-        ? activeUserSubtitle.translationJa || activeUserSubtitle.translationLocale || ''
+        ? activeUserSubtitle.translationJa || activeUserSubtitle.translationLocale || cachedUserHudTrans || ''
         : locale === 'zh'
-        ? activeUserSubtitle.translationZh || activeUserSubtitle.translationLocale || ''
+        ? activeUserSubtitle.translationZh || activeUserSubtitle.translationLocale || cachedUserHudTrans || ''
         : locale === 'en'
-        ? activeUserSubtitle.translationEn || activeUserSubtitle.translationLocale || ''
-        : activeUserSubtitle.translationLocale || '';
+        ? activeUserSubtitle.translationEn || activeUserSubtitle.translationLocale || cachedUserHudTrans || ''
+        : activeUserSubtitle.translationLocale || cachedUserHudTrans || '';
     if (!candidate || isGenericPlaceholderTranslation(candidate)) return '';
     if (locale !== 'ja' && locale !== 'zh' && /[\u4E00-\u9FFF\u3040-\u30FF]/.test(candidate)) {
       return candidate
@@ -9420,6 +9688,43 @@ ${
     }
     return candidate;
   })();
+
+  useEffect(() => {
+    if (isMeasureMode) return;
+    const loc = String(locale || 'id').toLowerCase();
+    const isSswScenario =
+      activePersona?.id === 'ssw_sensei' ||
+      activeScenario.personaId === 'ssw_sensei' ||
+      activeScenario.id.startsWith('scen_ssw_');
+    if (
+      !isStreamingAiLive &&
+      activeAiLiveText &&
+      activeScenario.targetLang !== loc &&
+      !(isSswScenario && loc === 'id') &&
+      !peekCachedLiveTranslation(activeAiLiveText, loc)
+    ) {
+      void fetchLiveTranslation(activeAiLiveText, loc).catch(() => {});
+    }
+    if (
+      !liveUserDraft.trim() &&
+      activeUserLiveText &&
+      activeScenario.targetLang !== loc &&
+      !peekCachedLiveTranslation(activeUserLiveText, loc)
+    ) {
+      void fetchLiveTranslation(activeUserLiveText, loc).catch(() => {});
+    }
+  }, [
+    isMeasureMode,
+    isStreamingAiLive,
+    activeAiLiveText,
+    liveUserDraft,
+    activeUserLiveText,
+    locale,
+    activeScenario.targetLang,
+    activeScenario.id,
+    activeScenario.personaId,
+    activePersona?.id,
+  ]);
 
   const handleRefreshLiveAssist = async () => {
     playFiezelSfx('button_tap');
@@ -10202,7 +10507,7 @@ ${
                       {activeUserSubtitle && (
                         <div
                           data-testid="live-hud-user-subtitle"
-                          className="px-3 py-2 rounded-2xl bg-[#F6F2E8] border border-[#E6DEC8] space-y-1 shrink-0"
+                          className="px-2.5 py-1.5 rounded-2xl bg-[#F6F2E8] border border-[#E6DEC8] space-y-0.5 shrink-0"
                         >
                           <div className="flex items-start justify-between gap-2 text-xs text-[#5C4E3C]">
                             <div className="flex items-start gap-1.5 min-w-0 flex-1">
@@ -10239,14 +10544,87 @@ ${
                             lastUserTurn?.diagnosis &&
                             !lastUserTurn.diagnosis.ok &&
                             !liveUserDraft.trim() &&
-                            (lastUserTurn.diagnosis.syntacticCorrection ||
-                              lastUserTurn.diagnosis.naturalReformulation) && (
-                              <p className="text-[11px] font-semibold text-[#8C2233] break-words">
-                                {locale === 'id' ? 'Lebih alami: ' : 'Better: '}
-                                {lastUserTurn.diagnosis.syntacticCorrection ||
-                                  lastUserTurn.diagnosis.naturalReformulation}
-                              </p>
-                            )}
+                            (() => {
+                              const rawFix = (
+                                lastUserTurn.diagnosis.syntacticCorrection ||
+                                (lastUserTurn.diagnosis.naturalReformulation &&
+                                lastUserTurn.diagnosis.naturalReformulation !== lastUserTurn.text
+                                  ? lastUserTurn.diagnosis.naturalReformulation
+                                  : '') ||
+                                ''
+                              ).trim();
+                              const validFix =
+                                rawFix &&
+                                isValidSurgicalCorrection(
+                                  lastUserTurn.text,
+                                  rawFix,
+                                  activeScenario.targetLang
+                                )
+                                  ? rawFix
+                                  : '';
+                              if (!validFix) return null;
+                              const diffs = computeGrammarTokenDiffs(
+                                lastUserTurn.text,
+                                validFix,
+                                activeScenario.targetLang
+                              );
+                              const tipReason = (
+                                locale === 'th'
+                                  ? lastUserTurn.diagnosis.whyFailsTh
+                                  : lastUserTurn.diagnosis.whyFailsId
+                              )?.trim();
+                              return (
+                                <div className="pt-1 space-y-1">
+                                  {diffs.length > 0 && (
+                                    <div
+                                      data-testid="live-hud-grammar-diffs"
+                                      className="flex flex-wrap items-center gap-1.5 text-[11px]"
+                                    >
+                                      {diffs.map((d, idx) => (
+                                        <span
+                                          key={`${d.wrong}_${d.right}_${idx}`}
+                                          className="inline-flex items-center gap-1 bg-white/85 border border-[#E6DEC8] rounded-md px-1.5 py-0.5 shadow-2xs"
+                                        >
+                                          <span className="line-through text-[#B8432D] font-medium">
+                                            {d.wrong}
+                                          </span>
+                                          <span className="text-[#8C7A65]">→</span>
+                                          <span className="font-bold text-[#146C43]">{d.right}</span>
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
+                                  <div className="flex items-start justify-between gap-2">
+                                    <p
+                                      data-testid="live-hud-grammar-correction"
+                                      className="text-[11.5px] font-semibold text-[#8C2233] break-words flex-1"
+                                    >
+                                      {t(locale, 'ui.betterLabel')} {validFix}
+                                    </p>
+                                    <button
+                                      type="button"
+                                      data-testid="live-hud-explain-grammar-btn"
+                                      onClick={() => {
+                                        const wbBtn = document.querySelector<HTMLButtonElement>(
+                                          '[data-testid="open-workbench-pill-btn"]'
+                                        );
+                                        wbBtn?.click();
+                                      }}
+                                      className="shrink-0 px-2 py-0.5 rounded-md bg-white hover:bg-[#FAF6EE] border border-[#E6DEC8] text-[10.5px] font-bold text-[#1C1611] cursor-pointer"
+                                    >
+                                      {t(locale, 'ui.explainBoardBtn')}
+                                    </button>
+                                  </div>
+                                  {tipReason &&
+                                    !tipReason.includes(validFix) &&
+                                    tipReason.length <= 120 && (
+                                      <p className="text-[10.5px] text-[#6E5E47] leading-snug break-words">
+                                        {tipReason}
+                                      </p>
+                                    )}
+                                </div>
+                              );
+                            })()}
                           {!isMeasureMode && showTranslations && resolvedActiveUserMeaning && (
                             <p
                               data-testid="live-hud-user-translation"
@@ -10271,62 +10649,119 @@ ${
                             {t(locale, 'ui.preparingReply')}
                           </span>
                         </div>
-                      ) : (
+                      ) : isMeasureMode ? (
                         <div className="flex-1 flex flex-col justify-center space-y-2.5 py-0.5">
-                          {/* ATAS: Kalimat Utama (Furigana/Pinyin aktif untuk JA/ZH, bersih tanpa ejaan semu untuk EN) */}
                           <div
                             data-testid="live-hud-ai-text"
                             data-reply-source={liveAiDraft.trim() ? 'live' : lastAiTurn?.replySource || 'script'}
                           >
-                            {(() => {
-                              const hidePhoneticForCleanEn =
-                                activeScenario.targetLang === 'en' ||
-                                (isSswSensei && !/[\u3040-\u30ff\u4e00-\u9faf]/.test(activeAiLiveText));
-                              return (
-                                <JapaneseRubyDisplay
-                                  text={activeAiLiveText}
-                                  targetLang={activeScenario.targetLang}
-                                  phoneticText={hidePhoneticForCleanEn ? '' : activeAiSubtitle.pronunciation}
-                                  pronunciationTestId="live-hud-ai-pronunciation"
-                                  showFurigana={!isMeasureMode}
-                                  showRomaji={!isMeasureMode && !hidePhoneticForCleanEn}
-                                  className="text-[14.5px] sm:text-[18.5px] lg:text-[22px] font-bold text-[#1C1611] tracking-[-0.015em] leading-snug sm:leading-relaxed break-words"
-                                  rubyClassName="text-[14.5px] sm:text-[18.5px] lg:text-[22px]"
-                                  romajiClassName="text-xs text-[#8C6D1F] font-medium mt-0.5"
-                                />
-                              );
-                            })()}
+                            <JapaneseRubyDisplay
+                              text={activeAiLiveText}
+                              targetLang={activeScenario.targetLang}
+                              phoneticText=""
+                              pronunciationTestId="live-hud-ai-pronunciation"
+                              showFurigana={false}
+                              showRomaji={false}
+                              className="text-[14.5px] sm:text-[18.5px] lg:text-[22px] font-bold text-[#1C1611] tracking-[-0.015em] leading-snug sm:leading-relaxed break-words"
+                              rubyClassName="text-[14.5px] sm:text-[18.5px] lg:text-[22px]"
+                              romajiClassName="text-xs text-[#8C6D1F] font-medium mt-0.5"
+                            />
                           </div>
-
-                          {/* BAWAH: Terjemahan Ringkas Satu Lapis (Tanpa Kedipan & Tanpa Kotak Bersarang) */}
-                          {!isMeasureMode && showTranslations && resolvedActiveAiMeaning && !isAiHudDuplicateMeaning && (
-                            <div className="flex items-start justify-between gap-2.5 pt-2 border-t border-[#EFE9DC]">
+                        </div>
+                      ) : (
+                        <div className="flex-1 flex flex-col justify-start space-y-2.5 pt-0.5">
+                          {/* ATAS: Terjemahan Bahasa Pembelajar (Primary reading layer sesuai orientasi Kawan Bicara) */}
+                          {showTranslations && !isAiHudDuplicateMeaning ? (
+                            resolvedActiveAiMeaning ? (
                               <p
                                 data-testid="live-hud-ai-translation"
-                                className="text-[12.5px] sm:text-[14.5px] lg:text-[15.5px] font-medium text-[#5C4E3C] leading-snug sm:leading-relaxed break-words flex-1"
+                                className="text-[15.5px] sm:text-[19px] lg:text-[22px] font-bold text-[#1C1611] tracking-[-0.012em] leading-snug sm:leading-relaxed break-words"
                               >
                                 {resolvedActiveAiMeaning}
                               </p>
-                              <button
-                                type="button"
-                                onClick={() => setShowTranslations(false)}
-                                className="text-[11px] text-[#8C7A65] hover:text-[#1C1611] shrink-0 font-medium cursor-pointer"
-                                title={t(locale, 'ui.hideTitle')}
+                            ) : (
+                              <div
+                                data-testid="live-hud-translation-shimmer"
+                                className="space-y-2 py-1 animate-pulse"
+                                aria-label={t(locale, 'ui.loadingTranslation')}
                               >
-                                {t(locale, 'ui.hide')}
-                              </button>
+                                <div className="h-4 sm:h-5 w-11/12 rounded-lg bg-[#EFE9DC]" />
+                                <div className="h-4 sm:h-5 w-3/4 rounded-lg bg-[#EFE9DC]/70" />
+                              </div>
+                            )
+                          ) : (
+                            <div>
+                              {(() => {
+                                const hidePhoneticForCleanEn =
+                                  activeScenario.targetLang === 'en' ||
+                                  (isSswSensei && !/[\u3040-\u30ff\u4e00-\u9faf]/.test(activeAiLiveText));
+                                return (
+                                  <JapaneseRubyDisplay
+                                    text={activeAiLiveText}
+                                    targetLang={activeScenario.targetLang}
+                                    phoneticText={hidePhoneticForCleanEn ? '' : activeAiSubtitle.pronunciation}
+                                    pronunciationTestId="live-hud-ai-pronunciation"
+                                    showFurigana={!isMeasureMode}
+                                    showRomaji={!isMeasureMode && !hidePhoneticForCleanEn}
+                                    className="text-[15px] sm:text-[18.5px] lg:text-[22px] font-bold text-[#1C1611] tracking-[-0.015em] leading-snug sm:leading-relaxed break-words"
+                                    rubyClassName="text-[15px] sm:text-[18.5px] lg:text-[22px]"
+                                    romajiClassName="text-xs text-[#8C6D1F] font-medium mt-0.5"
+                                  />
+                                );
+                              })()}
                             </div>
                           )}
-                          {!isMeasureMode && !showTranslations && (
-                            <div className="pt-0.5">
-                              <button
-                                type="button"
-                                onClick={() => setShowTranslations(true)}
-                                className="text-[11px] text-[#8C6D1F] hover:text-[#1C1611] font-medium cursor-pointer"
-                                title={t(locale, 'ui.showTitle')}
+
+                          {/* BAWAH: Teks Bahasa Kursus (Tersembunyi secara default di balik toggle rapi) */}
+                          {!isAiHudDuplicateMeaning && (
+                            <div className="pt-2 border-t border-[#EFE9DC] space-y-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <button
+                                  type="button"
+                                  data-testid="toggle-course-transcript-btn"
+                                  onClick={() => setShowCourseTranscript((v) => !v)}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FAF7F0] hover:bg-[#EFE9DC] border border-[#E6DEC8]/80 text-[11.5px] font-semibold text-[#5C4E3C] hover:text-[#1C1611] cursor-pointer transition-colors"
+                                >
+                                  {showCourseTranscript ? (
+                                    <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                                  ) : (
+                                    <Eye className="w-3.5 h-3.5 shrink-0" />
+                                  )}
+                                  <span>
+                                    {showCourseTranscript
+                                      ? t(locale, 'ui.hideCourseText')
+                                      : t(locale, 'ui.showCourseText')}
+                                  </span>
+                                </button>
+                                <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#9A8A73] shrink-0">
+                                  {activeScenario.targetLang.toUpperCase()}
+                                </span>
+                              </div>
+                              <div
+                                data-testid="live-hud-ai-text"
+                                data-reply-source={liveAiDraft.trim() ? 'live' : lastAiTurn?.replySource || 'script'}
+                                aria-hidden={!showCourseTranscript}
+                                className={showCourseTranscript ? 'pt-0.5' : 'hidden'}
                               >
-                                {t(locale, 'ui.showTranslation')}
-                              </button>
+                                {(() => {
+                                  const hidePhoneticForCleanEn =
+                                    activeScenario.targetLang === 'en' ||
+                                    (isSswSensei && !/[\u3040-\u30ff\u4e00-\u9faf]/.test(activeAiLiveText));
+                                  return (
+                                    <JapaneseRubyDisplay
+                                      text={activeAiLiveText}
+                                      targetLang={activeScenario.targetLang}
+                                      phoneticText={hidePhoneticForCleanEn ? '' : activeAiSubtitle.pronunciation}
+                                      pronunciationTestId="live-hud-ai-pronunciation"
+                                      showFurigana={!isMeasureMode}
+                                      showRomaji={!isMeasureMode && !hidePhoneticForCleanEn}
+                                      className="text-[13.5px] sm:text-[15.5px] font-semibold text-[#3D3122] leading-snug sm:leading-relaxed break-words"
+                                      rubyClassName="text-[13.5px] sm:text-[15.5px]"
+                                      romajiClassName="text-[11px] text-[#8C6D1F] font-medium mt-0.5"
+                                    />
+                                  );
+                                })()}
+                              </div>
                             </div>
                           )}
                         </div>
@@ -10728,18 +11163,41 @@ ${
                               </div>
 
                               {(() => {
-                                const correction = (diag.syntacticCorrection || diag.naturalReformulation || '').trim();
+                                const rawCorrection = (diag.syntacticCorrection || diag.naturalReformulation || '').trim();
                                 const normCompare = (s: string) =>
                                   s.replace(/[\s.,!?。、！？「」『』"'（）()]/g, '').toLowerCase();
+                                const validHistCorr =
+                                  rawCorrection &&
+                                  isValidSurgicalCorrection(turn.text, rawCorrection, activeScenario.targetLang)
+                                    ? rawCorrection
+                                    : '';
                                 const isDifferent = Boolean(
-                                  correction && normCompare(correction) !== normCompare(turn.text)
+                                  validHistCorr && normCompare(validHistCorr) !== normCompare(turn.text)
                                 );
-                                if (!isDifferent && diag.ok) return null;
-                                const displayCorrection = correction || diag.syntacticCorrection;
-                                if (!displayCorrection) return null;
+                                if (!isDifferent) return null;
+                                const displayCorrection = validHistCorr;
+                                const histDiffs = computeGrammarTokenDiffs(
+                                  turn.text,
+                                  displayCorrection,
+                                  activeScenario.targetLang
+                                );
                                 return (
                                   <div className="bg-white/95 rounded-xl px-3 py-2 flex items-start justify-between gap-2 text-[#1C1611] border border-[#EADBCE]/60">
-                                    <div className="min-w-0 flex-1 space-y-0.5">
+                                    <div className="min-w-0 flex-1 space-y-1">
+                                      {histDiffs.length > 0 && (
+                                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                          {histDiffs.map((d, idx) => (
+                                            <span
+                                              key={`hdiff_${idx}`}
+                                              className="inline-flex items-center gap-1 bg-[#FAF7F0] border border-[#E6DEC8] rounded-md px-1.5 py-0.5"
+                                            >
+                                              <span className="line-through text-[#B8432D] font-medium">{d.wrong}</span>
+                                              <span className="text-[#8C7A65]">→</span>
+                                              <span className="font-bold text-[#146C43]">{d.right}</span>
+                                            </span>
+                                          ))}
+                                        </div>
+                                      )}
                                       <span className="block font-semibold text-[11px] text-[#8C2233]">
                                         {locale === 'ja'
                                           ? '自然な言い方:'

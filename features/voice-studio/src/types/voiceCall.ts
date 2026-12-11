@@ -551,6 +551,8 @@ export interface CallTurn {
   translationTh?: string;
   translationJa?: string;
   translationZh?: string;
+  translationEn?: string;
+  translationLocale?: string;
   timestamp: number;
   audioBase64?: string;
   audioMimeType?: string;

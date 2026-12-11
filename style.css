@@ -12249,11 +12249,10 @@ html body #feedback.feedback-sheet p.takeaway-text {
 .feedback-sheet-secondary-row {
   display: flex !important;
   align-items: center !important;
-  gap: 8px !important;
+  justify-content: center !important;
   width: 100% !important;
 }
 
-.feedback-sheet-exit-btn,
 .feedback-sheet-explain-btn,
 .feedback-sheet-next-btn,
 .feedback-sheet-close-btn {
@@ -12264,65 +12263,42 @@ html body #feedback.feedback-sheet p.takeaway-text {
   -webkit-user-select: none !important;
 }
 
-.feedback-sheet-exit-btn {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-  height: 44px !important;
-  min-height: 44px !important;
-  padding: 0 12px !important;
-  border-radius: 999px !important;
-  background: #F1F5F9 !important;
-  border: 1.5px solid #E2E8F0 !important;
-  color: #475569 !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
-  font-size: 13.5px !important;
-  font-weight: 700 !important;
-  cursor: pointer !important;
-  flex: 1 1 0 !important;
-  min-width: 0 !important;
-  white-space: nowrap !important;
-  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease !important;
-  box-sizing: border-box !important;
-}
-.feedback-sheet-exit-btn:hover {
-  background: #E2E8F0 !important;
-  color: #0F172A !important;
-}
-.feedback-sheet-exit-btn svg {
-  width: 16px !important;
-  height: 16px !important;
-}
-
 .feedback-sheet-explain-btn {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 6px !important;
+  gap: 7px !important;
+  width: 100% !important;
   height: 44px !important;
   min-height: 44px !important;
-  padding: 0 12px !important;
+  padding: 0 18px !important;
   border-radius: 999px !important;
   background: #FFFBEB !important;
   border: 1.5px solid #FDE68A !important;
+  box-shadow: 0 2px 0 #FDE68A !important;
   color: #B45309 !important;
   font-family: 'Plus Jakarta Sans', sans-serif !important;
   font-size: 13.5px !important;
-  font-weight: 700 !important;
+  font-weight: 800 !important;
   cursor: pointer !important;
-  flex: 1.6 1 0 !important;
   min-width: 0 !important;
   white-space: nowrap !important;
+  text-align: center !important;
   transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease !important;
   box-sizing: border-box !important;
 }
 .feedback-sheet-explain-btn:hover {
   background: #FEF3C7 !important;
+  border-color: #FCD34D !important;
+}
+.feedback-sheet-explain-btn:active {
+  transform: translateY(1px) !important;
+  box-shadow: 0 1px 0 #FDE68A !important;
 }
 .feedback-sheet-explain-btn svg {
   width: 16px !important;
   height: 16px !important;
+  flex-shrink: 0 !important;
 }
 
 .feedback-sheet-next-btn {
@@ -12359,10 +12335,10 @@ html body #feedback.feedback-sheet p.takeaway-text {
     width: auto !important;
     flex: 0 0 auto !important;
   }
-  .feedback-sheet-exit-btn,
   .feedback-sheet-explain-btn {
     flex: 0 0 auto !important;
-    padding: 0 16px !important;
+    width: auto !important;
+    padding: 0 20px !important;
   }
   .feedback-sheet-next-btn {
     width: auto !important;
@@ -12874,6 +12850,32 @@ body.has-tutor-modal .quiz-topbar {
   0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
   100% { transform: translate(-50%, -48%) scale(0.96); opacity: 0; }
 }
+.tutor-modal-drag-handle {
+  width: 40px !important;
+  height: 4px !important;
+  border-radius: 999px !important;
+  background: #CBD5E1 !important;
+  margin: 10px auto 2px !important;
+  flex-shrink: 0 !important;
+}
+@media (min-width: 640px) {
+  .tutor-modal-drag-handle {
+    display: none !important;
+  }
+}
+@media (max-width: 639px) {
+  .tutor-modal-card {
+    border-radius: 24px 24px 0 0 !important;
+    border-bottom: none !important;
+    max-height: 85vh !important;
+  }
+  .tutor-modal-header {
+    padding-top: 8px !important;
+  }
+  .tutor-modal-footer {
+    padding-bottom: max(18px, env(safe-area-inset-bottom, 18px)) !important;
+  }
+}
 .tutor-modal-card {
   background: #FFFFFF !important;
   border-radius: 24px !important;
@@ -13046,11 +13048,13 @@ body.has-tutor-modal .quiz-topbar {
   flex-direction: column !important;
   gap: 8px !important;
 }
+html body #tutorHintModal #tutorModalRetryBtn.tutor-modal-retry-btn,
 .tutor-modal-retry-btn {
   width: 100% !important;
   height: 48px !important;
   background: #0284C7 !important;
   color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
   border: none !important;
   border-radius: 999px !important;
   font-size: 15px !important;
@@ -13060,16 +13064,25 @@ body.has-tutor-modal .quiz-topbar {
   justify-content: center !important;
   gap: 8px !important;
   cursor: pointer !important;
-  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35) !important;
-  transition: transform 0.15s ease, background 0.15s ease !important;
+  box-shadow: 0 4px 0 #0369A1, 0 8px 18px rgba(2, 132, 199, 0.28) !important;
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease !important;
   touch-action: manipulation !important;
   user-select: none !important;
 }
+html body #tutorHintModal #tutorModalRetryBtn.tutor-modal-retry-btn:hover,
 .tutor-modal-retry-btn:hover {
   background: #0369A1 !important;
 }
+html body #tutorHintModal #tutorModalRetryBtn.tutor-modal-retry-btn:active,
 .tutor-modal-retry-btn:active {
-  transform: scale(0.98) !important;
+  transform: translateY(2px) !important;
+  box-shadow: 0 2px 0 #0369A1 !important;
+}
+html body #tutorHintModal #tutorModalRetryBtn.tutor-modal-retry-btn span,
+html body #tutorHintModal #tutorModalRetryBtn.tutor-modal-retry-btn svg,
+.tutor-modal-retry-btn svg {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
 }
 .tutor-modal-retry-btn svg {
   width: 18px !important;

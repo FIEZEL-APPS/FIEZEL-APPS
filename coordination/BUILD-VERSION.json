@@ -1,7 +1,7 @@
 {
-  "version": "m025-834",
-  "claimedBy": "branch refactor/modular-arch-worker-clean-m025-834",
-  "claimedAt": "2026-12-09T09:20:44.347Z",
-  "reason": "refactor(social,grammar,japanese,ci): modularize monolith phase-1, unify worker checks, enforce main protection, and cleanup repo",
+  "version": "m025-835",
+  "claimedBy": "branch fix/grammar-first-wrong-teachers-note",
+  "claimedAt": "2026-12-11T08:48:37.678Z",
+  "reason": "fix(voice,grammar): reverse kawan bicara HUD, surgical grammar diffs, hedged translation, and teacher's note UX",
   "protocol": "Jangan pernah mengetik nomor build langsung ke sw.js, core-config.js, atau fiezel-diag-panel.js. Jalankan `node tools/bump-build.mjs \"<alasan singkat>\"`. Ia mengambil versi dari origin/main, menaikkan satu, lalu menulis KEEMPAT tempat sekaligus. Kalau dua sesi menaikkan bersamaan, konfliknya jatuh di berkas 8 baris ini - bukan di sw.js atau style.css."
 }

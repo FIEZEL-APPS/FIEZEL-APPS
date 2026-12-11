@@ -1,21 +1,21 @@
 {
   "schema": "fiezel-th-ui-leak-v1",
-  "generatedAt": "2026-12-09T09:40:39.823Z",
+  "generatedAt": "2026-12-11T08:49:22.339Z",
   "files": {
     "app.js": {
       "leaks": 3,
       "budget": 3,
       "sample": [
         {
-          "line": 14259,
+          "line": 14260,
           "text": "Selesaikan ritme hari ini"
         },
         {
-          "line": 15451,
+          "line": 15452,
           "text": "— Penugasan latihan dan pemantauan capaian murid."
         },
         {
-          "line": 16740,
+          "line": 16741,
           "text": "Nama kriteria: n/4 - satu kalimat alasan yang menunjuk bukti di tulisannya"
         }
       ]

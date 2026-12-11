@@ -298,9 +298,13 @@ export const BeginnerAnswerAssistant: React.FC<BeginnerAnswerAssistantProps> = (
           ) : (
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0 flex-1">
               {showLoadingState ? (
-                <div className="flex items-center gap-1 animate-pulse">
-                  <span className="w-16 h-6 rounded-lg bg-[#EADBCE]/60 inline-block" />
-                  <span className="w-16 h-6 rounded-lg bg-[#EADBCE]/60 inline-block" />
+                <div
+                  data-testid="copilot-loading-shimmer"
+                  className="flex items-center gap-1.5 animate-pulse min-w-0"
+                  aria-label={t(locale, 'ui.preparingReply')}
+                >
+                  <span className="w-16 h-6 rounded-lg bg-[#EADBCE]/70 inline-block shrink-0" />
+                  <span className="w-20 h-6 rounded-lg bg-[#EADBCE]/55 inline-block shrink-0" />
                 </div>
               ) : (
                 visibleCards.map((card, idx) => {
